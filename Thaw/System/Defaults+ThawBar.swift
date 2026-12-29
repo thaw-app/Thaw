@@ -16,4 +16,5 @@ nonisolated extension Defaults.DefaultValue {
     /// On, as Thaw 2 shipped and Thaw 3 has always behaved: items notch overflow
     /// pushed out can't show inline, so the Thaw Bar shows them.
     static let useThawBarOnNotchOverflow = true
+    static let thawBarHandOff = false
 }

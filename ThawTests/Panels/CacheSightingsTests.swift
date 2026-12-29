@@ -44,4 +44,19 @@ struct CacheSightingsTests {
         #expect(sightings.lastInCache("com.example.app1:Item-0") == Date(timeIntervalSince1970: 1001))
         #expect(sightings.lastInCache("com.example.app\(capacity):Item-0") == Date(timeIntervalSince1970: TimeInterval(1000 + capacity)))
     }
+
+    @Test("A burst of reads keeps an item that is gone from being listed again")
+    func burstKeepsGoneItemsGone() {
+        let sightings = CacheSightings()
+        let start = Date(timeIntervalSince1970: 1000)
+        let app = "com.example.app", gone = "com.example.app:Item-1"
+        let bar = [Self.item(app, "Item-0", windowID: 1)]
+        for offset in [0, 5, 7, 9.2, 9.8, 10.4] {
+            let now = start.addingTimeInterval(offset)
+            sightings.recordPublished(bar, at: now)
+            sightings.recordAppsListed(bar, at: now)
+            #expect(sightings.isGone(gone, appLaunched: nil, now: now) == (offset >= 7))
+            #expect((sightings.appListedSince(app, now: now) != nil) == (offset >= 7))
+        }
+    }
 }

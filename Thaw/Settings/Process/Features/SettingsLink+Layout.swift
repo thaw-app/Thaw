@@ -9,6 +9,7 @@ import AppKit
 import Combine
 import Observation
 import PlatformRuntimeKit
+import ThawCapture
 
 /// The Layout page's share of the link. The app keeps the menu bar, the layout and its undo history,
 /// and sends what the page shows of them while a Layout page is open in the settings process.
@@ -46,6 +47,8 @@ final class LayoutStateRelay {
         var sections: @MainActor () -> LayoutState.Sections
         var items: @MainActor () -> LayoutState.Items
         var conditions: @MainActor () -> LayoutState.Conditions
+        /// Read again now and then, since nothing announces a pause that starts or runs out.
+        var capturePauseMinutes: @MainActor () -> Int? = { ScreenCapture.pauseRemaining.map(LayoutWarningState.minutes) }
         /// Fires around a change that no observation of the readings above notices.
         var changes: @MainActor () -> AnyPublisher<Void, Never>
     }
@@ -61,13 +64,15 @@ final class LayoutStateRelay {
     @ObservationIgnored private let app: App
     /// How long a part rests after a reading, so a burst of changes is read as one.
     @ObservationIgnored private let pace: Duration
+    @ObservationIgnored private let pausePace: Duration
     @ObservationIgnored private var followers = [Task<Void, Never>]()
     @ObservationIgnored private var changes: AnyCancellable?
     @ObservationIgnored private var runningApps: RunningApplicationsWatch?
 
-    init(app: App, pace: Duration = .milliseconds(100)) {
+    init(app: App, pace: Duration = .milliseconds(100), pausePace: Duration = .seconds(10)) {
         self.app = app
         self.pace = pace
+        self.pausePace = pausePace
     }
 
     func listen(_ showsLayout: Bool) {
@@ -81,6 +86,7 @@ final class LayoutStateRelay {
             follow(app.sections, last: { $0.sections }, keep: { $0.sections = $1 }),
             follow(app.items, last: { $0.items }, keep: { $0.items = $1 }),
             follow(app.conditions, last: { $0.conditions }, keep: { $0.conditions = $1 }),
+            followCapturePause(),
         ]
     }
 
@@ -109,6 +115,20 @@ final class LayoutStateRelay {
         sections = nil
         items = nil
         conditions = nil
+    }
+
+    private func followCapturePause() -> Task<Void, Never> {
+        Task { @MainActor [weak self, pausePace] in
+            var last = self?.app.capturePauseMinutes()
+            while (try? await Task.sleep(for: pausePace)) != nil {
+                guard let self else { return }
+                let minutes = app.capturePauseMinutes()
+                if minutes != last {
+                    last = minutes
+                    revision += 1
+                }
+            }
+        }
     }
 
     private func follow<Part: Equatable & Sendable>(

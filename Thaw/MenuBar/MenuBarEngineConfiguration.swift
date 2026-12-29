@@ -24,6 +24,7 @@ protocol MenuBarEngineConfiguration: AnyObject, Observable {
     var showOnHover: Bool { get }
     var showOnHoverDelay: TimeInterval { get }
     var showOnScroll: Bool { get }
+    var changeVolumeOnSoundItem: Bool { get }
     var usesIconDoubleClickForAlwaysHidden: Bool { get }
     var swapOnThawIconClick: Bool { get }
     var searchOnThawIconClick: Bool { get }
@@ -94,6 +95,10 @@ extension AppSettings: MenuBarEngineConfiguration, ThawIconSetting {
 
     var showOnScroll: Bool {
         visibility.showOnScroll
+    }
+
+    var changeVolumeOnSoundItem: Bool {
+        visibility.changeVolumeOnSoundItem
     }
 
     var usesIconDoubleClickForAlwaysHidden: Bool {

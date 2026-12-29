@@ -32,7 +32,7 @@ public extension ScreenCapture {
         screenBounds: CGRect? = nil,
         option: CGWindowImageOption = []
     ) async -> CGImage? {
-        guard let ticket = captureUITicket(), !Task.isCancelled else { return nil }
+        guard captureGate.remaining == nil, let ticket = captureUITicket(), !Task.isCancelled else { return nil }
         if routesThroughCaptureService,
            let viaService = await MenuBarCaptureServiceClient.shared.captureWindows(
                with: windowIDs,
@@ -43,7 +43,10 @@ public extension ScreenCapture {
         {
             return viaService
         }
-        let image = await Bridging.captureWindowsImageSCK(windowIDs: windowIDs, screenBounds: screenBounds, options: option, shouldCapture: { isCaptureUITicketCurrent(ticket) })
+        // A hang in the helper has started a pause by now, so it is not repeated here.
+        let image = await captureGate.run(within: screenshotTimeout) {
+            await Bridging.captureWindowsImageSCK(windowIDs: windowIDs, screenBounds: screenBounds, options: option, shouldCapture: { captureGate.remaining == nil && isCaptureUITicketCurrent(ticket) })
+        }
         return isCaptureUITicketCurrent(ticket) ? image : nil
     }
 

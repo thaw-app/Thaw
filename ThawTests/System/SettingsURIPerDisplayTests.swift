@@ -43,6 +43,7 @@ struct SettingsURIPerDisplayTests {
         ("alwaysShowHiddenItems", "0", "allNonThawBar", "value", "false"),
         ("thawBarLocation", "iceIcon", "allEnabled", "stringValue", "2"),
         ("thawBarLayout", "grid", "allEnabled", "stringValue", "2"),
+        ("thawBarLayout", "list", "allEnabled", "stringValue", "4"),
         ("gridColumns", "6", "allEnabled", "stringValue", "6"),
     ])
     func defaultScopes(key: String, value: String, scope: String, field: String, expected: String) throws {

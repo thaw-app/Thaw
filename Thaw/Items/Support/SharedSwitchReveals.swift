@@ -52,9 +52,10 @@ final class SharedSwitchReveals {
         return others.filter { appPath($0) == path }
     }
 
-    /// MenuBarAgent draws Apple's items, so they would all count as one app.
+    /// MenuBarAgent draws Apple's items, so they would all count as one app. Thaw's helpers and modules hide their own.
     private static func sharesNothing(_ item: MenuBarItem) -> Bool {
-        item.isControlItem || item.tag.isSystemItem || item.tag.isThawOwnedNamespace
+        let isOurs = item.tag.namespace.bundleIdentifier.map { ThawMenuBarIdentity.isFamily($0, of: ThawMenuBarIdentity.bundleIdentifier) } ?? false
+        return isOurs || item.isControlItem || item.tag.isSystemItem || item.tag.isThawOwnedNamespace
     }
 
     static func outermostAppPath(of item: MenuBarItem) -> String? {

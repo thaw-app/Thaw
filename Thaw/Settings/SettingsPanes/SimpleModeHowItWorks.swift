@@ -7,16 +7,11 @@
 
 import Foundation
 
-/// Simple Mode's help, naming a way back that works: the icon while it shows and a click on it
+/// The welcome's help, naming a way back that works: the icon while it shows and a click on it
 /// does that, otherwise a click in the menu bar, otherwise the shortcut.
 nonisolated enum SimpleModeHowItWorks {
     static var hide: String {
         String(localized: "Hold ⌘ and drag icons to the left of the divider in your menu bar to hide them.")
-    }
-
-    /// The same, for a page that draws the menu bar's sections and takes the drag itself.
-    static var hideInPicture: String {
-        String(localized: "Drag icons from Visible to Hidden below to hide them. You can also hold ⌘ and drag them in your menu bar.")
     }
 
     static func show(showsIcon: Bool, showsOnClick: Bool, iconClick: ThawIconClickChoice = .showHiddenItems) -> String {

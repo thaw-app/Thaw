@@ -76,6 +76,7 @@ nonisolated enum LayoutSpacerCommand: Codable, Equatable {
     case remove(UUID)
     case setWidth(CGFloat, of: UUID)
     case setMark(MenuBarSpacer.Mark, of: UUID)
+    case setText(String, of: UUID)
     case setColor(ThawColor?, of: UUID)
 }
 

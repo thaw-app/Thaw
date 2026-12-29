@@ -12,13 +12,13 @@ import ThawUI
 /// Simple Mode and the website's page on what Thaw can access. Drawn like the notes' own callouts, on the accent's glass.
 struct WhatsNewAnnouncement: View {
     /// The releases whose notes the card sits above.
-    static let release = "3.1"
+    nonisolated static let release = "3.1"
 
     let general: GeneralSettings
     let openSettings: () -> Void
     @Environment(\.openURL) private var openURL
 
-    static func covers(_ version: String) -> Bool {
+    nonisolated static func covers(_ version: String) -> Bool {
         version.hasPrefix(release + ".")
     }
 

@@ -45,8 +45,16 @@ enum AudioDevices {
         value(device, kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
     }
 
-    static func setVolume(_ volume: Float, of device: AudioObjectID) {
+    /// Whether the device took it.
+    @discardableResult
+    static func setVolume(_ volume: Float, of device: AudioObjectID) -> Bool {
         set(min(max(volume, 0), 1), on: device, kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
+    }
+
+    /// False when the output reports a volume that can't be changed.
+    static func canSetVolume(_ device: AudioObjectID) -> Bool {
+        var address = address(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyScopeOutput)
+        return isSettable(device, &address)
     }
 
     static func isMuted(_ device: AudioObjectID) -> Bool {
@@ -60,7 +68,9 @@ enum AudioDevices {
         return isSettable(device, &address)
     }
 
-    static func setMuted(_ muted: Bool, of device: AudioObjectID) {
+    /// Whether the device took it.
+    @discardableResult
+    static func setMuted(_ muted: Bool, of device: AudioObjectID) -> Bool {
         set(UInt32(muted ? 1 : 0), on: device, kAudioDevicePropertyMute, scope: kAudioDevicePropertyScopeOutput)
     }
 
@@ -117,11 +127,12 @@ enum AudioDevices {
         return pointer.pointee
     }
 
-    private static func set<T>(_ value: T, on object: AudioObjectID, _ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) {
+    @discardableResult
+    private static func set<T>(_ value: T, on object: AudioObjectID, _ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> Bool {
         var address = address(selector, scope)
-        guard isSettable(object, &address) else { return }
+        guard isSettable(object, &address) else { return false }
         var value = value
-        AudioObjectSetPropertyData(object, &address, 0, nil, UInt32(MemoryLayout<T>.size), &value)
+        return AudioObjectSetPropertyData(object, &address, 0, nil, UInt32(MemoryLayout<T>.size), &value) == noErr
     }
 
     private static func isSettable(_ object: AudioObjectID, _ address: inout AudioObjectPropertyAddress) -> Bool {

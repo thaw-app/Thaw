@@ -44,6 +44,8 @@ final class SettingsProcessSessionTests {
         settingsShown: Bool = true,
         settingsFrame: CGRect? = nil
     ) -> SettingsProcessSession {
+        // An alpha runs Layout in the settings process, and these tests need a pane that stays in the app.
+        Defaults.set(false, forKey: .layoutInSettingsProcess)
         let calls = calls
         return SettingsProcessSession(
             navigationState: navigation,

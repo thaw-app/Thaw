@@ -27,6 +27,9 @@ final class MenuBarOverlayPanel: NSPanel {
     /// Track per-display fullscreen Spaces separately; another app's fullscreen transition does not change Thaw's presentation options.
     private var showsFullscreenSpace = false
 
+    /// Whether the panel is meant to be seen. During a fade alphaValue lags behind it.
+    private var isLookShown = false
+
     /// The Mission Control probe, which owns the probe window and the state
     /// that decides when the overlay should fade.
     private let missionControlProbe: MissionControlShieldProbe
@@ -47,7 +50,8 @@ final class MenuBarOverlayPanel: NSPanel {
 
     private var shouldPollMissionControlProbe: Bool {
         // Keep polling active probes even at alpha 0; wallpaper desktop reveal displaces the probe without a Space change.
-        appState != nil && (alphaValue > 0 || missionControlProbe.isActive)
+        // A look kept clear until a window touches the bar polls too, since Mission Control takes the windows away.
+        appState != nil && (hasMenuBarToCover || missionControlProbe.isActive)
     }
 
     /// Transparent, nonactivating panel excluded from window menus and cycling; order it only when needsShow requests.
@@ -98,6 +102,7 @@ final class MenuBarOverlayPanel: NSPanel {
             subscriptions.append(observeMenuBarVisibility(menuBarManager: appState.menuBarManager))
             subscriptions.append(observeConfigurationForWindowLevel(appearanceManager: appState.appearanceManager))
             subscriptions.append(observeActiveSpaceSamples(appState: appState))
+            subscriptions.append(appState.appearanceManager.observeLookVisibility(on: owningScreen.displayID) { [weak self] in self?.applyVisibility(fading: true) })
         }
         cancellables = Set(subscriptions)
 
@@ -204,20 +209,18 @@ final class MenuBarOverlayPanel: NSPanel {
     /// Fade when macOS hides the bar or Mission Control takes the screen.
     /// Observe system visibility and committed probe changes separately so each update reads current values.
     private func observeMenuBarVisibility(menuBarManager: MenuBarManager) -> AnyCancellable {
-        func applyVisibility(_ self: MenuBarOverlayPanel, menuBarManager _: MenuBarManager) {
-            self.applyVisibility()
-        }
         let task = Task { @MainActor [weak self, menuBarManager] in
             let changes = Observations { menuBarManager.isMenuBarHiddenBySystem }
             for await _ in changes {
                 guard let self else { return }
-                applyVisibility(self, menuBarManager: menuBarManager)
+                applyVisibility()
             }
         }
-        let missionControlCancellable = missionControlProbe.activityChanges
-            .sink { [weak self, weak menuBarManager] _ in
-                guard let self, let menuBarManager else { return }
-                applyVisibility(self, menuBarManager: menuBarManager)
+        // Every tick of the probe publishes, and one that repeats the last would cut a fade short.
+        let missionControlCancellable = missionControlProbe.activityChanges.removeDuplicates()
+            .sink { [weak self] isActive in
+                self?.applyVisibility()
+                if !isActive { self?.appState?.appearanceManager.windowContact.note(.screenSwitched) }
             }
         return AnyCancellable {
             task.cancel()
@@ -367,16 +370,6 @@ final class MenuBarOverlayPanel: NSPanel {
 
     override func isAccessibilityElement() -> Bool {
         return false
-    }
-}
-
-extension MenuBarOverlayPanel {
-    /// The level that keeps an appearance under the menu bar's items.
-    /// A fullscreen Space draws its bar at the main-menu level, where an equal-level panel ordered front covers the items.
-    static nonisolated func overlayLevel(hasAppearance: Bool, isFullscreenSpace: Bool) -> NSWindow.Level {
-        guard hasAppearance else { return .statusBar }
-        let key: CGWindowLevelKey = isFullscreenSpace ? .mainMenuWindow : .statusWindow
-        return NSWindow.Level(rawValue: Int(CGWindowLevelForKey(key)) - 1)
     }
 }
 
@@ -1104,7 +1097,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
             usesSystemBackground: MenuBarBackgroundSetting.isOn()
         )
         overlayPanel.tintRecovery.update(owner: overlayPanel, path: path, fill: recoveryFill)
-        overlayPanel.tintRecovery.setShown(overlayPanel.showsMenuBarGeometry)
+        overlayPanel.tintRecovery.noteRedraw(isShown: overlayPanel.showsMenuBarGeometry)
         updateTintGlass()
 
         // Draw the full-area background behind shapes.
@@ -1128,14 +1121,15 @@ private extension MenuBarOverlayPanel {
 
     /// MenuBarAgent draws a dragged item above both panels, so the bar can keep its tint during a move.
     var showsMenuBarGeometry: Bool {
-        isVisible && alphaValue > 0
+        isVisible && isLookShown
     }
 
-    func applyVisibility() {
-        alphaValue = hasMenuBarToCover ? 1 : 0
+    func applyVisibility(fading: Bool = false) {
+        isLookShown = hasMenuBarToCover && appState?.appearanceManager.lookVisibility(on: owningScreen.displayID) != .clear
+        setLookShown(isLookShown, fading: fading)
         let isShown = showsMenuBarGeometry
         drawingView?.menuBarVisibilityChanged(isShown)
-        tintRecovery.setShown(isShown)
+        tintRecovery.setShown(isShown, fading: fading)
         updateMissionControlProbePolling()
     }
 }

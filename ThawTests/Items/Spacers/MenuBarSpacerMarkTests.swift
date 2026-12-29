@@ -15,7 +15,7 @@ import ThawUI
 @Suite("Spacer marks")
 struct MenuBarSpacerMarkTests {
     private static let red = ThawColor(cgColor: CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
-    private nonisolated static let marks = MenuBarSpacer.Mark.allCases.filter { $0 != .empty }
+    private nonisolated static let marks = MenuBarSpacer.Mark.allCases.filter { $0 != .empty && $0 != .text }
 
     private func stored(_ spacer: MenuBarSpacer) throws -> [String: Any] {
         try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(spacer)) as? [String: Any])
@@ -34,6 +34,7 @@ struct MenuBarSpacerMarkTests {
         let saved = MenuBarSpacer(width: 64, color: Self.red)
         var fields = try stored(saved)
         fields["mark"] = nil
+        fields["text"] = nil
         #expect(try decode(fields) == saved)
     }
 
@@ -77,6 +78,32 @@ struct MenuBarSpacerMarkTests {
         #expect(!colored.image.isTemplate)
         let middle = try #require(TestImages.color(of: colored.image, at: CGPoint(x: colored.width / 2, y: 8)).usingColorSpace(.sRGB))
         #expect(middle.redComponent > 0.9 && middle.greenComponent < 0.1)
+    }
+
+    @Test("Text widens a spacer too narrow for it, up to the widest one, and is kept under another mark")
+    func textWidth() throws {
+        #expect(MenuBarSpacer(width: 100, mark: .text, text: "Work").drawnWidth == 100)
+        let narrow = MenuBarSpacer(width: MenuBarSpacer.minWidth, mark: .text, text: "Work")
+        #expect(narrow.drawnWidth > 25 && narrow.drawnWidth < 60)
+        #expect(narrow.image.size.width == narrow.drawnWidth)
+        let long = String(repeating: "Work ", count: 40)
+        #expect(MenuBarSpacer(mark: .text, text: long).drawnWidth == MenuBarSpacer.maxWidth)
+
+        let kept = MenuBarSpacer(width: 8, mark: .dot, text: "Work")
+        #expect(kept.drawnWidth == 8)
+        #expect(try decode(stored(kept)) == kept)
+    }
+
+    @Test("Text takes the menu bar's ink, but an emoji keeps its colors")
+    func textInk() throws {
+        #expect(MenuBarSpacer(mark: .text, text: "Room 101").image.isTemplate)
+        #expect(!MenuBarSpacer(color: Self.red, mark: .text, text: "Work").image.isTemplate)
+        let emoji = MenuBarSpacer(mark: .text, text: "🟥")
+        #expect(!emoji.image.isTemplate)
+        #expect(!MenuBarSpacer(mark: .text, text: "\u{261D}\u{1F3FD}").image.isTemplate)
+        let middle = try #require(TestImages.color(of: emoji.image, at: CGPoint(x: emoji.width / 2, y: 8)).usingColorSpace(.sRGB))
+        #expect(middle.redComponent > 0.6 && middle.greenComponent < 0.5)
+        #expect(try alpha(of: MenuBarSpacer(mark: .text), atX: 20) == 0)
     }
 
     @Test("A spacer with no mark stays a clear gap, or a filled one with a color")

@@ -102,6 +102,9 @@ final class MenuBarAppearanceManager {
     @ObservationIgnored
     private var panelRequirementsTask: Task<Void, Never>?
 
+    /// Which displays have a window at their menu bar, for a look that shows only then.
+    @ObservationIgnored let windowContact = MenuBarWindowContactMonitor()
+
     /// One overlay panel per screen that shows the look, or empty when nothing needs painting.
     private(set) var overlayPanels = Set<MenuBarOverlayPanel>()
 
@@ -214,6 +217,7 @@ final class MenuBarAppearanceManager {
     }
 
     private func rebuildOverlayPanelsIfScreensMoved() {
+        windowContact.note(.screenSwitched)
         // Unchanged geometry needs no rebuild, avoiding overlay blinks and composite-appearance leaks.
         if !overlayPanels.isEmpty,
            currentScreenLayout() == lastConfiguredScreenLayout
@@ -223,6 +227,7 @@ final class MenuBarAppearanceManager {
         closeOverlayPanels()
         // The Space's own look, so a display change doesn't drop it, and a held preview keeps its panels.
         configureOverlayPanels(with: effectiveConfiguration, force: previewConfiguration != nil)
+        followWindowContactIfNeeded()
     }
 
     private func closeOverlayPanels() {
@@ -267,6 +272,7 @@ final class MenuBarAppearanceManager {
     private func observeActiveSpace(_ changes: SpaceChanges) -> AnyCancellable {
         let task = changes.activeSpaceTask { [weak self] spaceID in
             self?.activeSpaceID = spaceID
+            self?.windowContact.note(.screenSwitched)
         }
         return AnyCancellable { task.cancel() }
     }
@@ -278,6 +284,7 @@ final class MenuBarAppearanceManager {
         } else if !needsOverlayPanels(for: configuration) {
             closeOverlayPanels()
         }
+        followWindowContactIfNeeded()
     }
 
     /// A preview can need overlays even when stored settings do not.

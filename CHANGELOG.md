@@ -24,34 +24,60 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.1.0-rc] - 2026-12-29
+
+**macOS 27 only · Build 143**
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
 ### New
 
+- The Thaw Bar has two more arrangements: Split gives each group its own piece of the bar, and List shows each item's name in a row.
 - The sidebar lists hidden apps with a Dock badge first, under Needs Attention, and a click opens them.
 - What's New links to a page on the website that lists what Thaw can access.
+- Scroll over the Sound item in the menu bar to change the volume, and middle-click it to mute. Turn it on in Visibility, under On scroll.
+- A spacer can show your own text: choose Text as its mark in Settings › Layout › Spacers.
+- The menu bar's look can show only while a window touches the menu bar, and stay clear otherwise. Turn on “Only when a window touches the menu bar” in Appearance, under Advanced.
+- The Game Mode icon can be hidden with the Native hiding method. Requested by mrleblanc101 on Discord.
+- An app you approved can show your hidden items in the Thaw Bar's place, such as Droppy in the notch. Turn on “Show hidden items in an approved app” in Thaw Bar settings, under All Displays.
 
 ### Changed
 
 - The menu and sidebar you open from the Thaw icon use the same glass as Control Center, and their text turns light or dark with the menu bar.
-- The sidebar's bar shows Thaw's cube as a plain shape in place of the small app icon.
-- In alphas, Layout opens in the separate Settings process, so its memory is freed when you close Settings.
+- The sidebar's bar shows Thaw's name without the small app icon.
 - Thaw checks for Dock badges and Mission Control less often while nothing changes, to use less CPU.
+- In Simple Mode, the Layout page no longer explains how to drag icons.
+- In Appearance, Round screen corners is under Advanced.
+- New settings, and the pages they are on, have a New tag in Settings.
 
 ### Fixed
 
-- Thaw recognizes when a second click closes a hidden item's menu even if a submenu disappeared just before the click.
+- Thaw recognizes when a second click closes a hidden item's menu even if a submenu disappeared just before the click. By @Matlockhole.
 - Thaw no longer shows Control Center App List as allowed when macOS still refuses to read the file you chose, and no longer opens a second file window over the first. By @fkkonkr539.
 - Thaw's memory no longer grows as you show and hide items.
+- From macOS 27.3, asking for access opens System Settings and shows the steps to add Thaw there.
 - Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
 - Items hidden because the menu bar was full come back after a Live Activity ends.
 - Layout no longer shows an app as running after its last copy quits.
+- Icons of an app that shows several, such as CodexBar, keep the order you drag them into. Reported by @fangerya in [#2045](https://github.com/thaw-app/Thaw/issues/2045).
 - Buttons in an expanded Live Activity work where they overlap the menu bar while Click shows hidden items. Reported by @avocadoattack in [#2032](https://github.com/thaw-app/Thaw/issues/2032).
-- Show on hover and menu bar tooltips work when you control the Mac through Screen Sharing. Reported by @Yell0whead in [#2040](https://github.com/thaw-app/Thaw/issues/2040).
+- Show on hover and menu bar tooltips work when you control the Mac through Screen Sharing. Reported by @Yell0whead in [#2040](https://github.com/thaw-app/Thaw/issues/2040). By @gagan-baghel.
 - Settings opens again when its process is shutting down or fails to start.
 - Closing Settings always ends its process, which could stay open and keep its memory.
-- When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order.
-- Undo and Redo in Layout turn off after you apply a profile or reset all settings, when there is nothing left to undo.
-- Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click.
+- When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order. By @elior-esh.
+- Black icons no longer disappear when another app shows Thaw's hidden items on a dark background.
+- Clicking Edit in Layout no longer brings back items an app has stopped showing.
+- Layout keeps Control Center and the Clock at the end of Visible when another item moves there.
 - Changing displays no longer mixes up the order of visible items. By @EncodeTS.
+- Undo and Redo in Layout turn off after you apply a profile or reset all settings, when there is nothing left to undo. By @berkguneey.
+- Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click. By @berkguneey.
+- When macOS stops answering a screen capture, Thaw waits before trying again and says so in Layout.
+- LinearMouse stays in the section you put it in when the battery level it shows changes. Reported by @MeteorSkyOne in [#2059](https://github.com/thaw-app/Thaw/issues/2059).
+
+### Thanks
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Sergio Suárez into Spanish, by Ryuichi Arafune into Japanese, by shiQi (smile7pc) into Simplified and Traditional Chinese, by GY33 into Simplified Chinese, by miguel-del-Quebec and st-thomas-real into French, and by Roland Schütz and Chris-Toffi into German.
 
 ## [3.1.0-beta.2] - 2026-12-26
 

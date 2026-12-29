@@ -87,6 +87,12 @@ enum OverflowFallbackIcon {
         return icon
     }
 
+    /// Nil for a system item, whose process is a host such as Control Center.
+    @MainActor
+    static func appIcon(besideReadingOf item: MenuBarItem) -> NSImage? {
+        item.tag.isSystemItem ? nil : item.sourcePID.flatMap(cachedAppIcon(forPID:))
+    }
+
     /// App-icon fallback requires a known section.
     @MainActor
     static func supportsMissingCaptureFallback(for section: MenuBarSection.Name?) -> Bool {

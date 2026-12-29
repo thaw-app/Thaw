@@ -21,6 +21,7 @@ private typealias Link = LayoutSettingsLink
 private final class FakeLayout {
     var sections = LayoutState.Sections()
     var conditions = LayoutState.Conditions()
+    @ObservationIgnored var capturePauseMinutes: Int?
     /// Changes without being observed, as the section engine does.
     @ObservationIgnored var items = LayoutState.Items()
     @ObservationIgnored let changes = PassthroughSubject<Void, Never>()
@@ -36,6 +37,7 @@ private final class FakeLayout {
             sections: { self.read("sections", self.sections) },
             items: { self.read("items", self.items) },
             conditions: { self.read("conditions", self.conditions) },
+            capturePauseMinutes: { self.capturePauseMinutes },
             changes: { self.changes.eraseToAnyPublisher() }
         )
     }
@@ -99,6 +101,18 @@ struct SettingsLinkLayoutTests {
         #expect(await settingsLinkWait { relay.sections?.isOperational == true }, "a page opened again reads the layout as it is by then")
         feature.processEnded()
         #expect(!relay.isListening && relay.sections == nil)
+    }
+
+    @Test("A pause of screen captures, which nothing announces, has the conditions read again")
+    func capturePause() async throws {
+        let fake = FakeLayout()
+        let relay = LayoutStateRelay(app: fake.app, pace: .milliseconds(1), pausePace: .milliseconds(1))
+        try listen(true, to: SettingsAppFeature.layout(appState, relay: relay))
+        #expect(await settingsLinkWait { relay.conditions != nil })
+        let first = fake.reads["conditions", default: 0]
+        fake.capturePauseMinutes = 2
+        #expect(await settingsLinkWait { fake.reads["conditions", default: 0] > first })
+        relay.stop()
     }
 
     @Test("The page's section controller answers as the app's does, and lists the same items")

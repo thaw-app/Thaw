@@ -30,7 +30,7 @@ extension View {
     }
 }
 
-/// Opens Layout in Simple Mode: the Accessibility warning when hiding can't work, then how hiding works.
+/// Opens Layout in Simple Mode with the Accessibility warning when hiding can't work.
 struct SimpleModeLayoutIntro: View {
     @Environment(AppState.self) private var appState
 
@@ -43,15 +43,6 @@ struct SimpleModeLayoutIntro: View {
                 actionTitle: "Grant Access",
                 action: { appState.permissions.accessibility.performRequest() }
             )
-        }
-        ThawSection {
-            Label {
-                Text(verbatim: "\(SimpleModeHowItWorks.hideInPicture) \(SimpleModeHowItWorks.show(settings: appState.settings))")
-                    .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-                Image(systemName: "hand.draw")
-                    .foregroundStyle(ThawInk.supporting)
-            }
         }
     }
 }

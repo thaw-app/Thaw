@@ -80,11 +80,15 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             .settingsSearchAnchor("displays.thawBarLocation")
             .annotation { locationAnnotation }
 
-            ThawPillPicker(
-                "Arrangement",
-                selection: $layout,
-                options: ThawBarLayout.allCases.map { ThawPillPicker.Option($0, title: $0.localized, systemImage: $0.systemImage) }
-            )
+            LabeledContent {
+                ThawPillPicker(
+                    selection: $layout,
+                    options: ThawBarLayout.allCases.map { ThawPillPicker.Option($0, title: $0.localized, systemImage: $0.systemImage) }
+                )
+                .accessibilityLabel("Arrangement")
+            } label: {
+                NewFeatureLabel("Arrangement")
+            }
             .settingsSearchAnchor("displays.thawBarLayout")
             .annotation { layoutAnnotation }
 
@@ -122,6 +126,8 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
     private var namesAnnotation: some View {
         if location == .menuBar {
             Text("Has no effect while the \(Constants.displayName) Bar opens in the menu bar, where names don't fit.")
+        } else if layout == .list {
+            Text("Has no effect in a list, which always shows names.")
         } else {
             Text("The names get larger with the item size.")
         }
@@ -181,6 +187,10 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             Text("Items are stacked vertically in a single column.")
         case .grid:
             Text("Items are arranged in a grid with multiple columns.")
+        case .split:
+            Text("One row in separate pieces: each group and each app with several items gets its own.")
+        case .list:
+            Text("Each item has a row with its icon and name. Wide items, such as readouts, show at the end of the row.")
         }
     }
 }

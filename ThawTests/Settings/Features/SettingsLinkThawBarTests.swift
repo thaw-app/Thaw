@@ -72,11 +72,13 @@ struct SettingsLinkThawBarTests {
         let child = ThawBarSettings()
         child.lockThawBarPosition.toggle()
         child.useThawBarOnNotchOverflow.toggle()
+        child.thawBarHandOff.toggle()
         child.thawBarLocationOnHotkey.toggle()
 
         app.loadInitialState()
         #expect(app.lockThawBarPosition == child.lockThawBarPosition)
         #expect(app.useThawBarOnNotchOverflow == child.useThawBarOnNotchOverflow)
+        #expect(app.thawBarHandOff && child.thawBarHandOff)
         #expect(app.thawBarLocationOnHotkey == child.thawBarLocationOnHotkey)
     }
 

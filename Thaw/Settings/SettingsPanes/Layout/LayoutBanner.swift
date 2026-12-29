@@ -26,6 +26,8 @@ nonisolated enum LayoutBanner: Equatable {
     case hiddenByMacOS
     /// Icons are drawn from app icons because Screen Recording is off.
     case noScreenRecording
+    /// macOS left a capture unanswered, so Thaw is waiting before it asks again.
+    case capturePaused
 
     static func mostSerious(
         isDeniedBySystem: Bool,
@@ -33,14 +35,16 @@ nonisolated enum LayoutBanner: Equatable {
         hasItemsOutOfReach: Bool,
         isOutOfRoom: Bool,
         hasItemsMacOSHides: Bool,
-        hasScreenRecording: Bool
+        hasScreenRecording: Bool,
+        isCapturePaused: Bool = false
     ) -> LayoutBanner? {
         if isDeniedBySystem { return .deniedBySystem }
         if runsOutsideApplications { return .outsideApplications }
         if hasItemsOutOfReach { return .outOfReach }
         if isOutOfRoom { return .outOfRoom }
         if hasItemsMacOSHides { return .hiddenByMacOS }
-        return hasScreenRecording ? nil : .noScreenRecording
+        if !hasScreenRecording { return .noScreenRecording }
+        return isCapturePaused ? .capturePaused : nil
     }
 
     /// Whether tips may sit beside this warning. A tip under a warning that something is broken is noise.

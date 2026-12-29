@@ -6901,6 +6901,9 @@
         }
       }
     },
+    "%@ will try again in %@." : {
+      "comment" : "The app's name, then a wait such as 2 minutes"
+    },
     "%@ · %@" : {
       "localizations" : {
         "cs" : {
@@ -20990,6 +20993,12 @@
         }
       }
     },
+    "An app you approved in Privacy can show these items itself, in the notch for example." : {
+
+    },
+    "An app you approved in Privacy can show these items itself, in the notch for example. %@ asks it to, and opens the %@ Bar if the app doesn't answer." : {
+
+    },
     "An early idea; the builder and the readings can change between releases." : {
       "localizations" : {
         "cs" : {
@@ -31877,6 +31886,9 @@
         }
       }
     },
+    "Change Spacer Text" : {
+      "comment" : "Undo menu action name for changing the text a menu bar spacer shows"
+    },
     "Change Spacer Width" : {
       "comment" : "Undo menu action name for resizing a menu bar spacer",
       "localizations" : {
@@ -31923,6 +31935,9 @@
           }
         }
       }
+    },
+    "Change volume over the Sound item" : {
+      "comment" : "A switch in Visibility settings. Sound is the volume item in the menu bar."
     },
     "Changing menu bar spacing for a display can relaunch apps with menu bar items. Unsaved input, progress, or transient app state may be lost." : {
       "localizations" : {
@@ -71482,6 +71497,9 @@
         }
       }
     },
+    "ice bar, thaw bar, notch, hand off, partner, approved app, links" : {
+      "comment" : "Words that find the Show hidden items in an approved app setting in Settings search, separated by commas."
+    },
     "Ice Cube" : {
       "comment" : "Localized string key for the Ice Cube control item image.",
       "localizations" : {
@@ -73429,6 +73447,9 @@
         }
       }
     },
+    "In %@, click +, choose %@, then %@. In macOS's warning, click OK on each item, then %@. %@ uses this only for your menu bar." : {
+      "comment" : "Shown under Accessibility in the permissions window while System Settings is open to add the app, on macOS 27.3 and later. The values are the System Settings list (Privacy & Security → System & App Protection Override), the app's name, the option macOS offers after + (Override System Protections), the warning's last button (Allow System & App Protection Override), and the app's name. macOS supplies its own words for the list, the option and the button. OK is the button on each item of macOS's warning."
+    },
     "In development" : {
       "comment" : "Title of the Scripts pane placeholder.",
       "localizations" : {
@@ -73541,47 +73562,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在每個空間"
-          }
-        }
-      }
-    },
-    "In macOS's warning, click OK on each item, then %@. If you closed it, click + in %@, choose %@, then %@. %@ uses this only for your menu bar." : {
-      "comment" : "Shown under Accessibility in the permissions window after a decline, on macOS 27.3 and later. The values are the warning's last button (Allow System & App Protection Override), the System Settings list (Privacy & Security → System & App Protection Override), the app's name, the option macOS offers after + (Override System Protections), and the app's name. macOS supplies its own words for the button, the list and the option. OK is the button on each item of macOS's warning.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ve varování macOS klikněte u každé položky na OK a poté na %@. Pokud jste jej zavřeli, klikněte na + v %@, vyberte %@ a poté %@. %@ to používá pouze pro váš panel nabídek."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klicken Sie in der Warnmeldung von macOS bei jedem Eintrag auf „OK“ und anschließend auf %@. Falls Sie das Fenster geschlossen haben, klicken Sie in %@ auf „+“, wählen Sie %@ aus und anschließend %@. %@ verwendet dies ausschließlich für Ihre Menüleiste."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En el aviso de macOS, haz clic en OK en cada elemento y luego en %@. Si lo cerraste, haz clic en + en %@, elige %@ y luego %@. %@ lo usa solo para tu barra de menús."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dans l'avertissement de macOS, cliquez sur OK sur chaque élément, puis sur %@. Si vous l'avez fermé, cliquez sur + dans %@, choisissez %@, puis %@. %@ l'utilise uniquement pour votre barre des menus."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 macOS 的警告中，对每个项目点击「好」，然后点击「%@」。如果已经关闭了警告，请在「%@」中点击 +，选择「%@」，然后点击「%@」。%@ 仅对你的菜单栏使用此权限。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 macOS 的警告中，對每個項目點按「好」，然後點按「%@」。若你已關閉警告，請在「%@」中點按 +，選擇「%@」，然後點按「%@」。%@ 只會將此權限用於你的選單列。"
           }
         }
       }
@@ -90483,6 +90463,9 @@
         }
       }
     },
+    "Muted" : {
+      "comment" : "Shown under the menu bar after scrolling over or middle-clicking the Sound item mutes the sound."
+    },
     "My menu bar looks different" : {
       "comment" : "Settings > Troubleshooting, What's happening?: a symptom the person can pick",
       "localizations" : {
@@ -98342,6 +98325,9 @@
         }
       }
     },
+    "On scroll" : {
+      "comment" : "The title of a section in Visibility settings, for what scrolling over a menu bar item does."
+    },
     "On the desktop" : {
       "localizations" : {
         "cs" : {
@@ -99266,6 +99252,9 @@
           }
         }
       }
+    },
+    "Only when a window touches the menu bar" : {
+
     },
     "Opacity" : {
       "comment" : "A label for the opacity of the menu bar.",
@@ -125656,6 +125645,9 @@
         }
       }
     },
+    "Scroll up or down over Sound in the menu bar, and middle-click it to mute. Works with Apple's item and the %@ one." : {
+      "comment" : "Explains the switch that changes the volume over the Sound item. The variable is the app's name."
+    },
     "Search" : {
       "comment" : "The header of the Search section in the Advanced settings pane.",
       "localizations" : {
@@ -130408,6 +130400,9 @@
           }
         }
       }
+    },
+    "Show hidden items in an approved app" : {
+
     },
     "Show Hidden Menu Bar Items" : {
       "localizations" : {
@@ -142372,6 +142367,9 @@
         }
       }
     },
+    "Text" : {
+      "comment" : "A menu bar spacer shows text you type: the choice in its mark picker, and the label of the field."
+    },
     "Text size" : {
       "localizations" : {
         "ja" : {
@@ -146045,6 +146043,9 @@
           }
         }
       }
+    },
+    "The menu bar stays clear on a display until a window reaches it." : {
+
     },
     "The menu bar was full at %@, so %@ showed hidden items in the %@ Bar." : {
       "comment" : "Thaw Bar page notice: the first value is a time such as 10:42, or a date and time",
@@ -170022,6 +170023,9 @@
         }
       }
     },
+    "macOS stopped answering screen captures" : {
+
+    },
     "macOS takes pinned Control Center items like this one off the menu bar while other icons are hidden. It comes back when you show them." : {
       "localizations" : {
         "cs" : {
@@ -172346,6 +172350,9 @@
         }
       }
     },
+    "scroll, volume, sound, mute, unmute, middle-click, wheel, louder, quieter, speaker" : {
+      "comment" : "Words that find the Change volume over the Sound item setting in Settings search, separated by commas."
+    },
     "search, find, click, icon, gesture" : {
       "comment" : "Words that find the Click the Thaw icon to search setting in Settings search, separated by commas.",
       "localizations" : {
@@ -173123,6 +173130,9 @@
           }
         }
       }
+    },
+    "window, maximized, transparent, clear, desktop, automatic" : {
+      "comment" : "Words that find the Only when a window touches the menu bar setting in Settings search, separated by commas."
     },
     "zen, presenting, present, share, sharing, mirror, screen, projector, meeting" : {
       "comment" : "Words that find the Zen Mode while sharing your screen setting in Settings search, separated by commas.",

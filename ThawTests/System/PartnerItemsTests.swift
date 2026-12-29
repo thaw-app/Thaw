@@ -8,6 +8,7 @@
 import AppKit
 import MenuBarModel
 import Observation
+import os
 import Testing
 @testable import Thaw
 
@@ -59,6 +60,17 @@ extension SettingsURIResponseSuites {
 
             let always = try await payload(of: fake.send("thaw://get-items?\(callback)&section=AlwaysHidden"))
             #expect((always["items"] as? [[String: Any]])?.map { $0["id"] as? String } == [beta.uniqueIdentifier])
+        }
+
+        @Test("get-items reports who asked and whether they present the items")
+        func getItemsNotesTheRequester() async throws {
+            let requests = OSAllocatedUnfairLock(initialState: [String]())
+            fake.thawBar.noteItemsRequest = { app, section, presents in requests.withLock { $0.append("\(app) \(section.rawValue) \(presents)") } }
+            _ = try await fake.send("thaw://get-items?\(callback)&presents=true")
+            _ = try await fake.send("thaw://get-items?\(callback)&section=AlwaysHidden")
+            _ = try await fake.send("thaw://get-items?\(callback)&section=visible&presents=true")
+            _ = try await fake.send("thaw://open-item?id=\(alpha.uniqueIdentifier)&presents=true")
+            #expect(requests.withLock { $0 } == ["com.example.launcher hidden true", "com.example.launcher alwaysHidden false"])
         }
 
         @Test("get-items refuses a section the Thaw Bar doesn't show and a display that isn't connected", arguments: [
@@ -116,6 +128,16 @@ extension SettingsURIResponseSuites {
             let data = try await payload(of: fake.send("thaw://get-item-image?id=\(alpha.uniqueIdentifier)&\(callback)"))
             #expect(data["isTemplate"] as? Bool == true)
             #expect(data["width"] as? Double == Double(symbol.size.width))
+        }
+
+        @Test("An icon of one ink is sent as a template, whichever ink the bar gave it, and a color icon isn't", arguments: [
+            (CGColor(gray: 0, alpha: 1), true), (CGColor(gray: 1, alpha: 1), true), (CGColor(red: 1, green: 0, blue: 0, alpha: 1), false),
+        ])
+        func singleInkIsATemplate(color: CGColor, isTemplate: Bool) async throws {
+            let glyph = try ItemsFixture.glyph(width: 32, height: 44, scale: 2, ink: CGRect(x: 8, y: 8, width: 16, height: 28), color: color)
+            hidden.pictures[alpha.uniqueIdentifier] = .capture(glyph)
+            let data = try await payload(of: fake.send("thaw://get-item-image?id=\(alpha.uniqueIdentifier)&\(callback)"))
+            #expect(data["isTemplate"] as? Bool == isTemplate)
         }
 
         @Test("A picture goes only to a callback the requesting app handles itself, never the web or a broadcast", arguments: [

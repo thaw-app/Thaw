@@ -270,7 +270,7 @@ extension MenuBarCaptureServiceMain {
             screenBounds: screenBounds,
             option: CGWindowImageOption(rawValue: imageOptionRawValue)
         ) else {
-            return captureFailureReply()
+            return ScreenCapture.pauseRemaining == nil ? captureFailureReply() : failureReply(.captureHung)
         }
         let effectiveBounds: CGRect = if let screenBounds, !screenBounds.isNull {
             screenBounds

@@ -190,6 +190,7 @@ public extension ScreenCapture {
             )
             return nil
         }
+        guard captureGate.remaining == nil else { return nil }
         return await captureDesktopIndependentHostingWindow(
             window,
             displayID: displayID,
@@ -281,6 +282,7 @@ public extension ScreenCapture {
             )
             return normalized
         } catch is TaskTimeoutError {
+            captureGate.noteHang()
             diagLog.error(
                 "captureMenuBarHostingWindowAsync: SCScreenshotManager.captureImage timed out after \(Self.screenshotTimeout.components.seconds)s"
             )

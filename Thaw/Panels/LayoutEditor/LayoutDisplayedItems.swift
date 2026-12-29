@@ -48,8 +48,10 @@ enum LayoutDisplayedItems {
         let ordered = appState.itemManager.host.isNativeHidingActive()
             ? authoredOrdered(listed, own: controller.sectionItemOrder[section] ?? [], visible: controller.sectionItemOrder[.visible] ?? [])
             : listed
+        // macOS keeps the Clock and Control Center at the end of the bar, wherever the saved order has them.
+        let placed = section == .visible ? MenuBarBackendProvider.current.anchoredSystemItemsTrail(in: ordered) : ordered
         // Last, since a folder kept in Hidden has a place of its own that the saved order does not know.
-        return appState.groupFolders.listing(ordered, in: section, .init(appState: appState))
+        return appState.groupFolders.listing(placed, in: section, .init(appState: appState))
     }
 
     /// The cache files an app overflow switched off under Hidden, which would read as a move the user never made.

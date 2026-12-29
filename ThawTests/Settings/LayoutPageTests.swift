@@ -21,14 +21,16 @@ struct LayoutBannerTests {
         outOfReach: Bool = false,
         outOfRoom: Bool = false,
         hiddenByMacOS: Bool = false,
-        recording: Bool = true
+        recording: Bool = true,
+        capturePaused: Bool = false
     ) -> LayoutBanner? {
         LayoutBanner.mostSerious(
             isDeniedBySystem: denied,
             hasItemsOutOfReach: outOfReach,
             isOutOfRoom: outOfRoom,
             hasItemsMacOSHides: hiddenByMacOS,
-            hasScreenRecording: recording
+            hasScreenRecording: recording,
+            isCapturePaused: capturePaused
         )
     }
 
@@ -109,6 +111,12 @@ struct LayoutBannerTests {
     func screenRecordingComesLast() {
         #expect(banner(recording: false) == .noScreenRecording)
         #expect(banner() == nil)
+    }
+
+    @Test("A capture macOS left unanswered shows when nothing else is wrong")
+    func capturePauseComesLast() {
+        #expect(banner(capturePaused: true) == .capturePaused)
+        #expect(banner(recording: false, capturePaused: true) == .noScreenRecording)
     }
 
     @Test("Tips show beside no warning or the Screen Recording one, and not beside a broken state")

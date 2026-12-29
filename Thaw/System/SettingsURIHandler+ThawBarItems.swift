@@ -19,6 +19,8 @@ struct PartnerItemsEnvironment {
     var display: (String?) -> CGDirectDisplayID?
     /// The app to open a callback with, nil unless the requesting app itself handles it.
     var callbackApp: (URL, SettingsURISender) -> URL?
+    /// Told of each get-items an approved app sends, with its section and whether it said it presents the items.
+    var noteItemsRequest: @MainActor (String, MenuBarSection.Name, Bool) -> Void = { _, _, _ in }
 }
 
 extension PartnerItemsEnvironment {
@@ -33,7 +35,8 @@ extension PartnerItemsEnvironment {
                     Bridging.getDisplayUUIDString(for: $0.displayID)?.caseInsensitiveCompare(uuid) == .orderedSame
                 }?.displayID
             },
-            callbackApp: { CallbackRecipient.application(for: $0, sender: $1) }
+            callbackApp: { CallbackRecipient.application(for: $0, sender: $1) },
+            noteItemsRequest: { ThawBarHandOff.shared.noteItemsRequest(from: $0, for: $1, presents: $2) }
         )
     }
 }
@@ -96,7 +99,7 @@ extension SettingsURIHandler {
             return thawBarFailure("displayUnavailable", details: "No connected display has this UUID", operation: operation, requestId: requestId)
         }
         if operation == .getItems {
-            return itemsResponse(section: query.section, display: display, environment: environment, requestId: requestId)
+            return itemsResponse(to: query, sender: sender, display: display, environment: environment, requestId: requestId)
         }
         guard let id = request.identifier else {
             return thawBarFailure(LauncherURIResponse.invalidRequest, details: "Provide id=<item id>", operation: operation, requestId: requestId)
@@ -111,14 +114,18 @@ extension SettingsURIHandler {
     }
 
     private static func itemsResponse(
-        section value: String?,
+        to query: SettingsURIThawBarQuery,
+        sender: SettingsURISender?,
         display: CGDirectDisplayID,
         environment: PartnerItemsEnvironment,
         requestId: String
     ) -> [String: Any] {
-        let section: MenuBarSection.Name? = if let value { thawBarSection(value) } else { .hidden }
+        let section: MenuBarSection.Name? = if let value = query.section { thawBarSection(value) } else { .hidden }
         guard let section else {
             return thawBarFailure(LauncherURIResponse.invalidRequest, details: "section is hidden or alwaysHidden", operation: .getItems, requestId: requestId)
+        }
+        if let sender {
+            environment.noteItemsRequest(sender.bundleIdentifier, section, query.presents)
         }
         let source = environment.source(section)
         let items = source.entries(on: display).map { entry in
@@ -196,9 +203,17 @@ extension SettingsURIHandler {
             width: size.width,
             height: size.height,
             scale: Double(cgImage.width) / size.width,
-            isTemplate: picture.isTemplate,
+            isTemplate: isTemplate(picture),
             pictureId: pictureID(picture)
         )
+    }
+
+    /// macOS inks an icon for the wallpaper behind it, so a black one would vanish on a partner's dark background.
+    private static func isTemplate(_ picture: MenuBarItemDisplayImage) -> Bool {
+        if case let .capture(capture) = picture {
+            return capture.isSingleInkGlyph
+        }
+        return picture.isTemplate
     }
 
     private static func cgImage(of picture: MenuBarItemDisplayImage) -> CGImage? {
@@ -213,7 +228,7 @@ extension SettingsURIHandler {
         guard let image = cgImage(of: picture), let pixels = image.dataProvider?.data as Data? else { return nil }
         var hash = SHA256()
         hash.update(data: pixels)
-        hash.update(data: Data("\(image.width)x\(image.height) \(picture.pointSize) \(picture.isTemplate)".utf8))
+        hash.update(data: Data("\(image.width)x\(image.height) \(picture.pointSize) \(isTemplate(picture))".utf8))
         return SettingsURISender.hexString(Data(hash.finalize().prefix(16)))
     }
 

@@ -122,6 +122,9 @@ public struct CaptureServiceReply: Codable, Sendable {
 
         /// The SCK capture itself failed.
         case captureFailed
+
+        /// macOS never answered the SCK capture.
+        case captureHung
     }
 
     /// The captured frame for image requests.

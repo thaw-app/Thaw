@@ -91,8 +91,7 @@ public struct ThawBarLabeledItem<Glyph: View>: View {
 }
 
 extension ThawBarItemView {
-    /// The item's picture, with its name under it when the bar shows names. The name stays still while
-    /// the picture lifts, and the badge stays on the picture.
+    /// The item's picture, with its name under it when the bar shows names, or beside it in the list.
     @ViewBuilder
     func face(_ image: MenuBarItemDisplayImage, badge: String?) -> some View {
         let size = sizing.glyphSize(for: image)
@@ -105,7 +104,21 @@ extension ThawBarItemView {
             trimsCapturePadding: sizing.trimsCapturePadding,
             drawnSize: size
         )
-        if let label {
+        if let listStyle {
+            ThawBarListRow(
+                name: source.name(for: entry),
+                columns: listStyle.columns,
+                metrics: listStyle.metrics,
+                height: listStyle.height,
+                pictureWidth: size.width,
+                appIcon: listStyle.metrics.isReading(width: size.width) ? source.appIcon(for: entry) : nil
+            ) {
+                glyph.scaleEffect(glyphScale)
+            } badge: {
+                // Rows meet, and the bar cuts off what sticks out of the first one.
+                badgeView(badge).offset(y: 6)
+            }
+        } else if let label {
             ThawBarLabeledItem(name: source.name(for: entry), label: label, glyphWidth: size.width, rowHeight: glyphRowHeight) {
                 glyph
                     .scaleEffect(glyphScale)
