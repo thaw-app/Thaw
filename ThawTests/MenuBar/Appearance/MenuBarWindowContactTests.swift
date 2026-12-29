@@ -236,6 +236,22 @@ struct MenuBarWindowContactMonitorTests {
         await fake.finish(monitor)
     }
 
+    @Test("A failed list of windows keeps the ones followed, and the next read tries again")
+    func failedList() async {
+        let fake = FakeWindows()
+        fake.all = [window(floating, id: 7)]
+        let monitor = await started(fake)
+        fake.all = []
+        fake.report?(.windowCreated)
+        await fake.pass(Self.batch)
+        #expect(fake.followed == [[7]])
+        fake.all = [window(floating, id: 7), window(floating, id: 8)]
+        fake.report?(.windowChanged)
+        await fake.pass(Self.batch)
+        #expect(fake.followed == [[7], [7, 8]])
+        await fake.finish(monitor)
+    }
+
     @Test("A Space switch is read again once it settled, which corrects a read made halfway")
     func settle() async {
         let fake = FakeWindows()

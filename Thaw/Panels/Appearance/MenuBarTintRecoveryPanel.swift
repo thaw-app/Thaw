@@ -39,6 +39,13 @@ final class MenuBarTintRecovery {
         panel?.setShown(shown, fading: fading)
     }
 
+    /// Hiding is left to setShown, so a redraw can't cut its fade short.
+    func noteRedraw(isShown: Bool) {
+        if isShown {
+            setShown(true)
+        }
+    }
+
     func close() {
         panel?.setShown(false)
         panel?.close()
