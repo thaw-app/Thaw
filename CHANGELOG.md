@@ -52,6 +52,7 @@ the items under New and Fixed.
 - Undo and Redo in Layout turn off after you apply a profile or reset all settings, when there is nothing left to undo.
 - Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click.
 - Changing displays no longer mixes up the order of visible items. By @EncodeTS.
+- With more than one display, the Thaw Bar opens under Thaw's icon instead of at the right edge when macOS reports the icon's place on another display.
 
 ## [3.1.0-beta.2] - 2026-12-26
 
