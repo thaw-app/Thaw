@@ -44,8 +44,13 @@ nonisolated struct DoubledItems {
 
     mutating func noteOwners(_ items: [MenuBarItem]) {
         for (original, copies) in Dictionary(grouping: items.filter { $0.ownerPID > 0 }, by: Self.nameWithoutCopyNumber) {
-            let owners = Dictionary(copies.map { ($0.uniqueIdentifier, $0.ownerPID) }) { first, _ in first }
-            if Set(owners.values).count > 1 { sharedNames[original] = owners }
+            var owners = Dictionary(copies.map { ($0.uniqueIdentifier, $0.ownerPID) }) { first, _ in first }
+            // A process that still runs without its item keeps a name the others don't use now.
+            let known = sharedNames[original] ?? [:]
+            let freeNames = known.keys.filter { owners[$0] == nil }.sorted()
+            let withoutItem = known.values.filter { !owners.values.contains($0) }.sorted()
+            owners.merge(zip(freeNames, withoutItem)) { current, _ in current }
+            sharedNames[original] = Set(owners.values).count > 1 ? owners : nil
         }
     }
 
@@ -58,10 +63,11 @@ nonisolated struct DoubledItems {
             let staying = owners.filter { $0.value != pid }
             guard staying.count < owners.count else { continue }
             sharedNames[original] = Set(staying.values).count > 1 ? staying : nil
-            namesAfterExit[original] = (Set(owners.keys), staying.count)
-            real.subtract(owners.keys)
+            let names = namesAfterExit[original]?.names ?? []
+            namesAfterExit[original] = (names.union(owners.keys), staying.count)
             gone.formUnion(Set(owners.keys).subtracting(staying.keys))
         }
+        real.subtract(gone)
         leftOut.formUnion(gone)
         return gone
     }
