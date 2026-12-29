@@ -21,6 +21,7 @@ struct ModuleItemHidingTests {
         var interval: TimeInterval = 0
         var isMenuOpen = false
         var published = 0
+        var menuChecks = 0
     }
 
     private let cpu = "\(ModuleItemHiding.bundleIdentifier):Thaw.Card.cpu"
@@ -34,7 +35,10 @@ struct ModuleItemHidingTests {
         hiding = ModuleItemHiding(sections: sections, environment: .init(
             isActive: { state.isActive },
             tempShowInterval: { state.interval },
-            isMenuOpen: { _ in state.isMenuOpen },
+            isMenuOpen: { _ in
+                state.menuChecks += 1
+                return state.isMenuOpen
+            },
             publish: { state.published += 1 }
         ))
         sections.sectionAssignment = [cpu: .hidden, memory: .alwaysHidden, "com.example.app:Item": .hidden]
@@ -93,7 +97,10 @@ struct ModuleItemHidingTests {
         state.isMenuOpen = true
         #expect(hiding.scheduleConceal(cpu))
         #expect(hiding.scheduleConceal(cpu))
-        try await Task.sleep(for: .milliseconds(200))
+        for _ in 0 ..< 200 where state.menuChecks < 2 {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(state.menuChecks >= 2)
         #expect(sections.immediateConceals.isEmpty && hiding.revealedItems == [cpu])
         state.isMenuOpen = false
         for _ in 0 ..< 200 where !hiding.revealedItems.isEmpty {
