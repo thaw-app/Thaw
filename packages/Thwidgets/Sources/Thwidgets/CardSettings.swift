@@ -184,6 +184,7 @@ public struct CardSettingsStore: Sendable {
     private func lockFolder() throws -> Int32 {
         let folder = open(file.deletingLastPathComponent().path(percentEncoded: false), O_RDONLY | O_CLOEXEC)
         guard folder >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        // On a disk that cannot lock, saving without it beats not saving.
         while flock(folder, LOCK_EX) != 0, errno == EINTR {
             continue
         }

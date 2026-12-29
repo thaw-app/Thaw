@@ -93,18 +93,25 @@ final class AudioWatcher: Sendable {
         var isRefreshPending = false
         /// Whether something changed while nobody listened.
         var isStale = false
+        /// Reads that failed in a row.
+        var failures = 0
+        /// Whether the snapshot came from CoreAudio, and does not only stand in for one.
+        private var hasRead = false
 
         /// Takes over a read, and returns the devices to listen to. A failed read changes nothing and is tried again.
         mutating func take(_ read: AudioSnapshot?, at date: Date) -> [AudioObjectID] {
             isStale = read == nil
             guard let read else {
+                failures += 1
                 snapshot = snapshot ?? AudioSnapshot()
                 return []
             }
-            if let snapshot {
+            if hasRead, let snapshot {
                 recent.add(read.events(since: snapshot), at: date)
             }
             snapshot = read
+            hasRead = true
+            failures = 0
             let ids = read.devices.map(\.id)
             // A device that is gone takes its listeners along, and may come back under the same number.
             defer { watched = Set(ids) }
@@ -181,8 +188,12 @@ final class AudioWatcher: Sendable {
 
     private func refresh() {
         let read = AudioReader.snapshot()
-        let (new, output) = state.withLock { state in (state.take(read, at: .now), state.snapshot?.soundOutput) }
+        let (new, output, failures) = state.withLock { state in (state.take(read, at: .now), state.snapshot?.soundOutput, state.failures) }
         announcements.send(output)
+        // No announcement may follow a failed read, so it is tried again a few times.
+        if 1 ... 3 ~= failures {
+            scheduleRefresh()
+        }
         for device in new {
             watch(kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyScopeOutput, of: device)
             watch(kAudioDevicePropertyMute, kAudioDevicePropertyScopeOutput, of: device)
