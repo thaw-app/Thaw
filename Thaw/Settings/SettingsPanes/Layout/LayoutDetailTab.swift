@@ -29,7 +29,7 @@ nonisolated enum LayoutDetailTab: CaseIterable, ThawTab {
     var systemImage: String {
         switch self {
         case .groups: "square.stack.3d.up"
-        case .spacers: "arrow.left.and.right"
+        case .spacers: NewFeatures.areTagged ? "sparkles" : "arrow.left.and.right"
         case .options: "slider.horizontal.3"
         case .appleItems: "apple.logo"
         case .yourItems: "plus.square.on.square"

@@ -41,7 +41,9 @@ struct LayoutDetailTabs: View {
             case .groups:
                 MenuBarLayoutGroupsSection(navigation: groupNavigation)
             case .spacers:
-                ThawSection("Spacers") {
+                ThawSection {
+                    NewFeatureLabel("Spacers")
+                } content: {
                     LayoutSpacersRows(spacerManager: appState.spacerManager, undoManager: appState.layoutUndo)
                 }
                 .thawAnimation(ThawMotion.settle, value: appState.spacerManager.spacers.map(\.id))

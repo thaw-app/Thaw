@@ -188,11 +188,21 @@ struct SettingsSidebarPaneListTests {
         )
         let texts = await render.texts(once: "Advanced")
         for title in ["General", "Layout", "Appearance", "\(Constants.displayName) Bar", "Shortcuts", "Advanced", "About"] {
-            #expect(texts.contains(title), "\(title) is listed")
+            #expect(texts.contains { $0.hasPrefix(title) }, "\(title) is listed")
         }
         for title in ["Visibility", "Displays", "Privacy", "Troubleshooting", "Manage"] {
             #expect(!texts.contains(title), "\(title) is not listed")
         }
+    }
+
+    @Test("A page with something new is tagged until it is opened, and only while its release is the latest")
+    func newPagesAreTaggedUntilOpened() {
+        #expect(NewFeatures.unseenPages(simpleMode: false, version: "3.2.0").isEmpty)
+        #expect(NewFeatures.unseenPages(simpleMode: false, version: "3.1.0") == [.menuBarLayout, .visibility, .menuBarAppearance, .thawBar])
+        NewFeatures.markSeen(.thawBar, simpleMode: true, version: "3.1.0")
+        NewFeatures.markSeen(.about, simpleMode: true, version: "3.1.0")
+        #expect(NewFeatures.unseenPages(simpleMode: true, version: "3.1.0") == [.menuBarAppearance])
+        #expect(NewFeatures.unseenPages(simpleMode: false, version: "3.1.0") == [.menuBarLayout, .visibility, .menuBarAppearance])
     }
 
     @Test("A section a search left unused is dropped when another page opens")

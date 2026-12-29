@@ -100,7 +100,7 @@ struct MenuBarAccessPane: View {
     // MARK: - Sound
 
     private var soundItemVolumeToggle: some View {
-        Toggle("Change volume over the Sound item", isOn: $settings.changeVolumeOnSoundItem)
+        Toggle(isOn: $settings.changeVolumeOnSoundItem) { NewFeatureLabel("Change volume over the Sound item") }
             .settingsSearchAnchor("visibility.changeVolumeOnSoundItem")
             .annotation("Scroll up or down over Sound in the menu bar, and middle-click it to mute. Works with Apple's item and the \(Constants.displayName) one.")
     }

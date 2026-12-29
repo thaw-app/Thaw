@@ -80,11 +80,15 @@ struct ThawBarConfigurationControls<ExtraControls: View>: View {
             .settingsSearchAnchor("displays.thawBarLocation")
             .annotation { locationAnnotation }
 
-            ThawPillPicker(
-                "Arrangement",
-                selection: $layout,
-                options: ThawBarLayout.allCases.map { ThawPillPicker.Option($0, title: $0.localized, systemImage: $0.systemImage) }
-            )
+            LabeledContent {
+                ThawPillPicker(
+                    selection: $layout,
+                    options: ThawBarLayout.allCases.map { ThawPillPicker.Option($0, title: $0.localized, systemImage: $0.systemImage) }
+                )
+                .accessibilityLabel("Arrangement")
+            } label: {
+                NewFeatureLabel("Arrangement")
+            }
             .settingsSearchAnchor("displays.thawBarLayout")
             .annotation { layoutAnnotation }
 

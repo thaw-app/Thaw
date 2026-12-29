@@ -16,7 +16,7 @@ struct LookConditionToggles: View {
         Toggle("Separate looks for Light and Dark Mode", isOn: $configuration.isDynamic)
             .settingsSearchAnchor("appearance.isDynamic")
             .annotation("Choose which one you're editing at the top of this pane.")
-        Toggle("Only when a window touches the menu bar", isOn: $configuration.showsOnlyWhenWindowTouches)
+        Toggle(isOn: $configuration.showsOnlyWhenWindowTouches) { NewFeatureLabel("Only when a window touches the menu bar") }
             .settingsSearchAnchor("appearance.showsOnlyWhenWindowTouches")
             .annotation("The menu bar stays clear on a display until a window reaches it.")
     }

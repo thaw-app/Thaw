@@ -383,6 +383,9 @@ extension Defaults {
         /// means a fresh install, which never gets the What's New sheet.
         case lastWhatsNewVersion = "LastWhatsNewVersion"
 
+        /// Pages opened since a release tagged them as new, each named with that release.
+        case seenNewFeaturePages = "SeenNewFeaturePages"
+
         // MARK: Menu Bar Item Custom Names
 
         case menuBarItemCustomNames = "MenuBarItemCustomNames"

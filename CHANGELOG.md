@@ -49,6 +49,7 @@ the items under New and Fixed.
 - Thaw checks for Dock badges and Mission Control less often while nothing changes, to use less CPU.
 - In Simple Mode, the Layout page no longer explains how to drag icons.
 - In Appearance, Round screen corners is under Advanced.
+- New settings, and the pages they are on, have a New tag in Settings.
 
 ### Fixed
 
