@@ -92,8 +92,8 @@ An app can stay visible with Native hiding even when System Settings → Menu Ba
 Some apps use a separate helper. Leave the record alone if you don't recognise the program or it could be a helper. If you've confirmed the switch points to the wrong program, these steps worked for the person who reported [#2024](https://github.com/thaw-app/Thaw/issues/2024).
 
 1. Quit Thaw and the affected app.
-2. Back up `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter.plist`.
-3. Use CFPreferences to remove only the affected app's record from `trackedApplications`.
+2. Back up the live `trackedApplications` preference through CFPreferences (for example by saving the data returned by `CFPreferencesCopyValue` for `trackedApplications` in `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter`) alongside a copy of the `.plist` file, because `cfprefsd` can hold changes not yet written to disk.
+3. Decode the binary plist data in `trackedApplications` (an array of alternating key and record entries), remove only the affected app's key/record pair, re-encode it as a binary plist, and write it back through `CFPreferencesSetValue` followed by `CFPreferencesSynchronize`. Do not delete the whole `trackedApplications` key, or you will reset every app's Menu Bar switch.
 4. Restart `ControlCenter` and `MenuBarAgent`.
 5. Open the app, then Thaw.
 

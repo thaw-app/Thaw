@@ -36,24 +36,37 @@ struct LinkedMenuBarSwitchTests {
 
     private func programs(_ locations: [[String: Any]]) throws -> [String] {
         let prefs = try preferences([(bundle(app), locations)])
-        return LinkedMenuBarSwitch { prefs }.programs(for: app, appURL: URL(filePath: "/Applications/OpenChamber.app"))
+        return LinkedMenuBarSwitch(read: { prefs }, appURLs: { _ in [] }).programs(for: app, appURL: URL(filePath: "/Applications/OpenChamber.app"))
     }
 
     @Test("Layout reads the list once per poll and only when an app cannot hide", .scratchDefaults)
     func sharedRead() throws {
         let other = "com.google.antigravity"
+        let helperApp = "com.example.helper"
+        let unregistered = "com.example.unregistered"
         let prefs = try preferences([
             (bundle(app), [bundle("com.google.chrome.for.testing")]),
             (bundle(other), [program("file:///Library/Developer/CommandLineTools/usr/bin/swift-frontend")]),
+            (bundle(helperApp), [program("file:///Applications/HelperApp.app/Contents/MacOS/Helper")]),
+            (bundle(unregistered), [program("file:///usr/bin/tool")]),
         ])
         var reads = 0
-        let switches = LinkedMenuBarSwitch {
-            reads += 1
-            return prefs
-        }
+        let switches = LinkedMenuBarSwitch(
+            read: {
+                reads += 1
+                return prefs
+            },
+            appURLs: {
+                switch $0 {
+                case other: [URL(filePath: "/Applications/Antigravity.app")]
+                case helperApp: [URL(filePath: "/Applications/HelperApp.app")]
+                default: []
+                }
+            }
+        )
         let state = AppState()
         let mirror = LayoutStateMirror(appState: state, showsPane: { _ in true }) { _ in }
-        mirror.show(LayoutState.Conditions(nativeHiding: .init(isActive: true, untrackedApps: [app, other])))
+        mirror.show(LayoutState.Conditions(nativeHiding: .init(isActive: true, untrackedApps: [app, other, helperApp, unregistered])))
         func limit(_ id: String, in section: MenuBarSectionName) -> LayoutBarVisibilityLimit? {
             let item = ItemsFixture.item("Item", bundle: id, sourcePID: nil)
             return LayoutBarVisibilityLimit.limit(for: item, in: section, appState: state, switches: switches)
@@ -63,6 +76,8 @@ struct LinkedMenuBarSwitchTests {
         #expect(reads == 0)
         #expect(limit(app, in: .hidden) == .linkedElsewhere(["com.google.chrome.for.testing"]))
         #expect(limit(other, in: .hidden) == .linkedElsewhere(["swift-frontend"]))
+        #expect(limit(helperApp, in: .hidden) == .cannotHide)
+        #expect(limit(unregistered, in: .hidden) == .cannotHide)
         #expect(reads == 1)
     }
 
@@ -70,6 +85,38 @@ struct LinkedMenuBarSwitchTests {
     func programNames() throws {
         let locations = [program("file:///Users/example/Some%20Tool"), program("/usr/bin/tool"), bundle("com.example.other")]
         #expect(try programs(locations) == ["Some Tool", "tool", "com.example.other"])
+    }
+
+    @Test("Repeated program and bundle names appear once in order")
+    func deduplicatesNames() throws {
+        let locations = [
+            program("/opt/a/tool"),
+            bundle("com.example.other"),
+            program("/opt/b/tool"),
+            bundle("com.example.other"),
+        ]
+        #expect(try programs(locations) == ["tool", "com.example.other"])
+    }
+
+    @Test("Omitting appURL resolves the app bundle and keeps the generic warning when none is found")
+    func omittedAppURL() throws {
+        let appURL = URL(filePath: "/Applications/OpenChamber.app")
+        let helper = program("file:///Applications/OpenChamber.app/Contents/MacOS/Helper")
+        let executable = program("file:///Applications/OpenChamber.app/Contents/MacOS/OpenChamber")
+        let outside = program("file:///usr/bin/tool")
+        let otherBundle = bundle("com.google.chrome.for.testing")
+
+        func lookup(_ locations: [[String: Any]], resolved: [URL]) throws -> [String] {
+            let prefs = try preferences([(bundle(app), locations)])
+            return LinkedMenuBarSwitch(read: { prefs }, appURLs: { _ in resolved }).programs(for: app)
+        }
+
+        #expect(try lookup([helper], resolved: [appURL]).isEmpty)
+        #expect(try lookup([executable], resolved: [appURL]).isEmpty)
+        #expect(try lookup([outside], resolved: [appURL]) == ["tool"])
+        #expect(try lookup([executable], resolved: []).isEmpty)
+        #expect(try lookup([outside], resolved: []).isEmpty)
+        #expect(try lookup([otherBundle], resolved: []) == ["com.google.chrome.for.testing"])
     }
 
     @Test("A switch that still lists the app or a helper keeps the generic warning")
@@ -81,7 +128,7 @@ struct LinkedMenuBarSwitchTests {
 
     @Test("Missing, unreadable and ambiguous records keep the generic warning")
     func unnamedWhenUnsure() throws {
-        let denied = LinkedMenuBarSwitch { throw StaleMenuBarEntries.ListUnreadable() }
+        let denied = LinkedMenuBarSwitch(read: { throw StaleMenuBarEntries.ListUnreadable() }, appURLs: { _ in [] })
         #expect(denied.programs(for: app).isEmpty)
         #expect(try programs([]).isEmpty)
         #expect(try programs([bundle("com.example.other"), ["newForm": ["_0": "unknown"]]]).isEmpty)
