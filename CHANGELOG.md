@@ -60,6 +60,7 @@ the items under New and Fixed.
 - Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click.
 - Changing displays no longer mixes up the order of visible items. By @EncodeTS.
 - When macOS stops answering a screen capture, Thaw waits before trying again and says so in Layout.
+- LinearMouse stays in the section you put it in when the battery level it shows changes. Reported by @MeteorSkyOne in [#2059](https://github.com/thaw-app/Thaw/issues/2059).
 
 ## [3.1.0-beta.2] - 2026-12-26
 

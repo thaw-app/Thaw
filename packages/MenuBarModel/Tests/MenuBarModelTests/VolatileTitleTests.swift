@@ -328,3 +328,15 @@ struct VolatileTitleTests {
         #expect(raycast.canonicalTitle == "Item-0")
     }
 }
+
+extension VolatileTitleTests {
+    @Test("LinearMouse's battery level does not create new layout items")
+    func linearMouseBatteryKeepsOneIdentity() {
+        let bundle = "com.lujjjh.LinearMouse"
+        #expect(MenuBarItemTag.canonicalPersistentIdentifiers([
+            "\(bundle):Item-0",
+            "\(bundle): 29%",
+            "\(bundle): 100%",
+        ]) == ["\(bundle):Item"])
+    }
+}

@@ -20,10 +20,12 @@ extension MenuBarItemTag {
         singleItemCalendarBundleMatchers.contains { bundleID.hasPrefix($0.prefix) && bundleID.hasSuffix($0.suffix) }
     }
 
-    /// Apps whose one item is untitled until its title shows a count.
+    /// Apps whose one item is untitled until its title shows a count or reading.
     static let singleItemCountBundleMatchers: [(prefix: String, suffix: String)] = [
         // OpenChamber's single status item shows Item-0, or a count of waiting approvals (◆ 1) or errors (▲ 1).
         (prefix: "dev.openchamber.desktop", suffix: ""),
+        // LinearMouse's single status item shows Item-0, or the mouse's battery level.
+        (prefix: "com.lujjjh.LinearMouse", suffix: ""),
     ]
 
     /// Drops weather conditions, months, AM/PM, the weekday in a weekday clock and a battery's
