@@ -152,10 +152,6 @@ extension MenuBarAppearanceEditor {
                 fillSection("Menu bar", footer: "Fills the whole menu bar.", kind: .background)
             }
 
-            if case .settings = location {
-                screenCornersSection.fullModeOnly()
-            }
-
             advancedSection
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)) { _ in
@@ -197,6 +193,7 @@ extension MenuBarAppearanceEditor {
             LookConditionToggles(configuration: edited)
             BuiltInDisplayOnlyToggle(settings: appState.settings.appearance).fullModeOnly()
             if case .settings = location {
+                screenCornersRows.fullModeOnly()
                 removeOwnLooksRow
                 if hasCustomConfiguration {
                     Button("Reset Appearance…", role: .destructive) {
@@ -229,22 +226,17 @@ extension MenuBarAppearanceEditor {
     }
 
     /// Corners are global across displays, unlike the per-appearance and per-Space menu bar look.
-    private var screenCornersSection: some View {
+    @ViewBuilder private var screenCornersRows: some View {
         @Bindable var corners = appState.settings.appearance
-        return ThawSection {
-            Text("Screen corners")
-        } content: {
-            Toggle("Round screen corners", isOn: $corners.roundScreenCorners)
-                .settingsSearchAnchor("appearance.roundScreenCorners")
-            if corners.roundScreenCorners {
-                LabeledContent("Radius") {
-                    ThawSlider(value: $corners.screenCornerRadius, in: 4 ... 24, step: 1) {
-                        Text("\(Int(corners.screenCornerRadius)) pt").monospacedDigit()
-                    }
+        Toggle("Round screen corners", isOn: $corners.roundScreenCorners)
+            .settingsSearchAnchor("appearance.roundScreenCorners")
+            .annotation("Draws black over the corners of every display, so they look rounded.")
+        if corners.roundScreenCorners {
+            LabeledContent("Radius") {
+                ThawSlider(value: $corners.screenCornerRadius, in: 4 ... 24, step: 1) {
+                    Text("\(Int(corners.screenCornerRadius)) pt").monospacedDigit()
                 }
             }
-        } footer: {
-            Text("Draws black over the corners of every display, so they look rounded.")
         }
     }
 

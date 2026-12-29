@@ -48,6 +48,7 @@ the items under New and Fixed.
 - The sidebar's bar shows Thaw's name without the small app icon.
 - Thaw checks for Dock badges and Mission Control less often while nothing changes, to use less CPU.
 - In Simple Mode, the Layout page no longer explains how to drag icons.
+- In Appearance, Round screen corners is under Advanced.
 
 ### Fixed
 

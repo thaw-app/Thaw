@@ -16,7 +16,6 @@ nonisolated extension SearchIndex {
             title: "Round screen corners",
             descriptionText: String(localized: "Draws black over the corners of every display, so they look rounded."),
             pane: .menuBarAppearance,
-            section: "Screen corners",
             keywords: String(
                 localized: "corners, rounded, radius, screen, display",
                 comment: "Words that find the Round screen corners setting in Settings search, separated by commas."
