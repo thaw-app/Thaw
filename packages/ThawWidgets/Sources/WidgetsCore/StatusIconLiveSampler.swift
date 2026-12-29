@@ -14,7 +14,7 @@ import Thwidgets
 /// The volume isn't read on that schedule: CoreAudio announces its changes, and the live widgets pass them on.
 @MainActor
 final class StatusIconLiveSampler: ObservableObject {
-    @Published private(set) var samples = StatusIconSamples(network: .unknown)
+    @Published private(set) var samples = StatusIconSamples.unread
 
     /// What to read. A reading the icon doesn't use costs time and changes nothing.
     var readings: Set<StatusIconReading> = [] {

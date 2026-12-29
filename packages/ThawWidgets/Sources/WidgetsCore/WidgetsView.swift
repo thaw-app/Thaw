@@ -96,10 +96,7 @@ struct WidgetsView<Header: View>: View {
                 }
             }
             .onChange(of: showsPreview) { widget.isPreviewed = showsPreview }
-            .onChange(of: liveData) {
-                widget.setLive(liveData)
-                widget.refresh(with: previewState)
-            }
+            .onChange(of: liveData) { widget.setLive(liveData) }
             .onChange(of: edits) { widget.refresh(with: previewState) }
     }
 

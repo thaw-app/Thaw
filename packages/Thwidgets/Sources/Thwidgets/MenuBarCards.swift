@@ -116,10 +116,11 @@ public final class MenuBarCards {
             drawn[card] = nil
         }
         let settings = store.load()
-        alerts = Dictionary(uniqueKeysWithValues: cards.compactMap { card in
-            guard let reason = settings.alertReason(for: card) else { return nil }
-            let current = alerts[card].flatMap { $0.reason == reason ? $0 : nil }
-            return (card, current ?? CardAlert(reason: reason))
+        alerts = Dictionary(uniqueKeysWithValues: engine.placed.compactMap { model in
+            guard let reason = settings.alertReason(for: model.card) else { return nil }
+            if let current = alerts[model.card], current.reason == reason { return (model.card, current) }
+            // The next reading may be far off, so the last one decides.
+            return (model.card, updated(CardAlert(reason: reason), with: model))
         })
         followAttention(of: cards, settings)
         // A new item goes to the left of the others, so the last card is added first.
@@ -174,10 +175,16 @@ public final class MenuBarCards {
         engine.placed.filter { late.contains($0.card) }.forEach(show)
     }
 
+    private func updated(_ alert: CardAlert, with model: CardModel) -> CardAlert {
+        var alert = alert
+        alert.update(isNeeded: model.content?.isNeeded(for: alert.reason) ?? false, delay: model.card.alertDelay(alert.reason), now: .now)
+        return alert
+    }
+
     private func absorb(_ model: CardModel) {
-        if let reason = alerts[model.card]?.reason {
-            alerts[model.card]?.update(isNeeded: model.content?.isNeeded(for: reason) ?? false, delay: model.card.alertDelay(reason), now: .now)
-        }
+        // A reading asked for by a menu can end after its card was removed.
+        guard engine.placed.contains(where: { $0 === model }) else { return }
+        alerts[model.card] = alerts[model.card].map { updated($0, with: model) }
         updateAttention(model)
         checkAgain(model)
         arriving.remove(model.card)

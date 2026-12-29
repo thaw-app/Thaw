@@ -81,6 +81,26 @@ struct MenuBarCardsTests {
         #expect(host.visible.contains(.cpu))
     }
 
+    @Test func `an item whose reason already holds stays when it is chosen`() throws {
+        bar.reload()
+        let audio = try #require(engine.placed.first { $0.card == .audio })
+        audio.content = CardContent(.audio(output: "Speakers", volume: 0.5, isMuted: true), after: nil)
+        try store.setVisibility(.onlyWhen(.usual), of: .audio)
+        bar.reload()
+        #expect(host.visible.contains(.audio))
+    }
+
+    @Test func `a reading that ends after its card was removed doesn't keep it from coming back`() throws {
+        bar.reload()
+        let ports = try #require(engine.placed.first { $0.card == .ports })
+        try store.place(.ports, .off)
+        bar.reload()
+        ports.onReading?()
+        try store.place(.ports, .menuBar)
+        bar.reload()
+        #expect(host.cards.contains(.ports))
+    }
+
     @Test func `a choice changes the items at once`() async throws {
         bar.start()
         try store.place(.cpu, .window)

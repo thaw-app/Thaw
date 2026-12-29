@@ -109,11 +109,15 @@ enum AppUse {
 
     /// What uses the most: an app, or whatever isn't part of one, by the name of its program.
     static func heaviest(_ processes: [Process], among apps: [RunningApp], _ value: (Process) -> Double) -> (name: String, app: RunningApp?, use: Double)? {
-        var totals: [String: (app: RunningApp?, use: Double)] = [:]
-        for (process, owner) in zip(processes, owners(of: processes, among: apps)) {
-            totals[owner.name, default: (owner.app, 0)].use += value(process)
+        struct Owner: Hashable {
+            let name: String
+            let pid: pid_t?
         }
-        return totals.max { $0.value.use < $1.value.use }.map { ($0.key, $0.value.app, $0.value.use) }
+        var totals: [Owner: (app: RunningApp?, use: Double)] = [:]
+        for (process, owner) in zip(processes, owners(of: processes, among: apps)) {
+            totals[Owner(name: owner.name, pid: owner.app?.pid), default: (owner.app, 0)].use += value(process)
+        }
+        return totals.max { $0.value.use < $1.value.use }.map { ($0.key.name, $0.value.app, $0.value.use) }
     }
 
     /// The app each process is part of, or the name of its program.

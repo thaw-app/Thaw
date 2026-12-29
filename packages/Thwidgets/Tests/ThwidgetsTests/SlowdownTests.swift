@@ -60,6 +60,13 @@ struct SlowdownTests {
         #expect(AppUse.heaviest([], among: [mail]) { _ in 1 } == nil)
     }
 
+    @Test func `two apps with one name are counted apart`() throws {
+        let copy = RunningApp(pid: 8, name: "Mail", path: "/Applications/Old/Mail.app")
+        let processes = [AppUse.Process(pid: 7, path: "", memory: 1), AppUse.Process(pid: 8, path: "", memory: 60)]
+        let most = try #require(AppUse.heaviest(processes, among: [mail, copy]) { Double($0.memory) })
+        #expect(most.app == copy && most.use == 60)
+    }
+
     @Test func `the pages of a browser aren't named after their process`() {
         let page = AppUse.Process(pid: 9, path: "/System/Library/Frameworks/WebKit.framework/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent")
         #expect(AppUse.heaviest([page], among: [mail]) { _ in 1 }?.name == "Web pages")

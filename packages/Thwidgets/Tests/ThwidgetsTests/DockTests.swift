@@ -41,6 +41,16 @@ struct DockTests {
         #expect(run(&tracker, up, from: 75, to: 100).isEmpty)
     }
 
+    @Test func `a link that recovered while the displays woke starts over when it drops`() {
+        var tracker = DockTracker()
+        let down = DockSnapshot(links: [link(lanes: 0)])
+        _ = run(&tracker, down, from: 0, to: 20)
+        tracker.resume()
+        _ = run(&tracker, DockSnapshot(links: [link(lanes: 4)]), from: 60, to: 65)
+        #expect(run(&tracker, down, from: 66, to: 70).isEmpty)
+        #expect(tracker.sample == .dock(name: nil, monitors: 0, failing: nil))
+    }
+
     @Test func `a monitor without a picture is noticed while the card is hidden and read once a minute`() {
         var tracker = DockTracker()
         let down = DockSnapshot(links: [link(lanes: 0)])

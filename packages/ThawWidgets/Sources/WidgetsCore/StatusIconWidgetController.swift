@@ -27,7 +27,7 @@ final class StatusIconWidgetController {
     static let shared = StatusIconWidgetController()
 
     /// The sampler's latest readings.
-    var liveSamples = StatusIconSamples(network: .unknown)
+    var liveSamples = StatusIconSamples.unread
 
     let defaults: UserDefaults
     private let publisher: any StatusIconPublishing

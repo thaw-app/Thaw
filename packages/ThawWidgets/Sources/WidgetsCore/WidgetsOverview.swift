@@ -24,7 +24,8 @@ final class WidgetsOverview {
     }
 
     func take() {
-        icon = controller.currentState()
+        let state = controller.currentState()
+        icon = state.isLive && state.samples == .unread ? nil : state
         openings += 1
         cards.take()
     }
