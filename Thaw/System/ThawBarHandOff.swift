@@ -57,7 +57,7 @@ final class ThawBarHandOff {
         unanswered?.cancel()
         unanswered = Task { [weak self, answerWait] in
             do { try await Task.sleep(for: answerWait) } catch { return }
-            guard let self else { return }
+            guard let self, !Task.isCancelled else { return }
             self.unanswered = nil
             self.lastNotice = nil
             self.presenters.removeAll()

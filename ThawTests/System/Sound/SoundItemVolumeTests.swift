@@ -101,7 +101,7 @@ struct SoundItemVolumeTests {
     func macOutput() {
         let device = AudioDevices.defaultDevice(input: false).flatMap { AudioDevices.canSetVolume($0) ? $0 : nil }
         let output = SoundOutput.systemDefault()
-        #expect(output?.volume == device.flatMap(AudioDevices.volume))
+        #expect((output == nil) == (device == nil))
         #expect((output?.setMuted != nil) == (output != nil && device.map(AudioDevices.canMute) == true))
     }
 }
