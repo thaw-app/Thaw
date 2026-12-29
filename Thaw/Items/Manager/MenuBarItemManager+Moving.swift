@@ -1348,8 +1348,8 @@ extension MenuBarItemManager {
 
         // Drags warp the cursor, so wait briefly for the hand to go idle.
         // Once per pass and bounded, so a pending edit cannot stall.
-        if menuBarAgentIgnoresPreferredPositions {
-            let paused = await waitForUserToPauseInput(timeout: .seconds(1.5))
+        if SectionOrderApply.shouldWaitForInputPause(prefersPositionWrites: menuBarAgentIgnoresPreferredPositions) {
+            let paused = await waitForUserToPauseInput(timeout: SectionOrderApply.inputPauseTimeout)
             if !paused {
                 MenuBarItemManager.diagLog.info(
                     "macOS 27 section order: user input never idled within the pause bound; proceeding"
@@ -1379,17 +1379,17 @@ extension MenuBarItemManager {
                 visibleOverride: visibleOrderOverride,
                 sectionOf: { self.isOutForNow($0) ? nil : controller.section(for: $0) }
             )
-            guard desiredOrder.count > 1 else {
+            guard SectionOrderApply.sectionNeedsOrdering(desiredOrderCount: desiredOrder.count) else {
                 continue
             }
 
             // Visible takes its items from the wait below, so a full read here is thrown away.
-            var liveItems = section == .visible ? [] : await MenuBarItem.getMenuBarItems()
+            var liveItems = SectionOrderApply.waitsForVisibleMembers(section: section) ? [] : await MenuBarItem.getMenuBarItems()
 
             // A newcomer from a hidden section can take seconds to republish,
             // and one missing from the snapshot keeps its far-side weight.
             // Wait, bounded, until every visible member is live.
-            if section == .visible {
+            if SectionOrderApply.waitsForVisibleMembers(section: section) {
                 let republished = await awaitVisibleMembersRepublished(desiredOrder: desiredOrder)
                 liveItems = republished.liveItems
                 desiredOrder = VisibleOrderCompletion.completed(
@@ -1420,7 +1420,7 @@ extension MenuBarItemManager {
             didReorder = didReorder || write.didReorder
 
             // A write-only reason never drags at all; the write above is enough.
-            if reason.isPositionWriteOnly {
+            if !SectionOrderApply.shouldDragAfterWrite(isPositionWriteOnly: reason.isPositionWriteOnly) {
                 continue
             }
 
@@ -1447,15 +1447,15 @@ extension MenuBarItemManager {
             // allowed after an invalidation.
             var plannedQueue: LayoutMoveSequenceExecution?
             var replanCount = 0
-            let maximumReplans = 1
-            let maximumMoves = max(1, desiredOrder.count * 2)
+            let maximumReplans = SectionOrderApply.maximumReplans
+            let maximumMoves = SectionOrderApply.maximumMoves(desiredOrderCount: desiredOrder.count)
             for _ in 0 ..< maximumMoves {
                 guard isStillWanted(), permit.isCurrent else { return }
                 guard !sectionOrderGeometryBlocked(section: section, liveItems: liveItems, context: "section drag loop") else { break }
 
                 // Yield to a waiting user reorder rather than issue more
                 // background pairs. A user pass never yields to itself.
-                if !isUserInitiated, pendingUserReorderCount > 0 {
+                if SectionOrderApply.shouldYieldToUserReorder(isUserInitiated: isUserInitiated, pendingUserReorderCount: pendingUserReorderCount) {
                     MenuBarItemManager.diagLog.info(
                         "macOS 27 section order: yielding to \(pendingUserReorderCount) pending user reorder(s)"
                     )
@@ -1486,7 +1486,7 @@ extension MenuBarItemManager {
                 plannedQueue = queue
                 guard let next = resolved else {
                     if queue.needsReplan {
-                        guard replanCount < maximumReplans else {
+                        guard SectionOrderApply.stepAfterUnresolvedMove(needsReplan: queue.needsReplan, replanCount: replanCount) == .replan else {
                             MenuBarItemManager.diagLog.info(
                                 "macOS 27 section order: invalidated plan stopped in \(section.logString); replan budget exhausted"
                             )
@@ -1565,7 +1565,7 @@ extension MenuBarItemManager {
 
             // Check residue without dragging it. An incomplete plan never
             // reaches this success-path check.
-            if let plannedQueue, plannedQueue.isComplete,
+            if SectionOrderApply.shouldCheckResidue(planIsComplete: plannedQueue?.isComplete),
                let residue = MenuBarLayoutPlannerProvider.current.nextAchievableOrderMove(
                    items: plannableItems(in: liveItems),
                    desiredOrder: desiredOrder,
@@ -1581,7 +1581,7 @@ extension MenuBarItemManager {
 
         // The capture key ignores position and the live loop skips ticks near a
         // move, so poke it or the layout UI keeps the pre-reorder screenshot.
-        if didReorder {
+        if SectionOrderApply.shouldRefreshImages(didReorder: didReorder) {
             await host.refreshImagesAfterReorder()
         }
     }
