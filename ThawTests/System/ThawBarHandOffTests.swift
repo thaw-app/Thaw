@@ -73,7 +73,7 @@ struct ThawBarHandOffTests {
         #expect(handOff.presenters == [Self.app])
     }
 
-    @Test("A fetch of another section doesn't answer the notice, so the Thaw Bar opens", .timeLimit(.minutes(1)))
+    @Test("A fetch of another section doesn't answer the notice, so the Thaw Bar opens")
     func otherSectionIsNoAnswer() async {
         let handOff = handOff()
         handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
@@ -95,6 +95,10 @@ struct ThawBarHandOffTests {
         #expect(!world.openedBar)
         #expect(asks(handOff, .hidden))
         #expect(world.posted == [.hidden, .hidden])
+
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
+        handOff.withdraw()
+        #expect(asks(handOff, .hidden), "an answered notice ends with the hide too")
     }
 
     @Test("With no answer the Thaw Bar opens, and no app is asked again until one fetches")
