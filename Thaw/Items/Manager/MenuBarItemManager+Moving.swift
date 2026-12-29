@@ -1936,30 +1936,9 @@ extension MenuBarItemManager {
             items: liveItems,
             desiredOrder: [item.uniqueIdentifier, destination.targetItem.uniqueIdentifier]
         )
-        var storeMoved = false
-        if let crossingSection = destination.sectionAcrossBoundary(from: item),
-           let sectionController,
-           sectionController.section(for: item.uniqueIdentifier) == crossingSection || transitionSection == crossingSection
-        {
-            // An explicit transition has not committed its assignment yet.
-            // It authorizes this member, not other same-app items outside the drop.
-            let cluster = if transitionSection != nil {
-                [item]
-            } else {
-                RuntimeLayoutCoordinator.sameAppCluster(of: item, in: liveItems)
-                    .filter { sectionController.section(for: $0.uniqueIdentifier) == crossingSection }
-            }
-            storeMoved = PermittedPositionStore.writeClusterBoundaryCrossing(
-                items: cluster.isEmpty ? [item] : cluster,
-                dividerItem: destination.targetItem,
-                side: MoveTargeting.crossingSide(of: destination),
-                liveItems: liveItems,
-                permit: permit
-            )
-            if storeMoved {
-                sectionController.notePreferredPositionsSelfWrite()
-            }
-        }
+        var storeMoved = writePreferredPositionCrossing(
+            item, to: destination, transitionSection: transitionSection, liveItems: liveItems, permit: permit
+        )
         // Move the item, not the section: a full-band rewrite would replay
         // stale order and relocate unrelated items. Skip if a crossing wrote,
         // so a cancelled drawn-bar read can't leave that write un-nudged.
@@ -2008,116 +1987,120 @@ extension MenuBarItemManager {
         let deadline = LayoutWaitGeometry.menuBarAgentResortDeadline(
             timeout: configuration.menuBarOrderFulfillmentTimeout
         )
-        // Bail early if the bar stays frozen past the probe, so the drag
-        // fallback starts sooner; an honored write moves within a poll or two.
-        let firstWait = await waitForMenuBarAgentLayout(
-            deadline: deadline,
-            earlyBailProbe: Constants.MenuBarTuning.menuBarAgentBarMovedProbeWindow,
-            enumerate: {
-                await MenuBarItem.getFreshMenuBarItemsForMove(priorityPIDs: Set([
-                    item.ownerPID, item.sourcePID,
-                    destination.targetItem.ownerPID, destination.targetItem.sourcePID,
-                ].compactMap(\.self)))
-            },
-            isSatisfied: destinationSatisfied
-        )
-        let updated = firstWait.items
-        let firstVerdict = MenuBarAgentLayoutWait.moveVerdict(of: firstWait) { destinationSatisfied(updated) }
-        if firstVerdict == .observationUnavailable {
-            try Task.checkCancellation()
-            return false
+        let priorityPIDs: Set<pid_t> = Set([
+            item.ownerPID, item.sourcePID,
+            destination.targetItem.ownerPID, destination.targetItem.sourcePID,
+        ].compactMap(\.self))
+        let enumerate: () async -> [MenuBarItem]? = {
+            await MenuBarItem.getFreshMenuBarItemsForMove(priorityPIDs: priorityPIDs)
         }
-        if firstVerdict == .verified {
-            moveActivity.noteMoveOperation()
-            MenuBarItemManager.diagLog.info(
-                "Preferred-position move verified for \(item.logString) \(destination.logString)"
-            )
-            return true
-        }
-
-        // A failed single-item write is not authority to replay the section's
-        // saved order. Retry only the requested move against refreshed geometry
-        // below; full-section enforcement belongs to explicit layout passes.
-
-        // A cancelled wait is no verdict; falling through would start a drag
-        // racing whichever pass cancelled us.
-        try Task.checkCancellation()
-
-        // An icon can have a stale title key and the key the agent sorts by;
-        // the first write lets positional resolution find the real one, so
-        // retry once. Skip if nothing moved: the agent dropped the write.
-        if firstVerdict == .agentIgnored {
-            MenuBarItemManager.diagLog.warning(
-                "Preferred-position write ignored by MenuBarAgent (bar never moved) for \(item.logString)"
-            )
-            // An unnudged write was never given a chance to be observed,
-            // the nudge is skipped while a section is revealed, which is
-            // exactly when reveal-ordering writes are issued.
-            if nudgeRan {
-                noteIgnoredPreferredWrite(for: item)
-                noteMenuBarAgentIgnoredPreferredPositions()
-            } else {
-                MenuBarItemManager.diagLog.debug(
-                    "Preferred-position write unverified (nudge skipped) for \(item.logString)"
-                )
-            }
-            return false
-        }
-
-        if let refreshedItem = updated.first(where: {
-               $0.tag.matchesIgnoringWindowID(item.tag)
-           }),
-           try await MenuBarPositionStoreProvider.forLayoutEdit.move(
-               item: refreshedItem,
-               to: destination,
-               liveItems: drawnStoreMovePeers(among: updated, moving: item, target: destination.targetItem),
-               experimentalSystemItemHiding: experimentalSystemItemHiding,
-               permit: permit
-           )
-        {
-            commitPreferredPositionWrite(controller: sectionController)
-            // Same issue-time stamp as the first write above.
-            moveActivity.noteMoveOperation()
-            MenuBarItemManager.diagLog.debug(
-                "Retrying preferred-position move after refreshed key resolution for \(item.logString)"
-            )
-            // Share the phase budget, but never leave the retry with zero polls:
-            // if the first wait consumed the window the second write would be
-            // issued and then never observed, which is worse than not retrying.
-            let retryDeadline = MenuBarAgentLayoutWait.retryDeadline(
-                phaseDeadline: deadline,
-                now: ContinuousClock.now,
-                pollInterval: Constants.MenuBarTuning.menuBarAgentResortPollInterval
-            )
-            let retried = await waitForMenuBarAgentLayout(
-                deadline: retryDeadline,
-                enumerate: {
-                    await MenuBarItem.getFreshMenuBarItemsForMove(priorityPIDs: Set([
-                        item.ownerPID, item.sourcePID,
-                        destination.targetItem.ownerPID, destination.targetItem.sourcePID,
-                    ].compactMap(\.self)))
-                },
+        var waitDeadline = deadline
+        verification: for isRetry in [false, true] {
+            // The first wait bails early on a frozen bar so the caller can fall back sooner.
+            let wait = await waitForMenuBarAgentLayout(
+                deadline: waitDeadline,
+                earlyBailProbe: isRetry ? nil : Constants.MenuBarTuning.menuBarAgentBarMovedProbeWindow,
+                enumerate: enumerate,
                 isSatisfied: destinationSatisfied
             )
-            let retryVerdict = MenuBarAgentLayoutWait.moveVerdict(of: retried) { destinationSatisfied(retried.items) }
-            if retryVerdict == .observationUnavailable {
-                try Task.checkCancellation()
-                return false
-            }
-            if retryVerdict == .verified {
+            let verdict = MenuBarAgentLayoutWait.moveVerdict(of: wait) { destinationSatisfied(wait.items) }
+            switch try PreferredPositionMove.followUp(
+                after: verdict,
+                isRetry: isRetry,
+                nudgeRan: nudgeRan,
+                isCancelled: Task.isCancelled,
+                item: item,
+                observedItems: wait.items
+            ) {
+            case .verified:
                 moveActivity.noteMoveOperation()
-                MenuBarItemManager.diagLog.info(
-                    "Preferred-position move verified after key-resolution retry for \(item.logString) \(destination.logString)"
-                )
+                if isRetry {
+                    MenuBarItemManager.diagLog.info(
+                        "Preferred-position move verified after key-resolution retry for \(item.logString) \(destination.logString)"
+                    )
+                } else {
+                    MenuBarItemManager.diagLog.info(
+                        "Preferred-position move verified for \(item.logString) \(destination.logString)"
+                    )
+                }
                 return true
+            case .observationUnavailable:
+                return false
+            case let .barDidNotMove(recordEvidence):
+                MenuBarItemManager.diagLog.warning(
+                    "Preferred-position write ignored by MenuBarAgent (bar never moved) for \(item.logString)"
+                )
+                if recordEvidence {
+                    noteIgnoredPreferredWrite(for: item)
+                    noteMenuBarAgentIgnoredPreferredPositions()
+                } else {
+                    MenuBarItemManager.diagLog.debug(
+                        "Preferred-position write unverified (nudge skipped) for \(item.logString)"
+                    )
+                }
+                return false
+            case let .retry(refreshedItem):
+                guard try await MenuBarPositionStoreProvider.forLayoutEdit.move(
+                    item: refreshedItem,
+                    to: destination,
+                    liveItems: drawnStoreMovePeers(among: wait.items, moving: item, target: destination.targetItem),
+                    experimentalSystemItemHiding: experimentalSystemItemHiding,
+                    permit: permit
+                ) else {
+                    break verification
+                }
+                commitPreferredPositionWrite(controller: sectionController)
+                moveActivity.noteMoveOperation()
+                MenuBarItemManager.diagLog.debug(
+                    "Retrying preferred-position move after refreshed key resolution for \(item.logString)"
+                )
+                waitDeadline = MenuBarAgentLayoutWait.retryDeadline(
+                    phaseDeadline: deadline,
+                    now: ContinuousClock.now,
+                    pollInterval: Constants.MenuBarTuning.menuBarAgentResortPollInterval
+                )
+            case .unverified:
+                break verification
             }
-            try Task.checkCancellation()
         }
 
         MenuBarItemManager.diagLog.warning(
             "Preferred-position move did not verify for \(item.logString)"
         )
         return false
+    }
+
+    /// Writes crossing weights for the items authorized to cross the divider.
+    private func writePreferredPositionCrossing(
+        _ item: MenuBarItem,
+        to destination: MoveDestination,
+        transitionSection: MenuBarSection.Name?,
+        liveItems: [MenuBarItem],
+        permit: borrowing StoreWritePermit
+    ) -> Bool {
+        guard let crossingSection = destination.sectionAcrossBoundary(from: item),
+              let sectionController,
+              let items = PreferredPositionMove.boundaryCrossingItems(
+                  for: item,
+                  into: crossingSection,
+                  transitionSection: transitionSection,
+                  sameAppCluster: { RuntimeLayoutCoordinator.sameAppCluster(of: item, in: liveItems) },
+                  sectionOf: sectionController.section(for:)
+              )
+        else {
+            return false
+        }
+        let moved = PermittedPositionStore.writeClusterBoundaryCrossing(
+            items: items,
+            dividerItem: destination.targetItem,
+            side: MoveTargeting.crossingSide(of: destination),
+            liveItems: liveItems,
+            permit: permit
+        )
+        if moved {
+            sectionController.notePreferredPositionsSelfWrite()
+        }
+        return moved
     }
 
     /// Records a preferred-position write and asks MenuBarAgent to consume it,
