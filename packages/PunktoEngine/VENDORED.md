@@ -5,7 +5,7 @@ reordering. Each file under `Sources/PunktoEngine/Vendored/` is a relative symli
 under `Thaw/`, so Punkto compiles Thaw's own source and can't fall behind it.
 
 - Upstream: the files under `Thaw/` in this repository.
-- Layout: `Sources/PunktoEngine/Vendored/` mirrors `Thaw/`. `Seams/` is Punkto's own code. `PunktoEngine.swift`, `PunktoClockBridge.swift`, which lets the Clock open Notification Center under Full as Thaw's input code does, `PunktoHiddenAppBadges.swift`, which reads hidden apps' Dock badges as Thaw does, `PunktoItemOwner.swift`, which picks the copy of an app that owns its menu bar item, and `PunktoOverrideIndicator.swift`, which keeps the System & App Protection Override indicator a plain icon, are the only public API.
+- Layout: `Sources/PunktoEngine/Vendored/` mirrors `Thaw/`. `Seams/` is Punkto's own code. `PunktoEngine.swift`, `PunktoClockBridge.swift`, which lets the Clock open Notification Center under Full as Thaw's input code does, `PunktoHiddenAppBadges.swift`, which reads hidden apps' Dock badges as Thaw does, `PunktoItemOwner.swift`, which picks the copy of an app that owns its menu bar item, `PunktoPressReaction.swift`, which tells whether an app reacted to a press, and `PunktoOverrideIndicator.swift`, which keeps the System & App Protection Override indicator a plain icon, are the only public API.
 - One real file: `Vendored/App/AppState+ItemManager+Live.swift` is a trimmed copy of Thaw's. It leaves out
   `setUpItemManager`, which starts `PartnerItemsNotifier`, and adds nothing. Bring a change to Thaw's file
   into it by copying the changed lines.
@@ -32,7 +32,7 @@ under `Thaw/`, so Punkto compiles Thaw's own source and can't fall behind it.
   ```
 
 SwiftFormat skips links, and SwiftLint covers only this package's own source files (`Seams/`,
-`PunktoEngine.swift`, `PunktoClockBridge.swift`, `PunktoEngineState.swift`, `PunktoItemOwner.swift`, `PunktoOverrideIndicator.swift` and the trimmed copy), so the
+`PunktoEngine.swift`, `PunktoClockBridge.swift`, `PunktoEngineState.swift`, `PunktoItemOwner.swift`, `PunktoPressReaction.swift`, `PunktoOverrideIndicator.swift` and the trimmed copy), so the
 linked files are formatted and linted once, as Thaw's.
 
 ## Edits to vendored files

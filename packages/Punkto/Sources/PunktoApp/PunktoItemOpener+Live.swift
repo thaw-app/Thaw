@@ -74,12 +74,13 @@ extension PunktoItemOpener.Environment {
     /// unambiguous for an app with one item; the hosted press covers items MenuBarAgent draws.
     private static func press(_ item: MenuBarItem?, pid: pid_t, secondary: Bool) async -> Bool {
         let target = item.map { (Bridging.getWindowBounds(for: $0.windowID) ?? $0.bounds).center } ?? .zero
-        if secondary {
-            return await MenuBarAXQueries.showStatusItemMenu(pid: pid, target: target)
-        }
-        if await MenuBarAXQueries.pressStatusItem(pid: pid, target: target) {
-            return true
-        }
-        return await MenuBarAXQueries.pressHostedItem(sourcePID: pid)
+        let reaction = PunktoPressReaction(item: item, pid: pid)
+        let presses: [() async -> Bool] = secondary
+            ? [{ await MenuBarAXQueries.showStatusItemMenu(pid: pid, target: target) }]
+            : [
+                { await MenuBarAXQueries.pressStatusItem(pid: pid, target: target) },
+                { await MenuBarAXQueries.pressHostedItem(sourcePID: pid) },
+            ]
+        return await PunktoItemOpener.press(trying: presses, reacts: reaction.wait)
     }
 }
