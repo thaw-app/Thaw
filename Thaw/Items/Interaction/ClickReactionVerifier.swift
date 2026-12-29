@@ -131,7 +131,21 @@ nonisolated enum ClickReactionVerifier {
         observe(snapshot, onScreen: Bridging.getWindowList(option: .onScreen))
     }
 
-    static func observe(_ snapshot: Snapshot, onScreen windowIDs: [CGWindowID]) -> Reaction? {
+    /// Report a replacement window even if the same press dismissed the previous menu.
+    static func observe(
+        _ snapshot: Snapshot,
+        onScreen windowIDs: [CGWindowID],
+        describe: ([CGWindowID]) -> [WindowInfo] = WindowInfo.createWindows(from:)
+    ) -> Reaction? {
+        let newWindowIDs = windowIDs.filter { !snapshot.onScreenWindowIDs.contains($0) }
+
+        if !newWindowIDs.isEmpty {
+            let candidates = describe(newWindowIDs)
+            if let window = interfaceWindow(among: candidates, ownedBy: snapshot.pids) {
+                return .openedInterface(window.windowID)
+            }
+        }
+
         // A submenu can disappear between choosing the menus and taking the press snapshot.
         // At least one must still be visible at the press, then all must be gone.
         // An empty window list can mean the read failed.
@@ -140,14 +154,6 @@ nonisolated enum ClickReactionVerifier {
            snapshot.closingMenuIDs.isDisjoint(with: windowIDs)
         {
             return .closedMenu
-        }
-        let newWindowIDs = windowIDs.filter { !snapshot.onScreenWindowIDs.contains($0) }
-
-        if !newWindowIDs.isEmpty {
-            let candidates = WindowInfo.createWindows(from: newWindowIDs)
-            if let window = interfaceWindow(among: candidates, ownedBy: snapshot.pids) {
-                return .openedInterface(window.windowID)
-            }
         }
 
         if itemChanged(snapshot) {
