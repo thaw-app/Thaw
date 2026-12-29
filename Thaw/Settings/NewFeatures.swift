@@ -24,10 +24,16 @@ enum NewFeatures {
         return pages(simpleMode: simpleMode).filter { !seen.contains(seenName(of: $0)) }
     }
 
-    static func markSeen(_ page: SettingsNavigationIdentifier, simpleMode: Bool, version: String = Constants.versionString) {
+    private static func markSeen(_ page: SettingsNavigationIdentifier, simpleMode: Bool, version: String = Constants.versionString) {
         guard unseenPages(simpleMode: simpleMode, version: version).contains(page) else { return }
         let seen = Defaults.stringArray(forKey: .seenNewFeaturePages) ?? []
         Defaults.set(seen + [seenName(of: page)], forKey: .seenNewFeaturePages)
+    }
+
+    /// Marks the open page as seen and returns the pages still tagged.
+    static func opened(_ page: SettingsNavigationIdentifier, simpleMode: Bool, version: String = Constants.versionString) -> Set<SettingsNavigationIdentifier> {
+        markSeen(page, simpleMode: simpleMode, version: version)
+        return unseenPages(simpleMode: simpleMode, version: version)
     }
 
     /// Named with the release, so the next one's pages start unseen.

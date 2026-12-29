@@ -41,6 +41,31 @@ struct CaptureGateTests {
         #expect(try #require(gate.remaining) <= .seconds(120))
     }
 
+    @Test(arguments: [CaptureServiceReply.Failure.captureHung, .captureFailed])
+    func aReplyCountsAfterItsCallerGaveUp(failure: CaptureServiceReply.Failure) async throws {
+        let (replies, answer) = AsyncStream<CaptureServiceReply>.makeStream()
+        let (finished, finish) = AsyncStream<Void>.makeStream()
+        let caller = Task {
+            try await gate.reply(within: .seconds(5)) {
+                defer { finish.finish() }
+                for await reply in replies {
+                    return reply
+                }
+                throw CancellationError()
+            }
+        }
+        caller.cancel()
+        await #expect(throws: CancellationError.self) { try await caller.value }
+        #expect(gate.remaining == nil)
+
+        answer.yield(CaptureServiceReply(frame: nil, generation: 0, failure: failure))
+        for await _ in finished {}
+        for _ in 0 ..< 100 where failure == .captureHung && gate.remaining == nil {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect((gate.remaining != nil) == (failure == .captureHung))
+    }
+
     @Test func aCancelledCallerIsNoHang() async {
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }

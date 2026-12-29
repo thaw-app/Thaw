@@ -47,8 +47,12 @@ public actor MenuBarCaptureServiceClient {
     /// beginLiveConsumer().
     private var liveConsumerCount = 0
 
-    /// Captures currently awaiting a reply.
-    private var inFlightCaptureCount = 0
+    /// Requests the helper hasn't answered yet, including those whose caller gave up. They keep the session open,
+    /// because closing it would lose the news of a hang.
+    private var unansweredRequestCount = 0
+
+    /// Set when the last capturing UI closed, until the session closes. It closes even with live consumers registered.
+    private var hiddenUIGeneration: UInt64?
 
     /// The helper's successful-capture count from the latest reply.
     /// Diagnostics only; a drop means the helper restarted.
@@ -89,8 +93,8 @@ public actor MenuBarCaptureServiceClient {
     }
 
     func closeForHiddenUI(generation: UInt64) {
-        guard ScreenCapture.isCaptureUIClosed(at: generation) else { return }
-        invalidateSession(reason: "last UI closed")
+        hiddenUIGeneration = generation
+        closeSessionIfIdle()
     }
 
     // MARK: Capture API
@@ -188,12 +192,6 @@ public actor MenuBarCaptureServiceClient {
     /// the session for the next caller.
     private func performCapture(_ request: CaptureServiceRequest, visibilityGeneration: UInt64?) async -> CaptureServiceReply? {
         guard let ticket = visibilityGeneration ?? ScreenCapture.captureUITicket(), ScreenCapture.isCaptureUITicketCurrent(ticket) else { return nil }
-        inFlightCaptureCount += 1
-        defer {
-            inFlightCaptureCount -= 1
-            closeSessionIfIdle()
-        }
-
         for attempt in 0 ..< 2 {
             if Task.isCancelled || !ScreenCapture.isCaptureUITicketCurrent(ticket) {
                 return nil
@@ -203,7 +201,6 @@ public actor MenuBarCaptureServiceClient {
             }
             do {
                 let reply = try await send(request, over: session)
-                noteHang(in: reply)
                 guard !Task.isCancelled, ScreenCapture.isCaptureUITicketCurrent(ticket) else { return nil }
                 if reply.generation < lastGeneration {
                     Self.diagLog.debug(
@@ -248,12 +245,6 @@ public actor MenuBarCaptureServiceClient {
         Self.diagLog.info(
             "MenuBarCaptureService transferred \(self.framesReceived) frames, \(String(format: "%.1f", mib)) MiB total"
         )
-    }
-
-    /// The helper exits between uses, so the app keeps the pause, even for a picture nobody waits for anymore.
-    private func noteHang(in reply: CaptureServiceReply) {
-        guard case .captureHung = reply.failure else { return }
-        ScreenCapture.captureGate.noteHang()
     }
 
     private func handle(_ reply: CaptureServiceReply) -> CaptureServiceReply? {
@@ -303,7 +294,19 @@ public actor MenuBarCaptureServiceClient {
         _ request: CaptureServiceRequest,
         over session: XPCSession
     ) async throws -> CaptureServiceReply {
-        try await withAbandoningTimeout(Self.replyTimeout) {
+        unansweredRequestCount += 1
+        return try await ScreenCapture.captureGate.reply(within: Self.replyTimeout) {
+            try await self.awaitReply(to: request, over: session)
+        }
+    }
+
+    /// Runs to its own deadline after a caller gives up, so a lost reply can't keep the session open.
+    private func awaitReply(to request: CaptureServiceRequest, over session: XPCSession) async throws -> CaptureServiceReply {
+        defer {
+            unansweredRequestCount -= 1
+            closeSessionIfIdle()
+        }
+        return try await withAbandoningTimeout(Self.replyTimeout) {
             try await withCheckedThrowingContinuation { continuation in
                 do {
                     try session.send(request) { (result: Result<CaptureServiceReply, any Error>) in
@@ -369,9 +372,15 @@ public actor MenuBarCaptureServiceClient {
     }
 
     private func closeSessionIfIdle() {
-        guard liveConsumerCount == 0, inFlightCaptureCount == 0 else {
-            return
+        guard unansweredRequestCount == 0 else { return }
+        if let generation = hiddenUIGeneration {
+            hiddenUIGeneration = nil
+            if ScreenCapture.isCaptureUIClosed(at: generation) {
+                invalidateSession(reason: "last UI closed")
+                return
+            }
         }
+        guard liveConsumerCount == 0 else { return }
         invalidateSession(reason: "last consumer stopped")
     }
 }

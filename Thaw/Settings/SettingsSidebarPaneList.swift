@@ -170,9 +170,8 @@ struct SettingsSidebarPaneList: View {
             icon: { $0.iconResource(simpleMode: isSimpleMode).view }
         )
         .onChange(of: current, initial: true) { _, page in
-            NewFeatures.markSeen(page, simpleMode: isSimpleMode)
-            newPages = NewFeatures.unseenPages(simpleMode: isSimpleMode)
+            newPages = NewFeatures.opened(page, simpleMode: isSimpleMode)
         }
-        .onChange(of: isSimpleMode) { newPages = NewFeatures.unseenPages(simpleMode: isSimpleMode) }
+        .onChange(of: isSimpleMode) { newPages = NewFeatures.opened(current, simpleMode: isSimpleMode) }
     }
 }

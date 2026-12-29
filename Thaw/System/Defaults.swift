@@ -348,9 +348,8 @@ extension Defaults {
         case enableTextInputTakeover = "EnableTextInputTakeover"
         case optInStandIns = "OptInStandIns"
         case zenModeWhileRecording = "ZenModeWhileRecording"
-        /// Where the recording watch's announcements appear. Stored as the
-        /// enum's string tag, since the display case carries an associated
-        /// UUID that a raw value cannot hold.
+        /// Where the recording watch's announcements appear. Stored as the enum's string tag,
+        /// since the display case carries an associated UUID that a raw value cannot hold.
         case recordingWatchScreen = "RecordingWatchScreen"
         /// Where along the top of the chosen display the recording watch's
         /// announcements appear. Stored as the placement's raw value.
@@ -358,9 +357,8 @@ extension Defaults {
         case enableDesktopMenuHiding = "EnableDesktopMenuHiding"
         /// Persisted per-item volatility records. JSON blob keyed by tagIdentifier; see MenuBarItemVolatilityIndex.
         case menuBarItemVolatilityIndex = "MenuBarItemVolatilityIndex"
-        /// Width in points of the debug overflow spacer status item
-        /// (chevron-herding experiment). 0 or absent = no spacer. See
-        /// OverflowSpacer.
+        /// Width in points of the debug overflow spacer status item (chevron-herding experiment).
+        /// 0 or absent = no spacer. See OverflowSpacer.
         case debugOverflowSpacerWidth = "Thaw.debugOverflowSpacerWidth"
 
         // MARK: Search
@@ -405,9 +403,8 @@ extension Defaults {
 
         // MARK: Internal (Event Delivery)
 
-        /// Items whose owners have recently failed to answer synthetic
-        /// events, keyed by namespace and title. Managed by
-        /// MenuBarItemFailureLedger; not exposed in Settings.
+        /// Items whose owners have recently failed to answer synthetic events, keyed by
+        /// namespace and title. Managed by MenuBarItemFailureLedger; not exposed in Settings.
         case unresponsiveMenuBarItems = "UnresponsiveMenuBarItems"
 
         /// Items whose moves have repeatedly returned cannotComplete and are

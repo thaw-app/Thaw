@@ -74,6 +74,16 @@ struct SoundItemScrollTests {
         #expect(scroll.steps(for: wheel(1, at: 1.2 + SoundItemScroll.wheelPause * 2), isOverSoundItem: { false }) == nil)
     }
 
+    @Test("A gesture that lasts through turning the setting off and on isn't the item's", arguments: [true, false])
+    func settingTurnedOffMidGesture(startsOnSound: Bool) {
+        var scroll = SoundItemScroll()
+        _ = scroll.steps(for: trackpad(0, .began, at: 1), isOverSoundItem: { startsOnSound })
+        #expect(scroll.steps(for: trackpad(40, at: 1.01), isEnabled: false, isOverSoundItem: { true }) == nil)
+        #expect(scroll.steps(for: trackpad(40, at: 1.02), isOverSoundItem: { true }) == nil)
+        #expect(scroll.steps(for: trackpad(0, .began, at: 2), isOverSoundItem: { true }) == 0)
+        #expect(scroll.steps(for: trackpad(40, at: 2.01), isOverSoundItem: { true }) == 2)
+    }
+
     @Test("Wheel events read as notches without a phase")
     func readsWheelEvent() throws {
         let cgEvent = try #require(CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: 2, wheel2: 0, wheel3: 0))

@@ -35,6 +35,21 @@ final class CaptureGate: Sendable {
         }
     }
 
+    /// Waits for the helper's reply. The helper exits between uses, so the app keeps the pause for a hang it reports,
+    /// even when the caller was cancelled before the reply came.
+    func reply(
+        within limit: Duration,
+        _ request: @escaping @Sendable () async throws -> CaptureServiceReply
+    ) async throws -> CaptureServiceReply {
+        try await withAbandoningTimeout(limit) {
+            let reply = try await request()
+            if case .captureHung = reply.failure {
+                self.noteHang()
+            }
+            return reply
+        }
+    }
+
     /// Several screenshots can hang together, and together they start one pause.
     func noteHang() {
         let length = pause.withLock { pause -> Duration? in

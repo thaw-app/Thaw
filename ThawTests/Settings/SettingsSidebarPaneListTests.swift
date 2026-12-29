@@ -199,10 +199,15 @@ struct SettingsSidebarPaneListTests {
     func newPagesAreTaggedUntilOpened() {
         #expect(NewFeatures.unseenPages(simpleMode: false, version: "3.2.0").isEmpty)
         #expect(NewFeatures.unseenPages(simpleMode: false, version: "3.1.0") == [.menuBarLayout, .visibility, .menuBarAppearance, .thawBar])
-        NewFeatures.markSeen(.thawBar, simpleMode: true, version: "3.1.0")
-        NewFeatures.markSeen(.about, simpleMode: true, version: "3.1.0")
-        #expect(NewFeatures.unseenPages(simpleMode: true, version: "3.1.0") == [.menuBarAppearance])
+        #expect(NewFeatures.opened(.thawBar, simpleMode: true, version: "3.1.0") == [.menuBarAppearance])
+        #expect(NewFeatures.opened(.about, simpleMode: true, version: "3.1.0") == [.menuBarAppearance])
         #expect(NewFeatures.unseenPages(simpleMode: false, version: "3.1.0") == [.menuBarLayout, .visibility, .menuBarAppearance])
+    }
+
+    @Test("A page left open while Simple Mode turns off counts as opened")
+    func openPageIsSeenWhenTheModeChanges() {
+        #expect(NewFeatures.opened(.menuBarLayout, simpleMode: true, version: "3.1.0") == [.menuBarAppearance, .thawBar])
+        #expect(NewFeatures.opened(.menuBarLayout, simpleMode: false, version: "3.1.0") == [.visibility, .menuBarAppearance, .thawBar])
     }
 
     @Test("A section a search left unused is dropped when another page opens")

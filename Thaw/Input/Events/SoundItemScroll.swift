@@ -68,7 +68,12 @@ nonisolated struct SoundItemScroll {
 
     /// The steps to change the volume by, positive for louder, or nil when the scroll isn't the Sound item's.
     /// Moving the fingers or the wheel up is louder with natural scrolling on or off.
-    mutating func steps(for sample: ScrollSample, isOverSoundItem: () -> Bool) -> Int? {
+    mutating func steps(for sample: ScrollSample, isEnabled: Bool = true, isOverSoundItem: () -> Bool) -> Int? {
+        guard isEnabled else {
+            // A gesture that lasts until the setting is on again isn't the item's.
+            self = Self()
+            return nil
+        }
         // Monitors can report one event twice.
         let isRepeat = sample.timestamp == lastTimestamp
         if !isRepeat, startsGesture(sample) {

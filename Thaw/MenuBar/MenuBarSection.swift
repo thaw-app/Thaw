@@ -381,14 +381,13 @@ extension MenuBarSection {
     /// Whether an approved app shows the section in the Thaw Bar's place. If it never answers,
     /// the Thaw Bar opens after all; see ThawBarHandOff.
     private func handsOffThawBar(triggeredByHotkey: Bool, on screen: NSScreen) -> Bool {
-        guard appState?.settings.thawBar.thawBarHandOff == true else {
-            return false
-        }
+        guard appState?.settings.thawBar.thawBarHandOff == true else { return false }
         let handedOff = ThawBarHandOff.shared.present(presentedName) { [weak self] in
             self?.show(triggeredByHotkey: triggeredByHotkey, on: screen, handingOff: false)
         }
         if handedOff {
-            // Another section left open would stay beside the app's.
+            // Another section left open would stay beside the app's, and its countdown would take this request back.
+            menuBarManager?.rehideController?.hidden(name)
             menuBarManager?.thawBarPanelIfCreated?.close()
             if menuBarManager?.sectionController.revealedSection != nil {
                 menuBarManager?.sectionController.hideRevealedSections()
