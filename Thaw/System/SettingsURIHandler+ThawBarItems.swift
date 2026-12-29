@@ -19,8 +19,8 @@ struct PartnerItemsEnvironment {
     var display: (String?) -> CGDirectDisplayID?
     /// The app to open a callback with, nil unless the requesting app itself handles it.
     var callbackApp: (URL, SettingsURISender) -> URL?
-    /// Told of each get-items an approved app sends, with whether it said it presents the items.
-    var noteItemsRequest: @MainActor (String, Bool) -> Void = { _, _ in }
+    /// Told of each get-items an approved app sends, with its section and whether it said it presents the items.
+    var noteItemsRequest: @MainActor (String, MenuBarSection.Name, Bool) -> Void = { _, _, _ in }
 }
 
 extension PartnerItemsEnvironment {
@@ -36,7 +36,7 @@ extension PartnerItemsEnvironment {
                 }?.displayID
             },
             callbackApp: { CallbackRecipient.application(for: $0, sender: $1) },
-            noteItemsRequest: { ThawBarHandOff.shared.noteItemsRequest(from: $0, presents: $1) }
+            noteItemsRequest: { ThawBarHandOff.shared.noteItemsRequest(from: $0, for: $1, presents: $2) }
         )
     }
 }
@@ -99,10 +99,7 @@ extension SettingsURIHandler {
             return thawBarFailure("displayUnavailable", details: "No connected display has this UUID", operation: operation, requestId: requestId)
         }
         if operation == .getItems {
-            if let sender {
-                environment.noteItemsRequest(sender.bundleIdentifier, query.presents)
-            }
-            return itemsResponse(section: query.section, display: display, environment: environment, requestId: requestId)
+            return itemsResponse(to: query, sender: sender, display: display, environment: environment, requestId: requestId)
         }
         guard let id = request.identifier else {
             return thawBarFailure(LauncherURIResponse.invalidRequest, details: "Provide id=<item id>", operation: operation, requestId: requestId)
@@ -117,14 +114,18 @@ extension SettingsURIHandler {
     }
 
     private static func itemsResponse(
-        section value: String?,
+        to query: SettingsURIThawBarQuery,
+        sender: SettingsURISender?,
         display: CGDirectDisplayID,
         environment: PartnerItemsEnvironment,
         requestId: String
     ) -> [String: Any] {
-        let section: MenuBarSection.Name? = if let value { thawBarSection(value) } else { .hidden }
+        let section: MenuBarSection.Name? = if let value = query.section { thawBarSection(value) } else { .hidden }
         guard let section else {
             return thawBarFailure(LauncherURIResponse.invalidRequest, details: "section is hidden or alwaysHidden", operation: .getItems, requestId: requestId)
+        }
+        if let sender {
+            environment.noteItemsRequest(sender.bundleIdentifier, section, query.presents)
         }
         let source = environment.source(section)
         let items = source.entries(on: display).map { entry in

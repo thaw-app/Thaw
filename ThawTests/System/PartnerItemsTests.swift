@@ -65,11 +65,12 @@ extension SettingsURIResponseSuites {
         @Test("get-items reports who asked and whether they present the items")
         func getItemsNotesTheRequester() async throws {
             let requests = OSAllocatedUnfairLock(initialState: [String]())
-            fake.thawBar.noteItemsRequest = { app, presents in requests.withLock { $0.append("\(app) \(presents)") } }
+            fake.thawBar.noteItemsRequest = { app, section, presents in requests.withLock { $0.append("\(app) \(section.rawValue) \(presents)") } }
             _ = try await fake.send("thaw://get-items?\(callback)&presents=true")
-            _ = try await fake.send("thaw://get-items?\(callback)")
+            _ = try await fake.send("thaw://get-items?\(callback)&section=AlwaysHidden")
+            _ = try await fake.send("thaw://get-items?\(callback)&section=visible&presents=true")
             _ = try await fake.send("thaw://open-item?id=\(alpha.uniqueIdentifier)&presents=true")
-            #expect(requests.withLock { $0 } == ["com.example.launcher true", "com.example.launcher false"])
+            #expect(requests.withLock { $0 } == ["com.example.launcher hidden true", "com.example.launcher alwaysHidden false"])
         }
 
         @Test("get-items refuses a section the Thaw Bar doesn't show and a display that isn't connected", arguments: [

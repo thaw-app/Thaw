@@ -261,7 +261,7 @@ final class MenuBarSection {
             diagLog.info("show(\(name.logString)): the items do not fit inline; using the Thaw Bar")
         }
         if !forcingInline, let reason, let screen = revealScreen {
-            if !handingOff || !handsOffThawBar(triggeredByHotkey: triggeredByHotkey, on: eventScreen) {
+            if !handingOff || !handsOffThawBar(triggeredByHotkey: triggeredByHotkey, on: screen) {
                 showInThawBar(on: screen, because: reason, triggeredByHotkey: triggeredByHotkey, using: menuBarManager)
             }
             return
@@ -321,6 +321,7 @@ extension MenuBarSection {
             return
         }
 
+        ThawBarHandOff.shared.withdraw()
         menuBarManager.rehideController?.hidden(name, closingPresentation: !isHidden)
         if !isHidden {
             let hiding = ResponseSignposts.begin(.sectionHide)
@@ -376,12 +377,12 @@ extension MenuBarSection {
 
     /// Whether an approved app shows the section in the Thaw Bar's place. If it never answers,
     /// the Thaw Bar opens after all; see ThawBarHandOff.
-    private func handsOffThawBar(triggeredByHotkey: Bool, on eventScreen: NSScreen?) -> Bool {
+    private func handsOffThawBar(triggeredByHotkey: Bool, on screen: NSScreen) -> Bool {
         guard appState?.settings.thawBar.thawBarHandOff == true else {
             return false
         }
         let handedOff = ThawBarHandOff.shared.present(name == .alwaysHidden ? .alwaysHidden : .hidden) { [weak self] in
-            self?.show(triggeredByHotkey: triggeredByHotkey, on: eventScreen, handingOff: false)
+            self?.show(triggeredByHotkey: triggeredByHotkey, on: screen, handingOff: false)
         }
         if handedOff {
             diagLog.info("show(\(name.logString)): an approved app shows the items in the Thaw Bar's place")
