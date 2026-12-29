@@ -45,7 +45,7 @@ public extension ScreenCapture {
         }
         // A hang in the helper has started a pause by now, so it is not repeated here.
         let image = await captureGate.run(within: screenshotTimeout) {
-            await Bridging.captureWindowsImageSCK(windowIDs: windowIDs, screenBounds: screenBounds, options: option, shouldCapture: { isCaptureUITicketCurrent(ticket) })
+            await Bridging.captureWindowsImageSCK(windowIDs: windowIDs, screenBounds: screenBounds, options: option, shouldCapture: { captureGate.remaining == nil && isCaptureUITicketCurrent(ticket) })
         }
         return isCaptureUITicketCurrent(ticket) ? image : nil
     }
