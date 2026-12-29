@@ -64,6 +64,15 @@ struct SoundItemVolumeTests {
         #expect(output.shown.last?.hasPrefix("speaker.wave.3.fill") == true)
     }
 
+    @Test("An output that can't be unmuted still shows as muted when raised")
+    func fixedMute() {
+        let output = FakeOutput(volume: 0.5, isMuted: true)
+        output.canMute = false
+        output.control.change(by: 1)
+        #expect(output.volume == 0.5625)
+        #expect(output.shown.last?.hasPrefix("speaker.slash.fill") == true)
+    }
+
     @Test("A middle click mutes and unmutes without touching the volume")
     func toggleMute() {
         let output = FakeOutput(volume: 0.5)

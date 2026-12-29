@@ -45,7 +45,7 @@ struct SoundItemVolume {
     func change(by steps: Int) {
         guard steps != 0, let output = output() else { return }
         let volume = min(max(output.volume + Float(steps) * Self.step, 0), 1)
-        let unmutes = output.isMuted && steps > 0
+        let unmutes = output.isMuted && steps > 0 && output.setMuted != nil
         if unmutes {
             output.setMuted?(false)
         }
