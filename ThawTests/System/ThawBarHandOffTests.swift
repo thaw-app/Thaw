@@ -44,10 +44,10 @@ struct ThawBarHandOffTests {
         let handOff = handOff()
         #expect(!asks(handOff, .hidden))
 
-        handOff.noteItemsRequest(from: Self.app, presents: false)
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: false)
         #expect(!asks(handOff, .hidden))
 
-        handOff.noteItemsRequest(from: Self.app, presents: true)
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
         world.running = []
         #expect(!asks(handOff, .hidden))
         #expect(world.posted.isEmpty)
@@ -56,27 +56,51 @@ struct ThawBarHandOffTests {
         #expect(asks(handOff, .alwaysHidden))
         #expect(world.posted == [.alwaysHidden])
 
-        handOff.noteItemsRequest(from: Self.app, presents: false)
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: false)
         #expect(handOff.presenters.isEmpty, "an app that stops saying so is no longer asked")
     }
 
     @Test("A fetch that presents answers the notice, and the Thaw Bar stays closed")
     func answeredNoticeKeepsTheBarClosed() async throws {
         let handOff = handOff()
-        handOff.noteItemsRequest(from: Self.app, presents: true)
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
         let handedOff = handOff.present(.hidden) { [world] in world.openedBar = true }
         #expect(handedOff)
-        handOff.noteItemsRequest(from: Self.app, presents: true)
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
 
         try await Task.sleep(for: .milliseconds(120))
         #expect(!world.openedBar)
         #expect(handOff.presenters == [Self.app])
     }
 
+    @Test("A fetch of another section doesn't answer the notice, so the Thaw Bar opens", .timeLimit(.minutes(1)))
+    func otherSectionIsNoAnswer() async {
+        let handOff = handOff()
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
+        let (opened, openBar) = AsyncStream.makeStream(of: Void.self)
+        #expect(handOff.present(.alwaysHidden) { openBar.finish() })
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
+        for await _ in opened { /* Ends when the bar opens. */ }
+    }
+
+    @Test("Hiding the section before an answer keeps the Thaw Bar closed, and the next reveal is asked anew")
+    func hidingWithdrawsTheNotice() async throws {
+        let handOff = handOff()
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
+        let handedOff = handOff.present(.hidden) { [world] in world.openedBar = true }
+        #expect(handedOff)
+        handOff.withdraw()
+
+        try await Task.sleep(for: .milliseconds(120))
+        #expect(!world.openedBar)
+        #expect(asks(handOff, .hidden))
+        #expect(world.posted == [.hidden, .hidden])
+    }
+
     @Test("With no answer the Thaw Bar opens, and no app is asked again until one fetches")
     func unansweredNoticeOpensTheBar() async {
         let handOff = handOff()
-        handOff.noteItemsRequest(from: Self.app, presents: true)
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
         await withCheckedContinuation { opened in
             let handedOff = handOff.present(.hidden) { opened.resume() }
             if !handedOff {
@@ -87,7 +111,7 @@ struct ThawBarHandOffTests {
         #expect(handOff.presenters.isEmpty)
         #expect(!asks(handOff, .hidden))
 
-        handOff.noteItemsRequest(from: Self.app, presents: true)
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
         #expect(asks(handOff, .hidden))
         #expect(world.posted == [.hidden, .hidden])
     }
@@ -95,7 +119,7 @@ struct ThawBarHandOffTests {
     @Test("A burst of reveals for one section posts one notice")
     func burstPostsOnce() {
         let handOff = handOff(answerWait: .seconds(60))
-        handOff.noteItemsRequest(from: Self.app, presents: true)
+        handOff.noteItemsRequest(from: Self.app, for: .hidden, presents: true)
         #expect(asks(handOff, .hidden))
         #expect(asks(handOff, .hidden))
         #expect(world.posted == [.hidden])

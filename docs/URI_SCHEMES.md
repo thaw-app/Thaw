@@ -631,7 +631,7 @@ Thaw posts the distributed notification `com.stonerl.Thaw.itemsDidChange` when t
 
 An approved app that draws the items itself, in the notch for example, can take the Thaw Bar's place. The person turns this on in Thaw Bar settings, under All Displays, as "Show hidden items in an approved app" (`thawBarHandOff`).
 
-1. Add `presents=true` to every `get-items` request. This tells Thaw the app shows the items when asked.
+1. Add `presents=true` to every `get-items` request. This tells Thaw the app shows the items when asked. Send one when your app starts and again when Thaw does, as Thaw posts no notice before it.
 2. Observe the distributed notification `com.stonerl.Thaw.presentItems`. Thaw posts it when a click, hover, scroll or shortcut would have opened the Thaw Bar. Its object is the section, `hidden` or `alwaysHidden`, and it has no other payload.
 3. Show the items and send `get-items` with that `section` and `presents=true` within one second. That request is the answer.
 

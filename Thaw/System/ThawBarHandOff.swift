@@ -43,7 +43,7 @@ final class ThawBarHandOff {
     }
 
     /// Asks a running presenter to show section. False means the Thaw Bar opens as usual; true
-    /// means it stays closed, and openBar runs if no presenter fetches the items within answerWait.
+    /// means it stays closed, and openBar runs if no presenter fetches its items within answerWait.
     func present(_ section: MenuBarSection.Name, openBar: @escaping @MainActor () -> Void) -> Bool {
         guard presenters.contains(where: isRunning) else {
             return false
@@ -66,16 +66,25 @@ final class ThawBarHandOff {
         return true
     }
 
-    /// An approved app fetched the items. One that presents becomes a presenter, and its fetch
-    /// answers the notice in flight.
-    func noteItemsRequest(from bundleIdentifier: String, presents: Bool) {
+    /// An approved app fetched the items. One that presents becomes a presenter, and a fetch
+    /// of the noticed section answers the notice in flight.
+    func noteItemsRequest(from bundleIdentifier: String, for section: MenuBarSection.Name, presents: Bool) {
         guard presents else {
             presenters.remove(bundleIdentifier)
             return
         }
         presenters.insert(bundleIdentifier)
+        guard lastNotice?.section == section else { return }
         unanswered?.cancel()
         unanswered = nil
+    }
+
+    /// The section was hidden before an answer came, so the Thaw Bar no longer opens for it.
+    func withdraw() {
+        guard let unanswered else { return }
+        unanswered.cancel()
+        self.unanswered = nil
+        lastNotice = nil
     }
 
     /// The object is the section as get-items takes it back in section=.
