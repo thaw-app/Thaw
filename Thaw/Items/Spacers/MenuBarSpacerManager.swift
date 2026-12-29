@@ -207,6 +207,7 @@ final class MenuBarSpacerManager {
         spacers[index].mark = mark
         reconcileStatusItems()
         guard !handsToApp(.setMark(mark, of: id)) else { return }
+        pendingUndo = nil
         undoManager?.registerUndo(withTarget: self) { [weak undoManager] in $0.setMark(old, for: id, undoManager: undoManager) }
         undoManager?.setActionName(Self.markActionName)
     }
