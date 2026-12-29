@@ -164,6 +164,20 @@ struct CardSettingsTests {
     }
 }
 
+struct CardSettingsSavingTests {
+    @Test func `saves at the same moment all stay`() {
+        let file = URL.temporaryDirectory.appending(path: "ThwidgetsTests/\(UUID().uuidString)/Cards.json")
+        for _ in 0 ..< 10 {
+            try? FileManager.default.removeItem(at: file)
+            DispatchQueue.concurrentPerform(iterations: Card.allCases.count) { index in
+                // A store of its own, as another process has.
+                _ = try? CardSettingsStore(file: file).place(Card.allCases[index], .menuBar)
+            }
+            #expect(CardSettingsStore(file: file).load().cards(on: .menuBar) == Card.allCases)
+        }
+    }
+}
+
 struct CardAlertSettingsTests {
     private let store = CardSettingsStore(file: URL.temporaryDirectory.appending(path: "ThwidgetsTests-\(UUID().uuidString).json"))
 

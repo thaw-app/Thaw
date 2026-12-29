@@ -180,9 +180,21 @@ public struct CardSettingsStore: Sendable {
         try data.write(to: file.appendingPathExtension("damaged"), options: .atomic)
     }
 
+    /// Holds off saves by any process until the result is closed. Each save replaces the file, so the folder is locked.
+    private func lockFolder() throws -> Int32 {
+        let folder = open(file.deletingLastPathComponent().path(percentEncoded: false), O_RDONLY | O_CLOEXEC)
+        guard folder >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        while flock(folder, LOCK_EX) != 0, errno == EINTR {
+            continue
+        }
+        return folder
+    }
+
     /// Changes the file as it is now, so what another process saved stays.
     private func update(_ change: (inout CardSettings) -> Void) throws -> CardSettings {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let lock = try lockFolder()
+        defer { close(lock) }
         try setAsideIfDamaged()
         var settings = load()
         change(&settings)
