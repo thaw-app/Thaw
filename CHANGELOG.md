@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- With more than one display, the Thaw Bar opens under Thaw's icon instead of at the right edge when macOS reports the icon's place on another display.
+
 ## [3.1.0-rc] - 2026-12-29
 
 **macOS 27 only · Build 143**

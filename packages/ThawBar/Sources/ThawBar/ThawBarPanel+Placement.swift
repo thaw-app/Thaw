@@ -58,6 +58,18 @@ extension ThawBarPanel {
             && anchor.maxX <= screenFrame.maxX
     }
 
+    /// The icon's frame on the bar of the display at screenBounds, or nil when the reported frame is no real seat.
+    /// macOS draws the icon on every display's bar but reports its frame on only one of them.
+    /// All rectangles are in Quartz coordinates.
+    static nonisolated func iconAnchor(_ reported: CGRect, on screenBounds: CGRect, displayBounds: [CGRect]) -> CGRect? {
+        let midpoint = CGPoint(x: reported.midX, y: reported.midY)
+        let source = displayBounds.first { $0.contains(midpoint) } ?? screenBounds
+        // Checked where it was reported first: moved to a wider display, a parked frame could pass for a seat.
+        guard isUsableThawIconAnchor(reported, screenFrame: source) else { return nil }
+        let anchor = MirroredBarGeometry.rebasedFrame(reported, from: source, to: screenBounds)
+        return isUsableThawIconAnchor(anchor, screenFrame: screenBounds) ? anchor : nil
+    }
+
     /// Nil when placement resolves to an icon that is switched off, sending callers to the right edge.
     /// Its movable 2-point stand-in would make the bar jump between opens.
     static nonisolated func concreteLocation(
@@ -101,10 +113,14 @@ extension ThawBarPanel {
         case .mousePointer:
             pointerLocation().map { $0.x - frame.width / 2 }
         case .thawIcon:
-            controlItemAnchorBounds(host: host).flatMap { anchor -> CGFloat? in
-                guard Self.isUsableThawIconAnchor(anchor, screenFrame: screen.frame) else {
+            controlItemAnchorBounds(host: host).flatMap { reported -> CGFloat? in
+                guard let anchor = Self.iconAnchor(
+                    reported,
+                    on: CGDisplayBounds(screen.thawBarDisplayID),
+                    displayBounds: BarAxis.liveDisplayBounds()
+                ) else {
                     diagLog.warning(
-                        "ThawBar: visible control item anchor \(anchor) is off-band; " +
+                        "ThawBar: visible control item anchor \(reported) is off-band; " +
                             "parking at the screen's right edge"
                     )
                     return nil

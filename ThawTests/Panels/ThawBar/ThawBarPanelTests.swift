@@ -225,6 +225,35 @@ struct ThawBarIconAnchorTests {
         let leftScreen = CGRect(x: -2560, y: 0, width: 2560, height: 1440)
         #expect(ThawBarPanel.isUsableThawIconAnchor(CGRect(x: -400, y: 0, width: 24, height: 24), screenFrame: leftScreen))
     }
+
+    private let main = CGRect(x: 0, y: 0, width: 2560, height: 1440)
+    private let right = CGRect(x: 2560, y: -143, width: 2560, height: 1440)
+
+    @Test("A frame reported on another display's bar anchors at the same place on this one")
+    func rebasesFrameFromAnotherDisplay() {
+        let reported = CGRect(x: 4602, y: -140, width: 35, height: 24)
+        #expect(ThawBarPanel.iconAnchor(reported, on: main, displayBounds: [main, right]) == CGRect(x: 2042, y: 3, width: 35, height: 24))
+    }
+
+    @Test("On displays of different widths the icon keeps its distance from the right edge")
+    func rebasesAcrossWidths() {
+        let laptop = CGRect(x: -1728, y: 0, width: 1728, height: 1117)
+        let reported = CGRect(x: 2042, y: 3, width: 35, height: 24)
+        #expect(ThawBarPanel.iconAnchor(reported, on: laptop, displayBounds: [main, laptop])?.minX == -518)
+    }
+
+    @Test("A frame already on this display's bar stays as it is")
+    func keepsFrameOnSameDisplay() {
+        let reported = CGRect(x: 2042, y: 3, width: 35, height: 24)
+        #expect(ThawBarPanel.iconAnchor(reported, on: main, displayBounds: [main, right]) == reported)
+    }
+
+    @Test("A parked frame on another display's bar is not turned into a seat on this one")
+    func rejectsParkedFrameFromAnotherDisplay() {
+        let wide = CGRect(x: 2560, y: 0, width: 3840, height: 1600)
+        let parked = CGRect(x: -1, y: 0, width: 35, height: 24)
+        #expect(ThawBarPanel.iconAnchor(parked, on: wide, displayBounds: [main, wide]) == nil)
+    }
 }
 
 /// Uses the shared ledger the monitors read. The timestamps are far from any
