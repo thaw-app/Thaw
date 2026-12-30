@@ -45,6 +45,6 @@ jobs:
               {"label": "profiles", "patterns": ["Profile"]},
               {"label": "hotkeys", "patterns": ["Hotkey"]},
               {"label": "updates", "patterns": ["Sparkle", "/Update", "appcast"]},
-              {"label": "settings", "kind": "fallback", "prefixes": ["Thaw/Settings/"]},
+              {"label": "settings", "kind": "fallback", "prefixes": ["Thaw/Settings/", "Thaw/Preferences/", "Thaw/Profiles/"]},
               {"label": "ops", "kind": "ops", "prefixes": [".github/", "scripts/"], "paths": ["AGENTS.md", "FREQUENT_ISSUES.md", "README.md", ".swiftformat", ".swiftformat-version", ".swiftlint.yml", "sonar-project.properties"]}
             ]

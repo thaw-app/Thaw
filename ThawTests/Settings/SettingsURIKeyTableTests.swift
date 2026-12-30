@@ -107,7 +107,7 @@ struct SettingsURIKeyTableTests {
         let sources = [
             "GeneralSettings", "LayoutSettings", "VisibilitySettings", "ThawBarSettings",
             "SpacesSettings", "PrivacySettings", "ToolsSettings",
-        ].map { ("Thaw/Settings/Models/Preferences/\($0).swift", "handleExternalSettingsChange") }
+        ].map { ("Thaw/Preferences/\($0).swift", "handleExternalSettingsChange") }
 
         for (path, function) in sources {
             let keys = try Self.externalChangeKeys(in: path, functionName: function)
