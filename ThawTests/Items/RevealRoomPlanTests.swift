@@ -26,7 +26,7 @@ struct RevealRoomPlanTests {
 
     @Test("No clear room: every app Thaw may hide goes, never Apple's or Thaw's")
     func clearsEveryHideableApp() {
-        let off = RevealRoomPlan.switchedOff(drawnVisible: drawn, clickedApp: Bar.istat, concealed: [], need: 174, free: 150.5, arrowUp: false)
+        let off = RevealRoomPlan.switchedOff(drawnVisible: drawn, clickedApp: Bar.istat, concealed: [], room: .init(need: 174, free: 150.5, arrowUp: false))
         #expect(off == [Bar.onePassword, Bar.superwhisper, Bar.dropbox])
     }
 
@@ -37,26 +37,26 @@ struct RevealRoomPlanTests {
         let unrelated = "com.example.other:Missing"
         let off = RevealRoomPlan.switchedOff(
             drawnVisible: [drawnMember], authoredVisible: [drawnMember, sibling, unrelated, Bar.cpu],
-            clickedApp: Bar.istat, concealed: [], need: 30, free: 0, arrowUp: true
+            clickedApp: Bar.istat, concealed: [], room: .init(need: 30, free: 0, arrowUp: true)
         )
         #expect(off == [drawnMember, sibling])
     }
 
     @Test("Ample room leaves the bar alone")
     func ampleRoomChangesNothing() {
-        #expect(RevealRoomPlan.switchedOff(drawnVisible: drawn, clickedApp: Bar.istat, concealed: [], need: 60, free: 300, arrowUp: false).isEmpty)
+        #expect(RevealRoomPlan.switchedOff(drawnVisible: drawn, clickedApp: Bar.istat, concealed: [], room: .init(need: 60, free: 300, arrowUp: false)).isEmpty)
     }
 
     @Test("The arrow up means no room, whatever the reading")
     func arrowUpClears() {
-        let off = RevealRoomPlan.switchedOff(drawnVisible: drawn, clickedApp: Bar.istat, concealed: [], need: 20, free: 500, arrowUp: true)
+        let off = RevealRoomPlan.switchedOff(drawnVisible: drawn, clickedApp: Bar.istat, concealed: [], room: .init(need: 20, free: 500, arrowUp: true))
         #expect(off == [Bar.onePassword, Bar.superwhisper, Bar.dropbox])
     }
 
     @Test("The clicked app's own items and items already concealed are not switched off")
     func skipsClickedAndConcealed() {
         let off = RevealRoomPlan.switchedOff(
-            drawnVisible: drawn + [Bar.cpu], clickedApp: Bar.istat, concealed: [Bar.dropbox], need: 174, free: 0, arrowUp: false
+            drawnVisible: drawn + [Bar.cpu], clickedApp: Bar.istat, concealed: [Bar.dropbox], room: .init(need: 174, free: 0, arrowUp: false)
         )
         #expect(off == [Bar.onePassword, Bar.superwhisper])
     }

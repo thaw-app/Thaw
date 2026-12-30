@@ -70,34 +70,20 @@ final class MenuBarGeometryRefresh {
         setPending(false, true)
     }
 
-    init(
-        read: @escaping @MainActor (ContinuousClock.Instant?, Bool) async -> Snapshot?,
-        readVisible: @escaping @MainActor () async -> Snapshot?,
-        readPlacedFrame: (@MainActor () async -> CGRect?)? = nil,
-        menuGeneration: @escaping @MainActor () -> UInt64?,
-        notchFrame: @escaping @MainActor () -> CGRect?,
-        nativeOverflowBounds: @escaping @MainActor () -> [CGRect] = { [] },
-        isRevealed: @escaping @MainActor () -> Bool,
-        currentSnapshot: @escaping @MainActor () -> Snapshot,
-        publish: @escaping @MainActor (Snapshot) -> Void,
-        setPending: @escaping @MainActor (_ pending: Bool, _ displayImmediately: Bool) -> Void,
-        heldInput: @escaping @MainActor () -> MenuBarCommandDragPause.Input = { .current },
-        now: @escaping () -> ContinuousClock.Instant = { .now },
-        sleep: (@MainActor (Duration) async throws -> Void)? = nil
-    ) {
-        self.read = read
-        self.readVisible = readVisible
-        self.readPlacedFrame = readPlacedFrame
-        self.menuGeneration = menuGeneration
-        self.notchFrame = notchFrame
-        self.nativeOverflowBounds = nativeOverflowBounds
-        self.isRevealed = isRevealed
-        self.currentSnapshot = currentSnapshot
-        self.publish = publish
-        self.setPending = setPending
-        self.now = now
-        self.sleep = sleep ?? { try await Task.sleep(for: $0) }
-        commandDrag = MenuBarCommandDragPause(input: heldInput, sleep: self.sleep)
+    init(sources: Sources, output: Output, timing: Timing = .init()) {
+        read = sources.read
+        readVisible = sources.readVisible
+        readPlacedFrame = sources.readPlacedFrame
+        menuGeneration = sources.menuGeneration
+        notchFrame = sources.notchFrame
+        nativeOverflowBounds = sources.nativeOverflowBounds
+        isRevealed = sources.isRevealed
+        currentSnapshot = sources.currentSnapshot
+        publish = output.publish
+        setPending = output.setPending
+        now = timing.now
+        sleep = timing.sleep ?? { try await Task.sleep(for: $0) }
+        commandDrag = MenuBarCommandDragPause(input: timing.heldInput, sleep: sleep)
     }
 
     func resume() {

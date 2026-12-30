@@ -25,8 +25,9 @@ struct RevealRoomLeavingFirstTests {
         free: CGFloat, isRoomCertain: Bool = true, marked: Set<String> = ["com.example.wide"], concealed: Set<String> = [], arrowUp: Bool = false
     ) -> Set<String> {
         RevealRoomPlan.switchedOff(
-            drawnVisible: Self.bar, clickedApp: "com.example.clicked", concealed: concealed, need: 58, free: free, arrowUp: arrowUp,
-            widths: Self.widths, isRoomCertain: isRoomCertain, leavingFirst: marked
+            drawnVisible: Self.bar, clickedApp: "com.example.clicked", concealed: concealed,
+            room: .init(need: 58, free: free, arrowUp: arrowUp, widths: Self.widths, isRoomCertain: isRoomCertain),
+            leavingFirst: marked
         )
     }
 

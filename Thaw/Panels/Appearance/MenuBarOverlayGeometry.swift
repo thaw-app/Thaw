@@ -142,34 +142,39 @@ nonisolated enum MenuBarSplitPillGeometry {
         var workspaceBars: [CGRect] = []
     }
 
+    /// Cached geometry and display context evaluated when following a live visible-edge sample.
+    struct VisibleEdgeState {
+        let itemBounds: [CGRect]
+        let stableTrailingBounds: CGRect
+        let screenFrame: CGRect
+        let revealedSection: MenuBarSection.Name?
+        var isTransitioning = false
+        var sourceScreenFrame: CGRect?
+        var notch: CGRect?
+    }
+
     static func followingVisibleEdge(
         _ sample: MenuBarLeadingEdgeSample,
-        itemBounds: [CGRect],
-        stableTrailingBounds: CGRect,
-        screenFrame: CGRect,
-        revealedSection: MenuBarSection.Name?,
-        isTransitioning: Bool = false,
-        sourceScreenFrame: CGRect? = nil,
-        notch: CGRect? = nil
+        state: VisibleEdgeState
     ) -> (itemBounds: [CGRect], stableTrailingBounds: CGRect, needsSeparateRead: Bool) {
         // Only the display that supplied these bounds may correct a mirrored pill's edge.
-        guard sample.screenFrame == screenFrame || sample.screenFrame == sourceScreenFrame,
-              revealedSection == nil, !isTransitioning
+        guard sample.screenFrame == state.screenFrame || sample.screenFrame == state.sourceScreenFrame,
+              state.revealedSection == nil, !state.isTransitioning
         else {
-            return (itemBounds, stableTrailingBounds, false)
+            return (state.itemBounds, state.stableTrailingBounds, false)
         }
-        let edge = screenFrame.maxX - (sample.screenFrame.maxX - sample.x)
-        guard let currentMinX = itemBounds.lazy.map(\.minX).min(),
+        let edge = state.screenFrame.maxX - (sample.screenFrame.maxX - sample.x)
+        guard let currentMinX = state.itemBounds.lazy.map(\.minX).min(),
               abs(currentMinX - edge) >= 1,
-              let reference = itemBounds.first
-        else { return (itemBounds, stableTrailingBounds, false) }
+              let reference = state.itemBounds.first
+        else { return (state.itemBounds, state.stableTrailingBounds, false) }
         // A single edge on the far side of the notch cannot describe both groups.
-        if let notch, min(currentMinX, edge) < notch.maxX {
-            return (itemBounds, stableTrailingBounds, true)
+        if let notch = state.notch, min(currentMinX, edge) < notch.maxX {
+            return (state.itemBounds, state.stableTrailingBounds, true)
         }
-        var updated = itemBounds
+        var updated = state.itemBounds
         if edge > currentMinX {
-            updated = itemBounds.compactMap { bounds in
+            updated = state.itemBounds.compactMap { bounds in
                 guard bounds.maxX > edge else { return nil }
                 guard bounds.minX < edge else { return bounds }
                 return CGRect(x: edge, y: bounds.minY, width: bounds.maxX - edge, height: bounds.height)
@@ -177,7 +182,7 @@ nonisolated enum MenuBarSplitPillGeometry {
         } else {
             updated.append(CGRect(x: edge, y: reference.minY, width: currentMinX - edge, height: reference.height))
         }
-        var stable = stableTrailingBounds
+        var stable = state.stableTrailingBounds
         if !stable.isEmpty {
             let minX = stable.minX + (edge - currentMinX)
             if minX < stable.maxX {

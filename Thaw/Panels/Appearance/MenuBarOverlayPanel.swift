@@ -483,44 +483,44 @@ private final class MenuBarOverlayPanelContentView: NSView {
     }
 
     private lazy var geometryRefresh: MenuBarGeometryRefresh = .init(
-        read: { [weak self] minimumReadTime, refreshOwners in
-            guard let panel = self?.overlayPanel else { return nil }
-            return await MenuBarAppearanceItems.readOwnerGeometry(
-                on: panel.owningScreen.displayID, appState: panel.appState, notBefore: minimumReadTime, refreshOwners: refreshOwners
-            )
-        },
-        readVisible: { [weak self] in await self?.overlayPanel?.readVisibleItemBounds() },
-        readPlacedFrame: { [weak self] in await MenuBarPlacedStatusEdge.read(on: self?.overlayPanel) },
-        menuGeneration: { [weak self] in self?.overlayPanel?.applicationMenu.generation },
-        notchFrame: { [weak self] in self?.overlayPanel?.owningScreen.frameOfNotch },
-        nativeOverflowBounds: { [weak self] in
-            guard let display = self?.overlayPanel?.owningScreen.displayID else { return [] }
-            return MenuBarItemAXProvider.nativeOverflowControlBounds(on: display)
-        },
-        isRevealed: { [weak self] in self?.overlayPanel?.appState?.menuBarManager.sectionController.revealedSection != nil },
-        currentSnapshot: { [weak self] in
-            .init(itemBounds: self?.cachedAXItemBounds ?? [], chevronFrame: self?.cachedChevronFrame ?? .zero, sourceScreenFrame: self?.cachedAXSourceScreenFrame)
-        },
-        publish: { [weak self] snapshot in
-            guard let self else { return }
-            cachedAXItemBounds = snapshot.itemBounds
-            cachedAXSourceScreenFrame = snapshot.sourceScreenFrame
-            cachedChevronFrame = snapshot.chevronFrame
-            // A read that began before the edge last moved describes the bar
-            // as it was; the live edge is newer.
-            if !geometryRefresh.hasPlacedTrailingFrame, let edge = leadingEdgeSeen, edge.at > snapshot.readAt {
-                followLeadingEdge(to: edge.sample)
+        sources: .init(
+            read: { [weak self] minimumReadTime, refreshOwners in
+                guard let panel = self?.overlayPanel else { return nil }
+                return await MenuBarAppearanceItems.readOwnerGeometry(on: panel.owningScreen.displayID, appState: panel.appState, notBefore: minimumReadTime, refreshOwners: refreshOwners)
+            },
+            readVisible: { [weak self] in await self?.overlayPanel?.readVisibleItemBounds() },
+            readPlacedFrame: { [weak self] in await MenuBarPlacedStatusEdge.read(on: self?.overlayPanel) },
+            menuGeneration: { [weak self] in self?.overlayPanel?.applicationMenu.generation },
+            notchFrame: { [weak self] in self?.overlayPanel?.owningScreen.frameOfNotch },
+            nativeOverflowBounds: { [weak self] in
+                guard let display = self?.overlayPanel?.owningScreen.displayID else { return [] }
+                return MenuBarItemAXProvider.nativeOverflowControlBounds(on: display)
+            },
+            isRevealed: { [weak self] in self?.overlayPanel?.appState?.menuBarManager.sectionController.revealedSection != nil },
+            currentSnapshot: { [weak self] in .init(itemBounds: self?.cachedAXItemBounds ?? [], chevronFrame: self?.cachedChevronFrame ?? .zero, sourceScreenFrame: self?.cachedAXSourceScreenFrame) }
+        ),
+        output: .init(
+            publish: { [weak self] snapshot in
+                guard let self else { return }
+                cachedAXItemBounds = snapshot.itemBounds
+                cachedAXSourceScreenFrame = snapshot.sourceScreenFrame
+                cachedChevronFrame = snapshot.chevronFrame
+                // A read that began before the edge last moved describes the bar
+                // as it was; the live edge is newer.
+                if !geometryRefresh.hasPlacedTrailingFrame, let edge = leadingEdgeSeen, edge.at > snapshot.readAt {
+                    followLeadingEdge(to: edge.sample)
+                }
+            },
+            setPending: { [weak self] pending, displayImmediately in
+                guard let self else { return }
+                splitPillGeometryFrozen = pending
+                needsDisplay = !displayImmediately
+                if displayImmediately {
+                    showBitmapOfOwnDrawing()
+                    CATransaction.flush()
+                }
             }
-        },
-        setPending: { [weak self] pending, displayImmediately in
-            guard let self else { return }
-            splitPillGeometryFrozen = pending
-            needsDisplay = !displayImmediately
-            if displayImmediately {
-                showBitmapOfOwnDrawing()
-                CATransaction.flush()
-            }
-        }
+        )
     )
 
     /// The panel this view is the content of, if it has been installed in one.
@@ -670,8 +670,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
     /// The right edge stays screen-pinned; the next full refresh replaces these provisional bounds.
     private func followLeadingEdge(to sample: MenuBarLeadingEdgeSample) {
         guard let panel = overlayPanel, let appState = panel.appState else { return }
-        let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
-            sample,
+        let state = MenuBarSplitPillGeometry.VisibleEdgeState(
             itemBounds: cachedAXItemBounds,
             stableTrailingBounds: stableSplitBounds.status.trailing,
             screenFrame: panel.owningScreen.cgFrame,
@@ -680,6 +679,7 @@ private final class MenuBarOverlayPanelContentView: NSView {
             sourceScreenFrame: cachedAXSourceScreenFrame,
             notch: panel.owningScreen.frameOfNotch
         )
+        let updated = MenuBarSplitPillGeometry.followingVisibleEdge(sample, state: state)
         if updated.needsSeparateRead {
             leadingEdgeSeen = nil
             geometryRefresh.schedule(.visibilityChanged)

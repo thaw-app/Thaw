@@ -11,6 +11,31 @@ import CoreGraphics
 private typealias ItemSpans = MenuBarSplitPillGeometry.ItemSpans
 
 extension MenuBarGeometryRefresh {
+    /// Read and live-state closures supplying geometry snapshots to a refresh controller.
+    struct Sources {
+        let read: @MainActor (_ notBefore: ContinuousClock.Instant?, _ refreshOwners: Bool) async -> Snapshot?
+        let readVisible: @MainActor () async -> Snapshot?
+        var readPlacedFrame: (@MainActor () async -> CGRect?)?
+        let menuGeneration: @MainActor () -> UInt64?
+        let notchFrame: @MainActor () -> CGRect?
+        var nativeOverflowBounds: @MainActor () -> [CGRect] = { [] }
+        let isRevealed: @MainActor () -> Bool
+        let currentSnapshot: @MainActor () -> Snapshot
+    }
+
+    /// Callbacks receiving published snapshots and pending-state updates.
+    struct Output {
+        let publish: @MainActor (Snapshot) -> Void
+        let setPending: @MainActor (_ pending: Bool, _ displayImmediately: Bool) -> Void
+    }
+
+    /// Clock, sleep, and held-input dependencies, overridable in tests.
+    struct Timing {
+        var heldInput: @MainActor () -> MenuBarCommandDragPause.Input = { .current }
+        var now: () -> ContinuousClock.Instant = { .now }
+        var sleep: (@MainActor (Duration) async throws -> Void)?
+    }
+
     nonisolated struct Snapshot: Sendable {
         var itemBounds: [CGRect]
         var chevronFrame: CGRect

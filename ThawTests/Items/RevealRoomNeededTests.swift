@@ -22,7 +22,8 @@ struct RevealRoomNeededTests {
         need: CGFloat = 56, free: CGFloat, arrowUp: Bool = false, widths: [String: CGFloat] = Self.widths, clicked: String = "com.example.clicked"
     ) -> Set<String> {
         RevealRoomPlan.switchedOff(
-            drawnVisible: Self.bar, clickedApp: clicked, concealed: [], need: need, free: free, arrowUp: arrowUp, widths: widths
+            drawnVisible: Self.bar, clickedApp: clicked, concealed: [],
+            room: .init(need: need, free: free, arrowUp: arrowUp, widths: widths)
         )
     }
 

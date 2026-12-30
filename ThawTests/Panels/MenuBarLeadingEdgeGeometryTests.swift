@@ -18,8 +18,8 @@ struct MenuBarLeadingEdgeGeometryTests {
     @Test(arguments: [MenuBarSectionName.hidden, .alwaysHidden])
     func visibleSectionEdgeCannotCutARevealedPill(section: MenuBarSectionName) {
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
-            .init(x: 210, screenFrame: screen), itemBounds: items,
-            stableTrailingBounds: stable, screenFrame: screen, revealedSection: section
+            .init(x: 210, screenFrame: screen),
+            state: .init(itemBounds: items, stableTrailingBounds: stable, screenFrame: screen, revealedSection: section)
         )
         #expect(updated.itemBounds == items)
         #expect(updated.stableTrailingBounds == stable)
@@ -29,8 +29,8 @@ struct MenuBarLeadingEdgeGeometryTests {
     func verticallyStackedDisplayKeepsItsOwnGeometry() {
         let otherScreen = CGRect(x: 0, y: 800, width: 1000, height: 800)
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
-            .init(x: 210, screenFrame: otherScreen), itemBounds: items,
-            stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil
+            .init(x: 210, screenFrame: otherScreen),
+            state: .init(itemBounds: items, stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil)
         )
         #expect(updated.itemBounds == items)
         #expect(updated.stableTrailingBounds == stable)
@@ -39,9 +39,8 @@ struct MenuBarLeadingEdgeGeometryTests {
     @Test("A conceal transition keeps its settle window even after revealedSection clears")
     func transitionDoesNotTrimFadingItems() {
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
-            .init(x: 210, screenFrame: screen), itemBounds: items,
-            stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil,
-            isTransitioning: true
+            .init(x: 210, screenFrame: screen),
+            state: .init(itemBounds: items, stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil, isTransitioning: true)
         )
         #expect(updated.itemBounds == items)
         #expect(updated.stableTrailingBounds == stable)
@@ -51,15 +50,12 @@ struct MenuBarLeadingEdgeGeometryTests {
     func heldBackReadingTrimsWhenRepeated() {
         let edge = MenuBarLeadingEdgeSample(x: 210, screenFrame: screen)
         let held = MenuBarSplitPillGeometry.followingVisibleEdge(
-            edge, itemBounds: items,
-            stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil,
-            isTransitioning: true
+            edge, state: .init(itemBounds: items, stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil, isTransitioning: true)
         )
         #expect(held.itemBounds == items, "The pill keeps the fading items while the transition runs")
 
         let repeated = MenuBarSplitPillGeometry.followingVisibleEdge(
-            edge, itemBounds: held.itemBounds,
-            stableTrailingBounds: held.stableTrailingBounds, screenFrame: screen, revealedSection: nil
+            edge, state: .init(itemBounds: held.itemBounds, stableTrailingBounds: held.stableTrailingBounds, screenFrame: screen, revealedSection: nil)
         )
         #expect(repeated.itemBounds == [CGRect(x: 210, y: 3, width: 90, height: 24)], "The item left of the edge is gone")
         #expect(repeated.stableTrailingBounds.minX == 200)
@@ -69,10 +65,11 @@ struct MenuBarLeadingEdgeGeometryTests {
     func mirroredEdgeRespectsTransitions(transitioning: Bool) {
         let source = CGRect(x: 1000, y: 0, width: 1000, height: 800)
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
-            .init(x: 1210, screenFrame: source), itemBounds: items,
-            stableTrailingBounds: stable, screenFrame: screen,
-            revealedSection: transitioning ? nil : .hidden,
-            isTransitioning: transitioning, sourceScreenFrame: source
+            .init(x: 1210, screenFrame: source),
+            state: .init(
+                itemBounds: items, stableTrailingBounds: stable, screenFrame: screen,
+                revealedSection: transitioning ? nil : .hidden, isTransitioning: transitioning, sourceScreenFrame: source
+            )
         )
         #expect(updated.itemBounds == items)
         #expect(updated.stableTrailingBounds == stable)
@@ -83,9 +80,8 @@ struct MenuBarLeadingEdgeGeometryTests {
         let source = CGRect(x: 1000, y: 0, width: 1000, height: 800)
         let unrelated = CGRect(x: 2000, y: 0, width: 1000, height: 800)
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
-            .init(x: 2210, screenFrame: unrelated), itemBounds: items,
-            stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil,
-            sourceScreenFrame: source
+            .init(x: 2210, screenFrame: unrelated),
+            state: .init(itemBounds: items, stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil, sourceScreenFrame: source)
         )
         #expect(updated.itemBounds == items)
         #expect(updated.stableTrailingBounds == stable)
@@ -99,8 +95,10 @@ struct MenuBarLeadingEdgeGeometryTests {
         let pill = CGRect(x: 614, y: 0, width: 380, height: 30)
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
             .init(x: leavingOverflow ? 620 : 400, screenFrame: screen),
-            itemBounds: prior, stableTrailingBounds: pill, screenFrame: screen, revealedSection: nil,
-            notch: CGRect(x: 450, y: 770, width: 100, height: 30)
+            state: .init(
+                itemBounds: prior, stableTrailingBounds: pill, screenFrame: screen, revealedSection: nil,
+                notch: CGRect(x: 450, y: 770, width: 100, height: 30)
+            )
         )
         #expect(updated.needsSeparateRead)
         #expect(updated.itemBounds == prior)
@@ -110,8 +108,8 @@ struct MenuBarLeadingEdgeGeometryTests {
     @Test(arguments: [CGFloat(80), CGFloat(210)])
     func concealedPillStillFollowsItsOwnVisibleEdge(edge: CGFloat) {
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
-            .init(x: edge, screenFrame: screen), itemBounds: items,
-            stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil
+            .init(x: edge, screenFrame: screen),
+            state: .init(itemBounds: items, stableTrailingBounds: stable, screenFrame: screen, revealedSection: nil)
         )
         #expect(updated.itemBounds.map(\.minX).min() == edge)
         #expect(updated.stableTrailingBounds.minX == edge - 10)

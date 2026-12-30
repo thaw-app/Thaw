@@ -84,7 +84,8 @@ struct CoveredBarRoomTests {
         let free = store.knownFree(widths: widths) ?? 0
         let off = RevealRoomPlan.switchedOff(
             drawnVisible: ["com.example.one:a", "com.example.one:b", "com.example.two:a", "com.example.three:a"],
-            clickedApp: "com.example.clicked", concealed: store.added, need: 120, free: free, arrowUp: false, widths: widths
+            clickedApp: "com.example.clicked", concealed: store.added,
+            room: .init(need: 120, free: free, arrowUp: false, widths: widths)
         )
         #expect(off == ["com.example.two:a"])
     }
