@@ -1054,7 +1054,7 @@
   "violation": {
    "location": {
     "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarContainer.swift",
     "line": 162
    },
    "reason": "Function should have complexity 10 or less; currently complexity is 19",
@@ -1069,7 +1069,7 @@
   "violation": {
    "location": {
     "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarContainer.swift",
     "line": 162
    },
    "reason": "Function body should span 100 lines or less excluding comments and whitespace: currently spans 108 lines",
@@ -1084,7 +1084,7 @@
   "violation": {
    "location": {
     "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarContainer.swift",
     "line": 539
    },
    "reason": "File should contain 400 lines or less: currently contains 539",
@@ -1099,7 +1099,7 @@
   "violation": {
    "location": {
     "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarContainer.swift",
     "line": 626
    },
    "reason": "Function should have complexity 10 or less; currently complexity is 15",
@@ -1114,7 +1114,7 @@
   "violation": {
    "location": {
     "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarContainer.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarContainer.swift",
     "line": 626
    },
    "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 98 lines",
@@ -1129,7 +1129,7 @@
   "violation": {
    "location": {
     "character": 7,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarItemView.swift",
     "line": 18
    },
    "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 681 lines",
@@ -1144,7 +1144,7 @@
   "violation": {
    "location": {
     "character": 13,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarItemView.swift",
     "line": 546
    },
    "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 51 lines",
@@ -1159,7 +1159,7 @@
   "violation": {
    "location": {
     "character": 12,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarItemView.swift",
     "line": 730
    },
    "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 54 lines",
@@ -1174,7 +1174,7 @@
   "violation": {
    "location": {
     "character": 1,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarItemView.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarItemView.swift",
     "line": 917
    },
    "reason": "File should contain 400 lines or less: currently contains 917",
@@ -1189,7 +1189,7 @@
   "violation": {
    "location": {
     "character": 5,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarKeyboard.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarKeyboard.swift",
     "line": 25
    },
    "reason": "Function should have complexity 10 or less; currently complexity is 17",
@@ -1204,7 +1204,7 @@
   "violation": {
    "location": {
     "character": 12,
-    "file": "Thaw/Panels/LayoutBar/LayoutBarKeyboard.swift",
+    "file": "Thaw/Panels/Layout/LayoutBar/LayoutBarKeyboard.swift",
     "line": 25
    },
    "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 72 lines",
