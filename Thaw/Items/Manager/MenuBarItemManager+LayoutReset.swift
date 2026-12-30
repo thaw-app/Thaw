@@ -698,56 +698,22 @@ extension MenuBarItemManager {
     /// Restores saved order without profile-specific state; on assignment backends only the Visible control is restored.
     /// Returns true when dispatched, with its own follow-up cache cycle (end the caller's cycle); false if guarded out.
     func applySavedLayout(items: [MenuBarItem]) async -> Bool {
-        guard !isNotificationCenterLayoutSuspended else {
-            MenuBarItemManager.diagLog.debug("applySavedLayout: deferred during Notification Center assertion suspension")
-            return false
-        }
-        guard !moveCircuitBreaker.isOpen else {
-            MenuBarItemManager.diagLog.debug("Move circuit breaker open; skipping applySavedLayout")
-            return false
-        }
-        // Log distinct guard reasons and check cheap state before building windowID/tag sets.
-        // Manual arrangement forbids engine restores, repairs, and reorders because the user owns the order.
-        guard !arrangementIsManual else {
-            MenuBarItemManager.diagLog.debug("applySavedLayout: skipping, manual arrangement is on")
-            return false
-        }
-        guard !savedSectionOrder.isEmpty else {
-            MenuBarItemManager.diagLog.debug("applySavedLayout: skipping, savedSectionOrder is empty")
-            return false
-        }
-        guard !suppressNextNewLeftmostItemRelocation else {
-            MenuBarItemManager.diagLog.debug("applySavedLayout: skipping, suppressNextNewLeftmostItemRelocation armed")
-            scheduleDeferredLayoutReconcile(after: .seconds(2), reason: "leftmost relocation suppressed")
-            return false
-        }
-        // A savedOrder apply would fight the in-flight profile layout.
-        guard !isApplyingProfileLayout else {
-            MenuBarItemManager.diagLog.debug("applySavedLayout: skipping, profile apply in flight")
-            scheduleDeferredLayoutReconcile(after: .seconds(2), reason: "profile apply in flight")
-            return false
-        }
-        // A 5 s move cooldown prevents cascading applies during rapid app relaunches.
-        guard !lastMoveOperationOccurred(within: .seconds(5)) else {
-            MenuBarItemManager.diagLog.debug("applySavedLayout: skipping, within 5s move cooldown")
-            scheduleDeferredLayoutReconcile(after: .seconds(5), reason: "move cooldown")
-            return false
-        }
-        // Events Thaw posts during a user ⌘-drag can duplicate icons or crash Finder.
-        // The drop republishes itemCache and starts the move cooldown before applying.
-        if appState?.isDraggingMenuBarItem ?? false {
-            MenuBarItemManager.diagLog.debug("applySavedLayout: skipping, user ⌘-drag in progress")
-            scheduleDeferredLayoutReconcile(after: .seconds(1), reason: "user drag in progress")
-            return false
-        }
-        if barSettling.hold(for: .layoutReorder) != nil {
-            MenuBarItemManager.diagLog.debug(
-                "applySavedLayout: skipping, within restriction-reflow settle window"
-            )
-            scheduleDeferredLayoutReconcile(
-                after: BarSettling.restrictionReflowWindow,
-                reason: "restriction-reflow settle"
-            )
+        // Check cheap state before building windowID/tag sets in restoreVisibleControlOrder.
+        if let skip = SavedLayoutApply.firstSkip(SavedLayoutApply.GateRequest(
+            isNotificationCenterSuspended: isNotificationCenterLayoutSuspended,
+            isMoveCircuitBreakerOpen: moveCircuitBreaker.isOpen,
+            isManualArrangement: arrangementIsManual,
+            hasSavedSectionOrder: !savedSectionOrder.isEmpty,
+            isLeftmostRelocationSuppressed: suppressNextNewLeftmostItemRelocation,
+            isApplyingProfileLayout: isApplyingProfileLayout,
+            isWithinMoveCooldown: lastMoveOperationOccurred(within: SavedLayoutApply.moveCooldown),
+            isUserDraggingMenuBarItem: appState?.isDraggingMenuBarItem ?? false,
+            isWithinRestrictionReflow: barSettling.hold(for: .layoutReorder) != nil
+        )) {
+            MenuBarItemManager.diagLog.debug(skip.logMessage)
+            if let deferral = skip.deferral {
+                scheduleDeferredLayoutReconcile(after: deferral.delay, reason: deferral.reason)
+            }
             return false
         }
         // Reset the deferral budget once reconciliation passes all transient guards.
@@ -764,33 +730,22 @@ extension MenuBarItemManager {
             desiredOrder: desiredOrder,
             experimentalSystemItemHiding: configuration.enableExperimentalSystemItemHiding
         ) else {
-            // Distinguish unresolved saved entries from an actual match; both produce a nil plan.
-            let liveIdentifiers = Set(items.map(\.uniqueIdentifier))
-            let unresolved = desiredOrder.filter { !liveIdentifiers.contains($0) }
-            let listsControl = items.contains {
-                $0.tag.matchesVisibleControlItem && desiredOrder.contains($0.uniqueIdentifier)
-            }
-            if !desiredOrder.isEmpty, !listsControl {
-                MenuBarItemManager.diagLog.debug(
-                    "applySavedLayout: skipping, saved visible order (\(desiredOrder.count) entries, \(unresolved.count) unresolved) does not list the visible control"
-                )
-            } else if !unresolved.isEmpty {
-                MenuBarItemManager.diagLog.debug(
-                    "applySavedLayout: skipping, macOS 27 visible control order matches the saved entries that resolve; \(unresolved.count) of \(desiredOrder.count) resolve to no live item"
-                )
-            } else {
-                MenuBarItemManager.diagLog.debug(
-                    "applySavedLayout: skipping, macOS 27 visible control order already matches saved layout"
-                )
-            }
+            let reason = SavedLayoutApply.noMoveReason(
+                desiredOrder: desiredOrder,
+                liveIdentifiers: Set(items.map(\.uniqueIdentifier)),
+                visibleControlIdentifiers: Set(items.filter(\.tag.matchesVisibleControlItem).map(\.uniqueIdentifier))
+            )
+            MenuBarItemManager.diagLog.debug(reason.logMessage)
             return false
         }
 
         // Rate-limit by control, not destination: changing neighbors bypass destination-scoped failure backoff.
         // Count every outcome to cap futile nudges, including placements MenuBarAgent reverts.
-        if let lastAttempt = lastVisibleControlRestoreAttempt,
-           ContinuousClock.now - lastAttempt < Self.visibleControlRestoreCooldown
-        {
+        if SavedLayoutApply.isWithinAttemptCooldown(
+            lastAttempt: lastVisibleControlRestoreAttempt,
+            now: .now,
+            cooldown: Self.visibleControlRestoreCooldown
+        ) {
             MenuBarItemManager.diagLog.debug(
                 "applySavedLayout: skipping macOS 27 visible control restore; within attempt cooldown"
             )
@@ -800,40 +755,31 @@ extension MenuBarItemManager {
         lastVisibleControlRestoreAttempt = .now
         recordVisibleControlHostState(reason: "before-restore")
         do {
-            let fulfilled = try await move(
+            var fulfilled = try await move(
                 item: plannedMove.item,
                 to: plannedMove.destination,
                 options: ItemMoveOptions(allowParkedOffMenuBarSource: true)
             )
-            guard fulfilled else {
+            var didRetry = false
+            if !fulfilled,
+               SavedLayoutApply.stepAfterUnfulfilled(
+                   isScreenLocked: screenLockTransitions.isLocked,
+                   requestPositionRefresh: { appState?.menuBarManager.requestMenuBarAgentPositionRefresh() == true }
+               ) == .retryOnce
+            {
+                didRetry = true
                 // MenuBarAgent can store a position without resorting; the control has no synthetic-drag fallback.
                 // Retry once after a width nudge for fresh invalidation, except when the lock screen blocked the write.
-                if !screenLockTransitions.isLocked,
-                   appState?.menuBarManager.requestMenuBarAgentPositionRefresh() == true
-                {
-                    MenuBarItemManager.diagLog.info(
-                        "applySavedLayout: re-nudging MenuBarAgent and retrying visible control restore for \(plannedMove.item.logString)"
-                    )
-                    let retried = try await move(
-                        item: plannedMove.item,
-                        to: plannedMove.destination,
-                        options: ItemMoveOptions(allowParkedOffMenuBarSource: true)
-                    )
-                    guard retried else {
-                        recordVisibleControlHostState(reason: "restore-unfulfilled")
-                        MenuBarItemManager.diagLog.debug(
-                            "applySavedLayout: could not fulfill macOS 27 visible control restore via preferred positions " +
-                                "\(plannedMove.item.logString) \(plannedMove.destination.logString)"
-                        )
-                        return false
-                    }
-                    MenuBarItemManager.diagLog.info(
-                        "applySavedLayout: restored macOS 27 visible control order for \(plannedMove.item.logString) after re-nudge"
-                    )
-                    recordVisibleControlHostState(reason: "restore-fulfilled")
-                    scheduleDeferredCacheRefresh()
-                    return true
-                }
+                MenuBarItemManager.diagLog.info(
+                    "applySavedLayout: re-nudging MenuBarAgent and retrying visible control restore for \(plannedMove.item.logString)"
+                )
+                fulfilled = try await move(
+                    item: plannedMove.item,
+                    to: plannedMove.destination,
+                    options: ItemMoveOptions(allowParkedOffMenuBarSource: true)
+                )
+            }
+            guard fulfilled else {
                 recordVisibleControlHostState(reason: "restore-unfulfilled")
                 MenuBarItemManager.diagLog.debug(
                     "applySavedLayout: could not fulfill macOS 27 visible control restore via preferred positions " +
@@ -841,8 +787,9 @@ extension MenuBarItemManager {
                 )
                 return false
             }
+            let suffix = didRetry ? " after re-nudge" : ""
             MenuBarItemManager.diagLog.info(
-                "applySavedLayout: restored macOS 27 visible control order for \(plannedMove.item.logString)"
+                "applySavedLayout: restored macOS 27 visible control order for \(plannedMove.item.logString)\(suffix)"
             )
             recordVisibleControlHostState(reason: "restore-fulfilled")
             scheduleDeferredCacheRefresh()
