@@ -24,6 +24,13 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- Widgets can show live readings in the menu bar, each on its own: CPU, memory, network, battery, storage, docking station, sound, device batteries and local servers. Each one shows always or only when something needs your attention.
+- The Widgets icon shows your Mac's volume in live mode, and says when it's muted or fixed.
+- With Native hiding, each widget and the unified icon can go in its own section in Layout.
+- Settings › Widgets has everything the Widgets window had, with your Mac's readings at the top, one tab for the widgets and one for the unified icon, which you can turn off on its own. Clicking the Widgets icon opens it.
+
 ## [3.1.0] - 2027-01-04
 
 **macOS 27 only · Build 147**
