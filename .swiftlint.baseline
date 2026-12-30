@@ -810,6 +810,21 @@
   }
  },
  {
+  "text": "}",
+  "violation": {
+   "location": {
+    "character": 1,
+    "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
+    "line": 1256
+   },
+   "reason": "File should contain 1000 lines or less: currently contains 1256",
+   "ruleDescription": "Files should not span too many lines.",
+   "ruleIdentifier": "file_length",
+   "ruleName": "File Length",
+   "severity": "error"
+  }
+ },
+ {
   "text": "    @objc private func performPrimaryAction() {",
   "violation": {
    "location": {
@@ -822,21 +837,6 @@
    "ruleIdentifier": "function_body_length",
    "ruleName": "Function Body Length",
    "severity": "warning"
-  }
- },
- {
-  "text": "}",
-  "violation": {
-   "location": {
-    "character": 1,
-    "file": "Thaw/MenuBar/ControlItem/ControlItem.swift",
-    "line": 1471
-   },
-   "reason": "File should contain 1000 lines or less: currently contains 1471",
-   "ruleDescription": "Files should not span too many lines.",
-   "ruleIdentifier": "file_length",
-   "ruleName": "File Length",
-   "severity": "error"
   }
  },
  {
