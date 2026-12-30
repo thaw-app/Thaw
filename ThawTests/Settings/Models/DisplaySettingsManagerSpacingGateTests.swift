@@ -86,6 +86,18 @@ struct DisplaySettingsManagerSpacingGateTests {
         ))
     }
 
+    // MARK: - Display changes
+
+    @Test("A display change never relaunches apps (#2017)")
+    func displayChangeOnlyWritesSpacing() {
+        #expect(!DisplaySettingsManager.spacingApplyRelaunchesApps(reason: DisplaySettingsManager.displayChangeReason))
+    }
+
+    @Test("A spacing edit still relaunches apps")
+    func spacingEditRelaunchesApps() {
+        #expect(DisplaySettingsManager.spacingApplyRelaunchesApps(reason: "configurationsChanged"))
+    }
+
     // MARK: - Relaunch confirmation
 
     @Test("An automatic apply that relaunches asks first")

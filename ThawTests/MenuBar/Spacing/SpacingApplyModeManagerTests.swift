@@ -82,6 +82,16 @@ struct SpacingApplyModeManagerTests {
         #expect(manager.willRelaunch(forOffset: 4) == false)
     }
 
+    @Test("Apps relaunch only when the caller asks and the mode allows it", arguments: [
+        (SpacingApplyMode.relaunchApps, true, true),
+        (.relaunchApps, false, false),
+        (.writeOnly, true, false),
+        (.writeOnly, false, false),
+    ])
+    func relaunchNeedsRequestAndMode(mode: SpacingApplyMode, requested: Bool, expected: Bool) {
+        #expect(MenuBarItemSpacingManager.mayRelaunchApps(mode: mode, requested: requested) == expected)
+    }
+
     @Test("spacingApplyMode defaults to relaunchApps")
     func spacingApplyModeDefaultsToRelaunchApps() {
         let manager = MenuBarItemSpacingManager()

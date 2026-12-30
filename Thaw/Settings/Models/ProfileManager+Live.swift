@@ -110,10 +110,14 @@ extension ProfileManager {
     ///
     /// previousProfileID is the active ID before this apply, captured by
     /// callers and passed to hooks as THAW_PREVIOUS_PROFILE_ID.
+    ///
+    /// relaunchesApps is false when a display change picked the profile: its
+    /// spacing is then only written, so connecting a display quits no apps.
     func applyProfile(
         _ profile: Profile,
         to appState: AppState,
         previousProfileID: UUID? = nil,
+        relaunchesApps: Bool = true,
         enforceConcealedSectionOrder: Bool = false
     ) {
         diagLog.debug(
@@ -194,7 +198,7 @@ extension ProfileManager {
             // spacing waits for a known display; the rest still applies.
             let isDisplayKnown = Bridging.getActiveMenuBarDisplayUUID() != nil
             let relaunchApproved = isDisplayKnown && appState.settings.displaySettings
-                .confirmSpacingRelaunchIfNeeded(forOffset: desiredOffset)
+                .confirmSpacingRelaunchIfNeeded(forOffset: desiredOffset, relaunchesApps: relaunchesApps)
             if relaunchApproved {
                 appState.spacingManager.offset = desiredOffset
             } else if isDisplayKnown {
@@ -223,7 +227,7 @@ extension ProfileManager {
                 recovered = []
             } else {
                 do {
-                    let outcome = try await appState.spacingManager.applyOffset()
+                    let outcome = try await appState.spacingManager.applyOffset(relaunchesApps: relaunchesApps)
                     didRelaunch = outcome.didRelaunch
                     recovered = outcome.recoveredBundleIDs
                 } catch is CancellationError {
@@ -454,7 +458,7 @@ extension ProfileManager {
             return
         }
 
-        await applyProfileForDisplay(uuid: currentUUID)
+        await applyProfileForDisplay(uuid: currentUUID, relaunchesApps: false)
     }
 
     /// Applies the profile associated with the active Space, if any.
@@ -560,7 +564,7 @@ extension ProfileManager {
     }
 
     /// Applies the profile associated with the given display UUID, if any.
-    private func applyProfileForDisplay(uuid: String) async {
+    private func applyProfileForDisplay(uuid: String, relaunchesApps: Bool = true) async {
         guard let meta = profiles.first(where: { $0.associatedDisplayUUID == uuid }) else {
             return
         }
@@ -572,7 +576,7 @@ extension ProfileManager {
             let profile = try loadProfile(id: meta.id)
             let previousID = activeProfileID
             activeProfileID = meta.id
-            applyProfile(profile, to: appState, previousProfileID: previousID)
+            applyProfile(profile, to: appState, previousProfileID: previousID, relaunchesApps: relaunchesApps)
         } catch {
             diagLog.error("Auto-switch failed: \(error)")
         }

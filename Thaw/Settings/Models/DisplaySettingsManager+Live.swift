@@ -73,7 +73,11 @@ extension DisplaySettingsManager {
             knownDisplays = updated
         }
         if configurationsChanged {
-            configurations = seededConfigurations
+            // The template is already what an unseeded display resolves to, so
+            // seeding changes no spacing and must not apply any.
+            withSpacingReactionSuspended {
+                configurations = seededConfigurations
+            }
         }
     }
 
@@ -132,8 +136,8 @@ extension DisplaySettingsManager {
         var c = Set<AnyCancellable>()
 
         // Debounced: docking, lid close, KVM switches and the like post
-        // several notifications within milliseconds, and each flap could
-        // otherwise fire a relaunch wave. Cancel any previous setup's task.
+        // several notifications within milliseconds, and each flap would
+        // otherwise write the spacing. Cancel any previous setup's task.
         screenParametersTask?.cancel()
         screenParametersTask = debouncedNotificationTask(
             center: .default,
@@ -151,7 +155,7 @@ extension DisplaySettingsManager {
                 diagLog.info("Active menu bar display unchanged (\(currentUUID ?? "nil")); skipping spacing apply")
                 return
             }
-            applyActiveDisplaySpacing(reason: "screenParametersChanged")
+            applyActiveDisplaySpacing(reason: Self.displayChangeReason)
         }
 
         // External per-display settings changes via Settings URI.
@@ -179,15 +183,11 @@ extension DisplaySettingsManager {
             return
         }
         let desired = activeDisplaySpacingOffset
-        // Every apply except a Displays pane commit asks first. A declined display
-        // transition marks the display as handled so it doesn't ask again; any
-        // other decline writes the spacing still in effect back to the display.
-        guard confirmSpacingRelaunchIfNeeded(forOffset: desired) else {
-            if reason == "screenParametersChanged" {
-                lastAppliedActiveDisplayUUID = Bridging.getActiveMenuBarDisplayUUID()
-            } else {
-                keepEffectiveSpacing(offset: appState.spacingManager.offset)
-            }
+        let relaunchesApps = Self.spacingApplyRelaunchesApps(reason: reason)
+        // Every apply that relaunches apps asks first, except a Displays pane
+        // commit. A decline writes the spacing still in effect back to the display.
+        guard confirmSpacingRelaunchIfNeeded(forOffset: desired, relaunchesApps: relaunchesApps) else {
+            keepEffectiveSpacing(offset: appState.spacingManager.offset)
             diagLog.info("User declined the spacing relaunch confirmation (\(reason)); skipping apply")
             return
         }
@@ -201,7 +201,7 @@ extension DisplaySettingsManager {
             // if applyOffset is a no-op.
             appState.itemManager.startSettlingPeriod(reason: "spacingRelaunch:\(reason):preflight")
             do {
-                let outcome = try await appState.spacingManager.applyOffset()
+                let outcome = try await appState.spacingManager.applyOffset(relaunchesApps: relaunchesApps)
                 if outcome.didRelaunch {
                     appState.itemManager.startSettlingPeriod(
                         reason: "spacingRelaunch:\(reason)",
@@ -233,12 +233,12 @@ extension DisplaySettingsManager {
     /// about, true when the apply can go ahead.
     ///
     /// Internal so the profile apply goes through the same gate.
-    func confirmSpacingRelaunchIfNeeded(forOffset offset: Int) -> Bool {
+    func confirmSpacingRelaunchIfNeeded(forOffset offset: Int, relaunchesApps: Bool) -> Bool {
         guard let appState else { return true }
         guard Self.needsSpacingRelaunchConfirmation(
             isUserInitiated: isCommittingUserSpacingChange,
             confirmationsEnabled: confirmSpacingRelaunch,
-            willRelaunch: appState.spacingManager.willRelaunch(forOffset: offset)
+            willRelaunch: relaunchesApps && appState.spacingManager.willRelaunch(forOffset: offset)
         ) else {
             return true
         }
