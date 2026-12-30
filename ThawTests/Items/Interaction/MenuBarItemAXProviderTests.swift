@@ -150,6 +150,31 @@ struct RetitledItemIdentitiesTests {
         #expect(resolved[0].bounds == fallback[0].bounds)
         #expect(RetitledItemIdentities.resolve([]).isEmpty)
     }
+
+    @Test("Raycast weather temperatures share one identity, and the calendar item does not")
+    func raycastWeatherIdentityIgnoresTheReading() {
+        let namespace = MenuBarItemTag.Namespace.string("com.raycast.macos")
+        let earlier = MenuBarItemAXProvider.identityTitle(
+            namespace: namespace,
+            identifier: nil,
+            accessibilityDescription: nil,
+            displayTitle: " 25℉"
+        )
+        let later = MenuBarItemAXProvider.identityTitle(
+            namespace: namespace,
+            identifier: nil,
+            accessibilityDescription: nil,
+            displayTitle: " 26℉"
+        )
+        #expect(earlier == later)
+        #expect(earlier == MenuBarItemTag.raycastWeatherTitle)
+        #expect(MenuBarItemAXProvider.identityTitle(
+            namespace: namespace,
+            identifier: "calendar-events",
+            accessibilityDescription: nil,
+            displayTitle: "Standup • in 52m"
+        ) == "calendar-events")
+    }
 }
 
 /// The provider's identity hook hands placeholder items their saved identity before any consumer sees them.

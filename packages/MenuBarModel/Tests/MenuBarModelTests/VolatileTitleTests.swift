@@ -114,7 +114,8 @@ struct VolatileTitleTests {
         #expect(MenuBarItemTag.hasCanonicalizableTitles("com.bjango.istatmenus-setapp.status"))
         #expect(MenuBarItemTag.hasCanonicalizableTitles("eu.exelban.Stats"))
         #expect(MenuBarItemTag.hasCanonicalizableTitles("com.microsoft.Outlook"))
-        #expect(!MenuBarItemTag.hasCanonicalizableTitles("com.raycast.macos"))
+        // Raycast's weather title is only a temperature, so AX has to canonicalize before identity is assigned.
+        #expect(MenuBarItemTag.hasCanonicalizableTitles("com.raycast.macos"))
     }
 
     // MARK: Collapsing

@@ -13,6 +13,8 @@ enum TagRegex {
     static nonisolated(unsafe) let appKitPlaceholderIdentifier = /_NS:\d+(?::\d+)?/
     static nonisolated(unsafe) let trailingClock = /\d{1,2}:\d{2}(?::\d{2})?$/
     static nonisolated(unsafe) let genericItem = /Item-\d+/
+    /// A menu bar title that is only a temperature, such as "25℉" or "-3°C".
+    static nonisolated(unsafe) let temperatureTitle = /[-+]?\d+(?:[.,]\d+)?\s*(?:°\s*[CFcf]?|[℃℉])/
     static nonisolated(unsafe) let instanceSuffix = /.+:\d+/
     static nonisolated(unsafe) let number = /[-+]?\d+(?:[.,]\d+)?/
     static nonisolated(unsafe) let byteRate = /#\s*[KMGTPE]?[Bb]\/s/
