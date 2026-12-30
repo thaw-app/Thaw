@@ -69,7 +69,7 @@ extension LayoutDropCommit {
         let sourceItems = appState.itemManager.managedItems(for: drop.source)
         appState.layoutFeedback.post(
             LayoutBarFeedbackCenter.blockedGroupMove(
-                groupName: MenuBarSearchItemActions.groupDisplayName(for: drop.items, in: sourceItems, appState: appState),
+                groupName: LayoutItemMoves.groupDisplayName(for: drop.items, in: sourceItems, appState: appState),
                 section: drop.target,
                 refusal: refusal
             )

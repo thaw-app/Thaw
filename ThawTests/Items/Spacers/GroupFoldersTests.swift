@@ -271,12 +271,12 @@ struct GroupFoldersTests {
         folders.restoreFolder(folder)
         let icon = LayoutEditorWorld.item(MenuBarItemTag(namespace: .thaw, title: GroupFolders.autosaveName(for: folder)))
 
-        MenuBarSearchItemActions.move(icon, to: .hidden, appState: world.appState)
+        LayoutItemMoves.move(icon, to: .hidden, appState: world.appState)
         #expect(folders.isKeptInHidden(folder))
         world.appState.layoutUndo.undo()
         #expect(!folders.isKeptInHidden(folder))
         world.appState.layoutUndo.redo()
-        MenuBarSearchItemActions.move(icon, to: .visible, appState: world.appState)
+        LayoutItemMoves.move(icon, to: .visible, appState: world.appState)
         #expect(!folders.isKeptInHidden(folder))
 
         #expect(!folders.moveFolder(with: LayoutEditorWorld.item("Alpha"), to: .hidden, appState: world.appState))
@@ -338,7 +338,7 @@ struct GroupFoldersTests {
         folders.restoreFolder(folder)
         let icon = GroupFolders.entryItem(for: folder)
 
-        MenuBarSearchItemActions.move(icon, to: .alwaysHidden, appState: world.appState)
+        LayoutItemMoves.move(icon, to: .alwaysHidden, appState: world.appState)
 
         #expect(!folders.isKeptInHidden(folder))
         #expect(world.appState.layoutFeedback.refusal != nil)
@@ -355,10 +355,10 @@ struct GroupFoldersTests {
         folders.setKeptInHidden(true, for: folder, name: "Duo", undoManager: nil)
         #expect(folders.folder(movedBy: items[0], groups: groups) == folder)
 
-        MenuBarSearchItemActions.move(items[0], to: .hidden, appState: world.appState)
+        LayoutItemMoves.move(items[0], to: .hidden, appState: world.appState)
         #expect(folders.isKeptInHidden(folder))
         #expect(world.appState.layoutFeedback.refusal != nil)
-        MenuBarSearchItemActions.move(items[0], to: .visible, appState: world.appState)
+        LayoutItemMoves.move(items[0], to: .visible, appState: world.appState)
         #expect(!folders.isKeptInHidden(folder))
     }
 

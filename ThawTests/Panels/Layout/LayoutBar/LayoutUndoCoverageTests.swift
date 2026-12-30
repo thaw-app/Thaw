@@ -425,7 +425,7 @@ struct LayoutUndoCoverageTests {
 
         // The menu's move landed, Always Hidden to Hidden, and asked for undo.
         record(undoManager) {
-            MenuBarSearchItemActions.recordMoveUndo(
+            LayoutItemMoves.recordMoveUndo(
                 of: control, groupMembers: nil, from: .alwaysHidden, to: .hidden,
                 committed: true, recordsUndo: true, appState: world.appState
             )
@@ -438,7 +438,7 @@ struct LayoutUndoCoverageTests {
 
         // The undo runs the shared move without asking for undo; its landing adds nothing.
         #expect(!registersUndo(undoManager) {
-            MenuBarSearchItemActions.recordMoveUndo(
+            LayoutItemMoves.recordMoveUndo(
                 of: control, groupMembers: nil, from: .hidden, to: .alwaysHidden,
                 committed: true, recordsUndo: false, appState: world.appState
             )
@@ -455,7 +455,7 @@ struct LayoutUndoCoverageTests {
         recordEarlierEdit(undoManager, in: world)
         for committed in [false, nil] as [Bool?] {
             #expect(!registersUndo(undoManager) {
-                MenuBarSearchItemActions.recordMoveUndo(
+                LayoutItemMoves.recordMoveUndo(
                     of: control, groupMembers: nil, from: .alwaysHidden, to: .hidden,
                     committed: committed, recordsUndo: true, appState: world.appState
                 )
@@ -479,7 +479,7 @@ struct LayoutUndoCoverageTests {
         }
         // The shared move it runs lands without asking for undo.
         #expect(!registersUndo(undoManager) {
-            MenuBarSearchItemActions.recordMoveUndo(
+            LayoutItemMoves.recordMoveUndo(
                 of: control, groupMembers: nil, from: .alwaysHidden, to: .hidden,
                 committed: true, recordsUndo: false, appState: world.appState
             )

@@ -40,7 +40,7 @@ struct OutOfRoomWarning: View {
             notDrawnTags: appState.itemManager.itemsNotShownOnBarTags
         )
         guard !items.isEmpty else { return }
-        MenuBarSearchItemActions.move(items, to: .hidden, appState: appState)
+        LayoutItemMoves.move(items, to: .hidden, appState: appState)
     }
 
     static func message(naming names: [String]) -> LocalizedStringResource {

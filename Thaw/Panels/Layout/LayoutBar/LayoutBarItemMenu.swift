@@ -161,10 +161,10 @@ enum LayoutBarItemMenu {
         let current = isKeptFolder ? .hidden : appState.menuBarManager.sectionController.section(for: item)
         let submenu = NSMenu()
 
-        for (index, name) in MenuBarSearchItemActions.moveDestinations(appState: appState).enumerated() {
+        for (index, name) in LayoutItemMoves.moveDestinations(appState: appState).enumerated() {
             guard let name else { continue }
             let entry = ClosureMenuItem(title: name.localizedName) {
-                MenuBarSearchItemActions.move(item, to: name, appState: appState, recordsUndo: true)
+                LayoutItemMoves.move(item, to: name, appState: appState, recordsUndo: true)
             }
             entry.state = name == current ? .on : .off
             entry.keyEquivalent = String(index + 1)
@@ -341,7 +341,7 @@ struct LayoutAppWideMoves {
         note = override.menuNote(appName: appName)
         moves = [MenuBarSection.Name.visible, override.concealedSection].map { destination in
             Move(title: String(localized: "Move All \(appName) Items to \(destination.localizedName)")) {
-                MenuBarSearchItemActions.move(members, to: destination, appState: appState, recordsUndo: true)
+                LayoutItemMoves.move(members, to: destination, appState: appState, recordsUndo: true)
             }
         }
     }

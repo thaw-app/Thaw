@@ -94,7 +94,7 @@ struct LayoutBarItemInspectorTests {
         let world = World()
         let alpha = World.item("Alpha")
         let free = LayoutVisibilityChoices(item: alpha, section: .hidden, appState: world.appState)
-        #expect(free.options.map(\.section) == MenuBarSearchItemActions.moveDestinations(appState: world.appState).compactMap(\.self))
+        #expect(free.options.map(\.section) == LayoutItemMoves.moveDestinations(appState: world.appState).compactMap(\.self))
         #expect(free.canMove && free.note == nil && free.allows(.visible) && !free.allows(.hidden))
 
         let icon = LayoutVisibilityChoices(item: World.item(.visibleControlItem), section: .visible, appState: world.appState)
@@ -106,7 +106,7 @@ struct LayoutBarItemInspectorTests {
         try #require(!world.appState.settings.layout.enableExperimentalSystemItemHiding)
         try #require(!MenuBarBackendProvider.current.canAssign(clock, to: .hidden, experimentalSystemItemHiding: false))
         let apple = LayoutVisibilityChoices(item: clock, section: .visible, appState: world.appState)
-        let refusal = MenuBarSearchItemActions.assignmentRefusal(for: clock, to: .hidden, experimentalSystemItemHiding: false)
+        let refusal = LayoutItemMoves.assignmentRefusal(for: clock, to: .hidden, experimentalSystemItemHiding: false)
         #expect(apple.options.first { $0.section == .hidden }?.reason == refusal.message, "in the words a refused move posts")
         #expect(!apple.allows(.hidden))
     }

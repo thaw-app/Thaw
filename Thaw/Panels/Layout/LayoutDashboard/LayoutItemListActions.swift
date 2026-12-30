@@ -33,7 +33,7 @@ struct LayoutItemListActions {
     }
 
     func moveToAdjacentSection(up: Bool) {
-        let destinations = MenuBarSearchItemActions.moveDestinations(appState: appState)
+        let destinations = LayoutItemMoves.moveDestinations(appState: appState)
         guard let section = selectedSection, let target = LayoutItemListPlacement.adjacent(to: section, up: up, destinations: destinations)
         else {
             return
@@ -42,7 +42,7 @@ struct LayoutItemListActions {
     }
 
     func moveToSection(number: Int) {
-        let destinations = MenuBarSearchItemActions.moveDestinations(appState: appState)
+        let destinations = LayoutItemMoves.moveDestinations(appState: appState)
         guard !selection.orderedItemIDs.isEmpty, let target = LayoutItemListPlacement.numbered(number, destinations: destinations), target != selectedSection
         else {
             return

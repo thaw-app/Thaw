@@ -84,7 +84,7 @@ extension LayoutEditRunner {
 
     /// Explains a refused drop rather than letting the item snap back in silence.
     private func postAssignmentRefusal(for drop: Drop) {
-        MenuBarSearchItemActions.postAssignmentRefusal(
+        LayoutItemMoves.postAssignmentRefusal(
             for: drop.item, to: drop.section, experimentalSystemItemHiding: drop.experimentalSystemItemHiding, appState: appState
         )
     }
@@ -127,7 +127,7 @@ extension LayoutEditRunner {
         // flips. MenuBarAgent republishes an item at the weight it already
         // holds, so otherwise the icon reappears on its old side of the
         // divider and the boundary repair drags it back seconds later.
-        let groupMembers = MenuBarSearchItemActions.crossSectionGroupMembers(for: drop.item, in: drop.edit.source, appState: appState)
+        let groupMembers = LayoutItemMoves.crossSectionGroupMembers(for: drop.item, in: drop.edit.source, appState: appState)
         // The seat moves an item leaving the visible bar behind the
         // divider before it is concealed, so the assignment commit waits
         // for it. The drop is accepted now; a
@@ -302,7 +302,7 @@ extension LayoutEditRunner {
     func postGroupRefusal(_ refusal: MenuBarGroupMoveRefusal, of members: [MenuBarItem], in sourceItems: [MenuBarItem], to section: MenuBarSection.Name) {
         appState.layoutFeedback.post(
             LayoutBarFeedbackCenter.blockedGroupMove(
-                groupName: MenuBarSearchItemActions.groupDisplayName(for: members, in: sourceItems, appState: appState),
+                groupName: LayoutItemMoves.groupDisplayName(for: members, in: sourceItems, appState: appState),
                 section: section,
                 refusal: refusal
             )

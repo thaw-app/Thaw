@@ -138,7 +138,7 @@ final class GroupFolders {
         }
         persist()
         reconcile()
-        MenuBarSearchItemActions.move(moving, to: isFolder ? memberSection(of: id) : .visible, appState: appState)
+        LayoutItemMoves.move(moving, to: isFolder ? memberSection(of: id) : .visible, appState: appState)
         diagLog.info("Group \(id.uuidString) is \(isFolder ? "now" : "no longer") a folder")
         return moving
     }

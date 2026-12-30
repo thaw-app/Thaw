@@ -103,8 +103,8 @@ extension LayoutEditRunner {
 
     /// Relocates every member of a group into the drop section.
     func moveGroup(_ edit: LayoutEdit<MenuBarItem>.GroupMove, on surface: (any LayoutEditSurface)?) -> Outcome {
-        let sourceItems = MenuBarSearchItemActions.layoutItems(in: edit.source, appState: appState)
-        let members = MenuBarSearchItemActions.handleMembers(edit.members, among: sourceItems, appState: appState)
+        let sourceItems = LayoutItemMoves.layoutItems(in: edit.source, appState: appState)
+        let members = LayoutItemMoves.handleMembers(edit.members, among: sourceItems, appState: appState)
         guard !members.isEmpty else { return .refused }
 
         // Seat the members in the destination band first; see
@@ -184,7 +184,7 @@ extension LayoutEditRunner {
         let sourceItems = appState.itemManager.managedItems(for: placement.section)
         appState.layoutFeedback.post(
             LayoutBarFeedbackCenter.groupRegatherIncomplete(
-                groupName: MenuBarSearchItemActions.groupDisplayName(for: placement.members, in: sourceItems, appState: appState),
+                groupName: LayoutItemMoves.groupDisplayName(for: placement.members, in: sourceItems, appState: appState),
                 section: placement.section
             )
         )

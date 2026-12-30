@@ -130,7 +130,7 @@ struct LayoutSectionPicker: View {
     let isLocked: Bool
 
     var body: some View {
-        let destinations = MenuBarSearchItemActions.moveDestinations(appState: appState).compactMap(\.self)
+        let destinations = LayoutItemMoves.moveDestinations(appState: appState).compactMap(\.self)
         ThawPicker("Section", selection: Binding(get: { section }, set: { target in
             guard let target, target != section else { return }
             LayoutItemVisibility.moveSelection(to: target, selection: selection, appState: appState)
