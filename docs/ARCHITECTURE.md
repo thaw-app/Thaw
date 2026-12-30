@@ -62,7 +62,7 @@ need it. Code may use its own layer and the layers below it, never one above.
 | Layer | What belongs there | Where most of it is today |
 | --- | --- | --- |
 | App | Creates the long-lived objects and connects them | `App/` |
-| Features | Screens, their models and what the user can do in them | `Panels/`, `Onboarding/`, `MenuBar/IconPane`, the panes and profiles in `Settings/`, `packages/ThawBar` |
+| Features | Screens, their models and what the user can do in them | `Panels/`, `Onboarding/`, the panes and profiles in `Settings/`, `packages/ThawBar` |
 | Engine | Items, sections, hiding, order and repair | `Items/`, most of `MenuBar/`, the hiding engines in PlatformRuntimeKit |
 | Platform | Displays, input events, permissions and other access to macOS | `Environment/`, parts of `Input/` and `System/`, `ThawAX`, `ThawAXProvider`, `ThawCapture`, the position store in PlatformRuntimeKit |
 | Core | Models, saved preferences and pure rules | `MenuBarModel`, `ThawLayout`, `ThawConcurrency`, `Defaults`, the preferences in `Settings/Models` |
@@ -187,10 +187,10 @@ CompactSlider is locked there too, as a dependency of ThawUI.
 | --- | --- |
 | `App/` | `AppDelegate`, `AppState`, App Intents, single-instance and quit handling |
 | `Items/` | The item manager: reading, caching, moving, grouping, spacing and saving items |
-| `MenuBar/` | Sections, the control items, the right-click pane (`MenuBar/IconPane`), appearance and backdrop, and the backends |
+| `MenuBar/` | Sections, the control items, appearance and backdrop, and the backends |
 | `Environment/` | Reacting to display, Space and arrangement changes |
 | `Input/` | Mouse and keyboard events, and hotkeys |
-| `Panels/` | Search, Thaw's host for the Thaw Bar (the bar is in `packages/ThawBar`), the Layout editor, the swap bar and other floating panels |
+| `Panels/` | Search, Thaw's host for the Thaw Bar (the bar is in `packages/ThawBar`), Layout (`Panels/Layout`), the right-click pane (`Panels/IconPane`), the swap bar and other floating panels |
 | `Settings/` | The settings model, profiles, the panes and settings search |
 | `System/` | Permissions, updates, `thaw://` handling, script hooks and other system glue |
 | `RecordingWatch/` | Noticing when the camera, microphone or screen recording is in use |
