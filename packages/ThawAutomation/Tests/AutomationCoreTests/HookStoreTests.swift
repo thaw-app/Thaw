@@ -85,6 +85,21 @@ struct HookStoreTests {
         #expect(store.configuration.profileHooks == [work: workHooks])
     }
 
+    @Test("Global hooks import on the first launch that can read Thaw's settings")
+    func waitsForHostDefaults() throws {
+        let defaults = freshDefaults()
+        let catalog = ProfileCatalog(directory: URL(filePath: "/nonexistent"))
+        HookStore(defaults: defaults).importFromThaw(hostDefaults: nil, catalog: catalog)
+
+        let host = freshDefaults()
+        let hook = HookScript(path: "/tmp/global-post.sh")
+        try host.set(JSONEncoder().encode(hook), forKey: HookStore.thawGlobalPostKey)
+        let store = HookStore(defaults: defaults)
+        store.importFromThaw(hostDefaults: host, catalog: catalog)
+
+        #expect(store.configuration.globalPostHook == hook)
+    }
+
     @Test("Thaw's global hooks are taken once and never overwrite later edits")
     func importsGlobalsOnce() throws {
         let host = freshDefaults()

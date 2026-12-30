@@ -49,7 +49,7 @@ public final class HookStore {
         let globalHook: (String) -> HookScript? = { key in
             hostDefaults?.data(forKey: key).flatMap { try? decoder.decode(HookScript.self, from: $0) }
         }
-        let importsGlobals = !defaults.bool(forKey: Key.importedGlobals)
+        let importsGlobals = hostDefaults != nil && !defaults.bool(forKey: Key.importedGlobals)
         var known = Set(defaults.stringArray(forKey: Key.knownProfiles) ?? [])
         let unseen = catalog.profiles().filter { !known.contains($0.id.uuidString) }
 
@@ -64,7 +64,9 @@ public final class HookStore {
                 }
             }
         }
-        defaults.set(true, forKey: Key.importedGlobals)
+        if importsGlobals {
+            defaults.set(true, forKey: Key.importedGlobals)
+        }
         known.formUnion(unseen.map(\.id.uuidString))
         defaults.set(known.sorted(), forKey: Key.knownProfiles)
     }
