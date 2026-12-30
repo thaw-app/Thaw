@@ -238,19 +238,6 @@ public struct MenuBarItemTag: Hashable, CustomStringConvertible, Sendable, Codab
         }
     }
 
-    /// Keeps the stable first line, falling back to the raw title if it starts with a newline to avoid empty identities.
-    public static func canonicalFirstLineTitle(_ raw: String) -> String {
-        guard let firstLine = raw.split(
-            separator: "\n",
-            maxSplits: 1,
-            omittingEmptySubsequences: false
-        ).first else {
-            return raw
-        }
-        let trimmed = firstLine.trimmingCharacters(in: .whitespaces)
-        return trimmed.isEmpty ? raw : trimmed
-    }
-
     /// Shares the registry with identity-building callers; AX must canonicalize before assigning instance indices.
     public static func hasCanonicalizableTitles(_ bundleID: String) -> Bool {
         titleCanonicalizer(for: bundleID) != nil
@@ -266,6 +253,9 @@ public struct MenuBarItemTag: Hashable, CustomStringConvertible, Sendable, Codab
         }
         if hasMultilineStatusTitles(bundleID) {
             return canonicalFirstLineTitle
+        }
+        if let canonicalize = raycastTitleCanonicalizer(for: bundleID) {
+            return canonicalize
         }
         return nil
     }

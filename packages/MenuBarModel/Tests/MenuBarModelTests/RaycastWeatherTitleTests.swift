@@ -5,8 +5,8 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import Testing
 @testable import MenuBarModel
+import Testing
 
 /// Raycast's weather item has no stable identifier, and its title is the current temperature.
 /// Each new reading must keep the same identity, without collapsing Raycast's other items.
@@ -45,7 +45,11 @@ struct RaycastWeatherTitleTests {
         #expect(Self.identifier("Standup • in 52m") == "\(Self.bundle):Standup • in 52m")
         #expect(Self.identifier("Item-0") == "\(Self.bundle):Item-0")
         #expect(Self.identifier("25") == "\(Self.bundle):25")
+        #expect(Self.identifier("45%") == "\(Self.bundle):45%")
         #expect(MenuBarItemTag(namespace: .string(Self.bundle), title: "Item-0").canonicalTitle == "Item-0")
+        #expect(MenuBarItemTag(namespace: .string(Self.bundle), title: " 25℉").canonicalTitle == "Weather")
+        #expect(MenuBarItemTag(namespace: .string(Self.bundle), title: " 26℉").tagIdentifier
+            == MenuBarItemTag(namespace: .string(Self.bundle), title: " 25℉").tagIdentifier)
     }
 
     @Test("The weather rule does not treat every Raycast title as volatile")
