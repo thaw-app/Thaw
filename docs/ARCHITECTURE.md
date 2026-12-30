@@ -18,8 +18,8 @@ switches layouts with profiles and changes how the menu bar looks.
 
 ## How the code is organized
 
-Thaw doesn't follow a named pattern such as MVVM or Clean Architecture. The
-code is arranged like this:
+Thaw doesn't follow a named pattern such as MVVM or Clean Architecture. Today
+the code is arranged like this:
 
 ```text
 SwiftUI / AppKit views
@@ -52,6 +52,86 @@ must not call the adapters or read app state.
 A few types still combine too many responsibilities.
 [Coding standards](CODING_STANDARDS.md#where-new-code-goes) lists them and says
 where new code goes instead.
+
+### Target layers
+
+This is where the code is heading, and much of it doesn't follow these rules yet.
+The target is Clean Architecture's dependency rule, with MVVM for screens that
+need it. Code may use its own layer and the layers below it, never one above.
+
+| Layer | What belongs there | Where most of it is today |
+| --- | --- | --- |
+| App | Creates the long-lived objects and connects them | `App/` |
+| Features | Screens, their models and what the user can do in them | `Panels/`, `Onboarding/`, `MenuBar/IconPane`, the panes and profiles in `Settings/`, `packages/ThawBar` |
+| Engine | Items, sections, hiding, order and repair | `Items/`, most of `MenuBar/`, the hiding engines in PlatformRuntimeKit |
+| Platform | Displays, input events, permissions and other access to macOS | `Environment/`, parts of `Input/` and `System/`, `ThawAX`, `ThawAXProvider`, `ThawCapture`, the position store in PlatformRuntimeKit |
+| Core | Models, saved preferences and pure rules | `MenuBarModel`, `ThawLayout`, `ThawConcurrency`, `Defaults`, the preferences in `Settings/Models` |
+
+`MenuBar/`, `Settings/`, `System/` and `Input/` each hold code from more than
+one layer, so check what a file does before deciding where it belongs. Views
+and helpers shared by several features stay in `UI/`, for the
+App and Features layers only.
+
+- Only the App layer knows `AppState`. Other code is given the values,
+  closures or objects it needs, as `MenuBarItemManager.Host` and
+  `LayoutEditEngine` are.
+- The engine doesn't know which screens exist. It reports what happened, and
+  features decide what to show.
+- Features don't call each other. An action that several of them need, such as
+  moving an item, belongs in the engine.
+- A screen with its own state and actions, such as Search or Layout, gets an
+  `@Observable` model. A simple settings page can bind to its settings.
+- Add a protocol when there are two real implementations or a test needs one.
+  Don't add a use case type or a protocol for every action.
+
+### Where PlatformRuntimeKit fits
+
+PlatformRuntimeKit is a closed, prebuilt package that holds the hiding engines
+and the access to the menu bar's saved positions. It covers two layers:
+
+- Engine: `RuntimeSectionController` keeps which section each item is in and
+  its order, and hides and reveals sections. `NativeAppHidingController` hides
+  apps through the switches in System Settings.
+- Platform: `RuntimePositionStore` reads and writes the positions macOS saves.
+  Code in `Thaw/` reaches it through `MenuBarPositionStoreProvider`, as
+  [Layout writes](#layout-writes) describes.
+
+Thaw's own engine code works around the kit: `Items/` reads the bar, plans
+moves and repairs the order, and `MenuBarManager` starts the section
+controller. The kit asks Thaw for what it needs through `RuntimeSectionContext`,
+which `RuntimeSectionContextAdapter` implements.
+
+- Features don't import the kit. Some files in `Panels/` and `Settings/` still
+  do. Give them what they need through the engine instead.
+- Section membership and order belong to the kit's controller. Change them
+  through `MenuBarSectionControlling`, and don't keep a second copy that can
+  disagree with it.
+- `RuntimeSectionContextAdapter` still reads `AppState`. It should get the
+  values and closures it uses, as `MenuBarItemManager.Host` does.
+- The kit is compiled against `MenuBarModel`. Renaming, moving or changing a
+  public type there can need a new kit release, so leave that package out of
+  mechanical moves.
+
+### Moving existing code
+
+Reach the target layers through mechanical changes, with as little rewriting
+as possible. The app should behave the same after each one.
+
+1. Move whole files first, then whole types or functions. Keep the function
+   bodies as they are.
+2. Rename a type only when its name says the wrong thing about where it lives
+   or who uses it.
+3. When moved code still depends on a layer above it, leave that dependency
+   and fix it in a separate change. Replace it by passing in what the code
+   already uses.
+4. Keep moves, dependency changes and behavior changes in separate commits.
+5. Keep saved keys, encoded fields and the text the app shows unchanged.
+6. Leave code that is only untidy where it is. Move it when it breaks a layer
+   rule or when other work needs it moved.
+
+Xcode picks up moved files by itself, but Punkto links many files under `Thaw/`
+by path. When a linked file moves, move its link too, as
+[VENDORED.md](../packages/PunktoEngine/VENDORED.md) describes.
 
 ## Repository layout
 
