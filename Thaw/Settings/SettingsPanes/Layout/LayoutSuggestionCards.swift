@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import MenuBarModel
-import PlatformRuntimeKit
 import SwiftUI
 import ThawUI
 
@@ -27,7 +26,7 @@ struct LayoutSuggestionCards: View {
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = dismissals
-        let behindNotch = LayoutSuggestions.itemsBehindNotch(visibleItems, notchRects: MenuBarNotchGeometry.rects)
+        let behindNotch = LayoutSuggestions.itemsBehindNotch(visibleItems)
         if !behindNotch.isEmpty, !LayoutSuggestionDismissal.isQuiet(.itemsBehindNotch) {
             ThawFirstRunHint(
                 systemImage: "rectangle.topthird.inset.filled",

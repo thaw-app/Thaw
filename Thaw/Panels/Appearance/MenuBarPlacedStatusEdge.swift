@@ -10,14 +10,13 @@ import AppKit
 import Combine
 import CoreGraphics
 import MenuBarModel
-import PlatformRuntimeKit
 import ThawAXCore
 import ThawAXProvider
 
 /// Tracks the actual right-hand status run, including system controls that Thaw cannot own.
 @MainActor
 final class MenuBarPlacedStatusEdge {
-    private var changes: MenuBarChangeFeed.Follow?
+    private var changes: MenuBarChanges.Follow?
     private var followedInterval: Duration?
     private var settledFrame: CGRect?
     private var missedReads = 0

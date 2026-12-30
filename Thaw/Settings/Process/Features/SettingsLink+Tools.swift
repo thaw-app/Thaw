@@ -7,7 +7,6 @@
 
 import Foundation
 import MenuBarModel
-import PlatformRuntimeKit
 
 /// The names the Troubleshooting page uses on the link.
 nonisolated enum ToolsLink {
@@ -193,7 +192,7 @@ extension SettingsAppFeature {
                 openLogFile: { DiagnosticLogger.shared.currentLogFile },
                 newestLogFile: { DiagnosticLogger.shared.latestLogFile },
                 sampleDirectory: { CaptureDiagnostics.sampleDirectory },
-                isLayoutTableUnreadable: { RuntimePreferenceStore.positionsDomainAccess() == .denied },
+                isLayoutTableUnreadable: { MenuBarPositionStoreProvider.isTableUnreadable },
                 checkFacts: { [weak appState] in appState.map { TroubleshootingFacts.live($0) } },
                 send: { [weak appState] in appState?.settingsProcessHost.send(status: $0, payload: $1) }
             )
