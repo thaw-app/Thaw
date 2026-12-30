@@ -174,4 +174,20 @@ struct PreferredPositionMoveTests {
         #expect(try followUp(after: .unsatisfied, observedItems: [unrelated]) == .unverified)
         #expect(try followUp(after: .unsatisfied, isRetry: true, observedItems: [item]) == .unverified)
     }
+
+    @Test("Store-write gate allows closed breakers and skips only automatic writes while open")
+    func storeWriteGate() {
+        #expect(PreferredPositionMove.storeWriteGate(breakerOpen: false, isUserInitiated: false, itemLog: "A") == .allow)
+        #expect(PreferredPositionMove.storeWriteGate(breakerOpen: false, isUserInitiated: true, itemLog: "A") == .allow)
+        #expect(PreferredPositionMove.storeWriteGate(breakerOpen: true, isUserInitiated: false, itemLog: "A") == .skip(logMessage: "Move circuit breaker open; skipping store write for A"))
+        #expect(PreferredPositionMove.storeWriteGate(breakerOpen: true, isUserInitiated: true, itemLog: "A") == .allowUserOverride(logMessage: "Move circuit breaker open; allowing the user's store write for A"))
+    }
+
+    @Test("Early-bail probe runs only on the initial wait, and verified messages distinguish retries")
+    func earlyBailProbeAndVerifiedMessage() {
+        #expect(PreferredPositionMove.earlyBailProbe(isRetry: false, probeWindow: .milliseconds(350)) == .milliseconds(350))
+        #expect(PreferredPositionMove.earlyBailProbe(isRetry: true, probeWindow: .milliseconds(350)) == nil)
+        #expect(PreferredPositionMove.verifiedLogMessage(isRetry: false, itemLog: "A", destinationLog: "left of B") == "Preferred-position move verified for A left of B")
+        #expect(PreferredPositionMove.verifiedLogMessage(isRetry: true, itemLog: "A", destinationLog: "left of B") == "Preferred-position move verified after key-resolution retry for A left of B")
+    }
 }

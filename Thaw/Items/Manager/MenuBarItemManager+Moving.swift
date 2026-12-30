@@ -239,9 +239,7 @@ extension MenuBarItemManager {
         let experimentalSystemItemHiding = configuration.enableExperimentalSystemItemHiding
 
         let geometryStarted = ContinuousClock.now
-        let priorityPIDs = Set(([item, destination.targetItem] + options.anchorFallbacks.map(\.targetItem)).flatMap {
-            [$0.ownerPID, $0.sourcePID].compactMap(\.self)
-        })
+        let priorityPIDs = MoveExecutionPolicy.priorityPIDs(for: [item, destination.targetItem] + options.anchorFallbacks.map(\.targetItem))
         guard let livePeers = await MenuBarItem.getFreshMenuBarItemsForMove(priorityPIDs: priorityPIDs) else {
             MenuBarItemManager.diagLog.warning("Move geometry unavailable; preserving the requested order")
             throw EventError.cannotComplete
@@ -251,32 +249,10 @@ extension MenuBarItemManager {
 
         // x == -1 means not placed yet. A user's drag is often the fix, so only
         // automatic passes are refused, except in the rescue direction.
-        if (try? Self.currentBounds(for: item, among: livePeers))?.origin.x == -1 {
-            let rescueDirection = destination.isRightward || item.tag.matchesVisibleControlItem
-            let allowsBlockedMove = options.isUserInitiated || rescueDirection
-            guard allowsBlockedMove else {
-                MenuBarItemManager.diagLog.warning("Skipping move for \(item.logString) - item is blocked (x=-1)")
-                throw EventError.cannotComplete
-            }
-            MenuBarItemManager.diagLog.debug("Proceeding with move of blocked \(item.logString); recovery to visible")
-        }
-
+        try enforceSourceDisposition(MoveExecutionPolicy.blockedSourceDisposition(originX: (try? Self.currentBounds(for: item, among: livePeers))?.origin.x, isRightwardDestination: destination.isRightward, isVisibleControlItem: item.tag.matchesVisibleControlItem, isUserInitiated: options.isUserInitiated, itemLog: item.logString))
         // Same for the reflow's parking band: automatic passes leave it alone,
         // the user's drag unparks it.
-        if !options.allowParkedOffMenuBarSource,
-           !options.isUserInitiated,
-           item.isParkedOffMenuBarBand(among: livePeers)
-        {
-            MenuBarItemManager.diagLog.warning(
-                "Skipping move for \(item.logString) - item is parked off the menu bar band"
-            )
-            throw EventError.cannotComplete
-        }
-        if options.isUserInitiated, item.isParkedOffMenuBarBand(among: livePeers) {
-            MenuBarItemManager.diagLog.debug(
-                "Proceeding with move of parked \(item.logString); the user's drop is the unpark"
-            )
-        }
+        try enforceSourceDisposition(MoveExecutionPolicy.parkedSourceDisposition(allowParkedOffMenuBarSource: options.allowParkedOffMenuBarSource, isUserInitiated: options.isUserInitiated, isParkedOffMenuBarBand: item.isParkedOffMenuBarBand(among: livePeers), itemLog: item.logString))
 
         // An unresolved anchor is not a refusal yet: the store write names it
         // by key.
@@ -288,13 +264,7 @@ extension MenuBarItemManager {
         )
         let destination = liveDestination ?? destination
 
-        let resolvedDisplayID: CGDirectDisplayID = if let displayID {
-            displayID
-        } else if let window = NSScreen.activeMenuBarScreenOrMain {
-            window.displayID
-        } else {
-            Bridging.activeMenuBarDisplayID
-        }
+        let resolvedDisplayID = MoveExecutionPolicy.resolvedDisplayID(explicit: displayID, activeScreenDisplayID: NSScreen.activeMenuBarScreenOrMain?.displayID, fallbackDisplayID: Bridging.activeMenuBarDisplayID)
 
         host.pauseInput()
         defer {
@@ -334,7 +304,7 @@ extension MenuBarItemManager {
             transitionSection: transitionSection,
             liveItems: liveItems,
             experimentalSystemItemHiding: experimentalSystemItemHiding,
-            isUserInitiated: options.isUserInitiated || options.bypassesMoveBreaker,
+            isUserInitiated: MoveExecutionPolicy.bypassesPreferredWriteCircuitBreaker(isUserInitiated: options.isUserInitiated, bypassesMoveBreaker: options.bypassesMoveBreaker),
             permit: permit
         ) {
             moveMonitor.recordStoreMove(
@@ -349,15 +319,21 @@ extension MenuBarItemManager {
         // No anchor on the bar is a fact about the bar, not the item; the
         // unpark path relies on this to avoid a persisted "won't move" verdict.
         // Opted-in section transitions count their collapsed divider as live.
-        let targetIsLive = options.allowSectionBoundaryTarget
-            || (destination.targetItem.isOnScreen && !destination.targetItem.bounds.isEmpty)
-        if liveDestination == nil, !(item.isOnScreen && !item.bounds.isEmpty && targetIsLive) {
+        if MoveExecutionPolicy.isDestinationAnchorLost(hasLiveDestination: liveDestination != nil, itemIsOnScreen: item.isOnScreen, itemBoundsIsEmpty: item.bounds.isEmpty, targetIsOnScreen: destination.targetItem.isOnScreen, targetBoundsIsEmpty: destination.targetItem.bounds.isEmpty, allowSectionBoundaryTarget: options.allowSectionBoundaryTarget) {
             throw EventError.destinationAnchorLost(item)
         }
         MenuBarItemManager.diagLog.info(
             "Position write could not fulfill \(item.logString) \(destination.logString)"
         )
         return false
+    }
+
+    private func enforceSourceDisposition(_ disposition: MoveExecutionPolicy.SourceDisposition) throws {
+        switch disposition {
+        case .proceed: break
+        case let .proceedWithNote(message): MenuBarItemManager.diagLog.debug(message)
+        case let .refuse(message): MenuBarItemManager.diagLog.warning(message); throw EventError.cannotComplete
+        }
     }
 
     /// unfulfilled returns false; throwError carries an error the caller must see.
@@ -1907,12 +1883,10 @@ extension MenuBarItemManager {
         }
         // The user's own move is the retry that clears the breaker, so it must
         // reach the store even during a cooldown; only automatic passes wait.
-        if moveCircuitBreaker.note(.storeWrite) {
-            guard isUserInitiated else {
-                MenuBarItemManager.diagLog.debug("Move circuit breaker open; skipping store write for \(item.logString)")
-                return false
-            }
-            MenuBarItemManager.diagLog.debug("Move circuit breaker open; allowing the user's store write for \(item.logString)")
+        switch PreferredPositionMove.storeWriteGate(breakerOpen: moveCircuitBreaker.note(.storeWrite), isUserInitiated: isUserInitiated, itemLog: item.logString) {
+        case .allow: break
+        case let .allowUserOverride(message): MenuBarItemManager.diagLog.debug(message)
+        case let .skip(message): MenuBarItemManager.diagLog.debug(message); return false
         }
         // Held across the write and its verification: a structural re-lay in
         // this window renumbers the slot claimed below, and the move is judged
@@ -1980,10 +1954,7 @@ extension MenuBarItemManager {
         let deadline = LayoutWaitGeometry.menuBarAgentResortDeadline(
             timeout: configuration.menuBarOrderFulfillmentTimeout
         )
-        let priorityPIDs: Set<pid_t> = Set([
-            item.ownerPID, item.sourcePID,
-            destination.targetItem.ownerPID, destination.targetItem.sourcePID,
-        ].compactMap(\.self))
+        let priorityPIDs = MoveExecutionPolicy.priorityPIDs(for: [item, destination.targetItem])
         let enumerate: () async -> [MenuBarItem]? = {
             await MenuBarItem.getFreshMenuBarItemsForMove(priorityPIDs: priorityPIDs)
         }
@@ -1992,7 +1963,7 @@ extension MenuBarItemManager {
             // The first wait bails early on a frozen bar so the caller can fall back sooner.
             let wait = await waitForMenuBarAgentLayout(
                 deadline: waitDeadline,
-                earlyBailProbe: isRetry ? nil : Constants.MenuBarTuning.menuBarAgentBarMovedProbeWindow,
+                earlyBailProbe: PreferredPositionMove.earlyBailProbe(isRetry: isRetry, probeWindow: Constants.MenuBarTuning.menuBarAgentBarMovedProbeWindow),
                 enumerate: enumerate,
                 isSatisfied: destinationSatisfied
             )
@@ -2007,15 +1978,7 @@ extension MenuBarItemManager {
             ) {
             case .verified:
                 moveActivity.noteMoveOperation()
-                if isRetry {
-                    MenuBarItemManager.diagLog.info(
-                        "Preferred-position move verified after key-resolution retry for \(item.logString) \(destination.logString)"
-                    )
-                } else {
-                    MenuBarItemManager.diagLog.info(
-                        "Preferred-position move verified for \(item.logString) \(destination.logString)"
-                    )
-                }
+                MenuBarItemManager.diagLog.info(PreferredPositionMove.verifiedLogMessage(isRetry: isRetry, itemLog: item.logString, destinationLog: destination.logString))
                 return true
             case .observationUnavailable:
                 return false

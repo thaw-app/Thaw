@@ -17,6 +17,38 @@ nonisolated enum PreferredPositionMove {
         case unverified
     }
 
+    enum StoreWriteGate: Equatable {
+        case allow
+        case allowUserOverride(logMessage: String)
+        case skip(logMessage: String)
+    }
+
+    /// Only user-initiated writes pass while the move circuit breaker is open.
+    static func storeWriteGate(
+        breakerOpen: Bool,
+        isUserInitiated: Bool,
+        itemLog: String
+    ) -> StoreWriteGate {
+        guard breakerOpen else { return .allow }
+        if isUserInitiated {
+            return .allowUserOverride(logMessage: "Move circuit breaker open; allowing the user's store write for \(itemLog)")
+        }
+        return .skip(logMessage: "Move circuit breaker open; skipping store write for \(itemLog)")
+    }
+
+    /// The first wait bails early on a frozen bar; the retry uses the full remaining window.
+    static func earlyBailProbe(isRetry: Bool, probeWindow: Duration) -> Duration? {
+        isRetry ? nil : probeWindow
+    }
+
+    /// Info-level verification summary distinguishing an initial write from a key-resolution retry.
+    static func verifiedLogMessage(isRetry: Bool, itemLog: String, destinationLog: String) -> String {
+        if isRetry {
+            return "Preferred-position move verified after key-resolution retry for \(itemLog) \(destinationLog)"
+        }
+        return "Preferred-position move verified for \(itemLog) \(destinationLog)"
+    }
+
     /// Returns nil if neither the assignment nor the transition authorizes the crossing.
     /// An explicit transition authorizes only the requested item.
     static func boundaryCrossingItems(

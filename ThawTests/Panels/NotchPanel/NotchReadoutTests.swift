@@ -283,4 +283,22 @@ struct NotchReadoutResolverTests {
         let readout = NotchReadoutResolver.resolve(candidates: ["Timer \u{2014} 12 minutes left"], names: ["Timer"])
         #expect(readout?.primary == "12 minutes left")
     }
+
+    @Test("A minus sign stays with its number", arguments: ["-12°C", "Weather: -12°C", "Weather - -12°C"])
+    func minusSignKept(candidate: String) {
+        let readout = NotchReadoutResolver.resolve(candidates: [candidate], names: ["Weather"])
+        #expect(readout?.primary == "-12°C")
+    }
+
+    @Test("A bracket stays when its other half does", arguments: ["Syncing (3 files)", "(3) New messages", "Connected [Home]"])
+    func bracketPairKept(candidate: String) {
+        let readout = NotchReadoutResolver.resolve(candidates: [candidate], names: ["Dropbox"])
+        #expect(readout?.primary == candidate)
+    }
+
+    @Test("Separators around the whole state are dropped", arguments: ["Dropbox (3 files)", "Dropbox - 3 files -", "[3 files]"])
+    func surroundingSeparatorsDropped(candidate: String) {
+        let readout = NotchReadoutResolver.resolve(candidates: [candidate], names: ["Dropbox"])
+        #expect(readout?.primary == "3 files")
+    }
 }
