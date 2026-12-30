@@ -78,7 +78,7 @@ enum LayoutSectionMoveUndo {
             registerMoves(back: forward, forward: restoring, appState: appState)
             for (section, tags) in restoring {
                 let items = tags.compactMap { LayoutAbsentItems.listedItem(withTag: $0, appState: appState) }
-                MenuBarSearchItemActions.move(items, to: section, appState: appState)
+                LayoutItemMoves.move(items, to: section, appState: appState)
             }
         }
         undoManager.setActionName(LayoutBatchMoveUndo.actionName(count: moved.count))

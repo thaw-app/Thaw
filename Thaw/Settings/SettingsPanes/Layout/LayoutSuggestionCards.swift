@@ -36,7 +36,7 @@ struct LayoutSuggestionCards: View {
                     : "\(LayoutSuggestions.names(of: behindNotch)) are behind the notch. Move them to Hidden and they open from the \(Constants.displayName) Bar instead.",
                 // Under Native hiding the move waits for Edit, like every other change to the bar.
                 actionTitle: editPhase.allowsArranging ? "Move to Hidden" : nil,
-                action: { MenuBarSearchItemActions.move(behindNotch, to: .hidden, appState: appState) },
+                action: { LayoutItemMoves.move(behindNotch, to: .hidden, appState: appState) },
                 onDismiss: { dismiss(.itemsBehindNotch) }
             )
         }

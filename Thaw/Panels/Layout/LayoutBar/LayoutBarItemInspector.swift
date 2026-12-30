@@ -126,7 +126,7 @@ struct LayoutBarItemInspector: View {
             ThawPillPicker(
                 selection: Binding(get: { section }, set: { target in
                     guard choices.allows(target) else { return }
-                    MenuBarSearchItemActions.move(item, to: target, appState: appState, recordsUndo: true)
+                    LayoutItemMoves.move(item, to: target, appState: appState, recordsUndo: true)
                     onClose(false)
                 }),
                 options: choices.options.map { ThawPillPicker.Option($0.section, title: $0.section.localized) }
@@ -328,7 +328,7 @@ struct LayoutVisibilityChoices {
     init(item: MenuBarItem, section: MenuBarSection.Name, appState: AppState) {
         let experimental = appState.settings.layout.enableExperimentalSystemItemHiding
         self.section = section
-        options = MenuBarSearchItemActions.moveDestinations(appState: appState).compactMap(\.self).map { target in
+        options = LayoutItemMoves.moveDestinations(appState: appState).compactMap(\.self).map { target in
             Option(section: target, reason: target == section ? nil : Self.reason(moving: item, to: target, experimentalSystemItemHiding: experimental))
         }
     }
@@ -362,7 +362,7 @@ struct LayoutVisibilityChoices {
         guard !MenuBarBackendProvider.current.canAssign(item, to: target, experimentalSystemItemHiding: experimentalSystemItemHiding) else {
             return nil
         }
-        return MenuBarSearchItemActions.assignmentRefusal(for: item, to: target, experimentalSystemItemHiding: experimentalSystemItemHiding).message
+        return LayoutItemMoves.assignmentRefusal(for: item, to: target, experimentalSystemItemHiding: experimentalSystemItemHiding).message
     }
 }
 

@@ -23,8 +23,8 @@ extension LayoutBarPaddingView {
         }
         guard let appState = container.appState else { return .move }
 
-        let sourceItems = MenuBarSearchItemActions.layoutItems(in: handle.sourceSection, appState: appState)
-        let members = MenuBarSearchItemActions.handleMembers(
+        let sourceItems = LayoutItemMoves.layoutItems(in: handle.sourceSection, appState: appState)
+        let members = LayoutItemMoves.handleMembers(
             handle.memberIdentifiers, among: sourceItems, appState: appState
         )
         guard !members.isEmpty else { return [] }

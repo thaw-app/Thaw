@@ -239,13 +239,13 @@ final class LayoutBarItemView: LayoutBarArrangedView {
                 return true
             },
         ]
-        actions.append(contentsOf: MenuBarSearchItemActions.moveDestinations(appState: appState).compactMap { name in
+        actions.append(contentsOf: LayoutItemMoves.moveDestinations(appState: appState).compactMap { name in
             guard let name, name != current else { return nil }
             return NSAccessibilityCustomAction(
                 name: String(localized: "Move to \(name.localizedName)")
             ) { [weak self, weak appState] in
                 guard let appState, self?.isLayoutEditable == true else { return false }
-                MenuBarSearchItemActions.move(item, to: name, appState: appState, recordsUndo: true)
+                LayoutItemMoves.move(item, to: name, appState: appState, recordsUndo: true)
                 return true
             }
         })

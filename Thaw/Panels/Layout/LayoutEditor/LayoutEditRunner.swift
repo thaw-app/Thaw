@@ -104,7 +104,7 @@ struct LayoutEditRunner {
             to: edit.target,
             experimentalSystemItemHiding: appState.settings.layout.enableExperimentalSystemItemHiding
         ) else {
-            MenuBarSearchItemActions.move(edit.item, to: edit.target, appState: appState)
+            LayoutItemMoves.move(edit.item, to: edit.target, appState: appState)
             return .refused
         }
         let isListed = LayoutBarKeyboard.performSectionMove(

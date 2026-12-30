@@ -186,11 +186,11 @@ struct LayoutCommandRunner {
         switch command {
         case let .move(identifier, section, recordsUndo):
             guard let item = listed([identifier]).first else { return refuse(in: section) }
-            MenuBarSearchItemActions.move(item, to: section, appState: appState, recordsUndo: recordsUndo)
+            LayoutItemMoves.move(item, to: section, appState: appState, recordsUndo: recordsUndo)
         case let .moveAll(identifiers, section, recordsUndo):
             let items = listed(identifiers)
             guard !items.isEmpty else { return refuse(in: section) }
-            MenuBarSearchItemActions.move(items, to: section, appState: appState, recordsUndo: recordsUndo)
+            LayoutItemMoves.move(items, to: section, appState: appState, recordsUndo: recordsUndo)
         case let .forget(identifier):
             LayoutStandInForget.forget(identifier, appState: appState)
         case let .hideWhenFull(isOn, apps):

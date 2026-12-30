@@ -62,7 +62,7 @@ extension LayoutBarKeyboard {
         else {
             return
         }
-        let sections = MenuBarSearchItemActions.moveDestinations(appState: appState).compactMap(\.self)
+        let sections = LayoutItemMoves.moveDestinations(appState: appState).compactMap(\.self)
         guard let current = sections.firstIndex(of: container.section) else { return }
         let target = direction == .up ? current - 1 : current + 1
         guard sections.indices.contains(target) else { return }
@@ -76,7 +76,7 @@ extension LayoutBarKeyboard {
         else {
             return
         }
-        let destinations = MenuBarSearchItemActions.moveDestinations(appState: appState)
+        let destinations = LayoutItemMoves.moveDestinations(appState: appState)
         guard destinations.indices.contains(number - 1),
               let target = destinations[number - 1]
         else {
@@ -137,7 +137,7 @@ extension LayoutBarKeyboard {
         }
         // A keyboard move in the layout bar is the user's own edit, so Manual lets it through like a drop.
         ExplicitLayoutEdit.perform {
-            MenuBarSearchItemActions.move(item, to: target, appState: appState)
+            LayoutItemMoves.move(item, to: target, appState: appState)
         }
         return true
     }
