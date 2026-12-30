@@ -83,8 +83,7 @@ nonisolated enum NotchReadoutResolver {
             parts.removeLast()
         }
 
-        let text = parts.joined(separator: " ")
-            .trimmingCharacters(in: separators.union(.whitespaces))
+        let text = trimmingSeparators(parts.joined(separator: " "))
         guard text.count >= minimumLength else {
             return nil
         }
@@ -95,6 +94,29 @@ nonisolated enum NotchReadoutResolver {
             return nil
         }
         return text
+    }
+
+    /// Trims separators from both ends, but keeps a number's minus sign and a bracket whose other half stays.
+    private static func trimmingSeparators(_ text: String) -> String {
+        var trimmed = text.trimmingCharacters(in: separators.union(.whitespaces))
+        guard let kept = text.range(of: trimmed) else {
+            return trimmed
+        }
+        let before = text[..<kept.lowerBound].last
+        let after = text[kept.upperBound...].first
+        if before == "-", trimmed.first?.isNumber == true {
+            trimmed = "-" + trimmed
+        }
+        let brackets: [(open: Character, close: Character)] = [("(", ")"), ("[", "]"), ("{", "}")]
+        for (open, close) in brackets {
+            if before == open, trimmed.first(where: { $0 == open || $0 == close }) == close {
+                trimmed = String(open) + trimmed
+            }
+            if after == close, trimmed.last(where: { $0 == open || $0 == close }) == open {
+                trimmed.append(close)
+            }
+        }
+        return trimmed
     }
 
     /// Punctuation or a new phrase after the name indicates a label rather than a sentence subject.
