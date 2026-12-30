@@ -14,12 +14,16 @@ import ThawCapture
 
 @MainActor
 final class RuntimeSectionContextAdapter: RuntimeSectionContext {
-    private(set) weak var appState: AppState?
+    private weak var itemManager: MenuBarItemManager?
+    private(set) weak var menuBarManager: MenuBarManager?
+    private weak var itemGroupManager: MenuBarItemGroupManager?
+    private weak var nativeOverflowPresence: NativeOverflowPresence?
+    private(set) weak var settings: AppSettings?
 
     /// The settings this component reads. MenuBarEngineConfiguration states
     /// why the engine holds this rather than AppState.
     private(set) var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
-    private let diagLog = DiagLog(category: "RuntimeSectionController")
+    let diagLog = DiagLog(category: "RuntimeSectionController")
 
     /// Captured at init so the PRK-facing context can answer menu-open queries
     /// without reaching through the item manager.
@@ -30,12 +34,23 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     /// False from macOS 27.4, where the engine runs Native from its first pass whatever was stored.
     var isFullAvailable = HidingMethod.isFullAvailable
 
-    init(appState: AppState, revealAttribution: RevealAttribution) {
-        self.appState = appState
+    init(
+        itemManager: MenuBarItemManager,
+        menuBarManager: MenuBarManager,
+        itemGroupManager: MenuBarItemGroupManager,
+        nativeOverflowPresence: NativeOverflowPresence,
+        settings: AppSettings,
+        revealAttribution: RevealAttribution
+    ) {
+        self.itemManager = itemManager
+        self.menuBarManager = menuBarManager
+        self.itemGroupManager = itemGroupManager
+        self.nativeOverflowPresence = nativeOverflowPresence
+        self.settings = settings
         self.revealAttribution = revealAttribution
-        configuration = appState.settings
-        menuOpenMonitor = appState.itemManager.menuOpenMonitor
-        onScreenItems = appState.itemManager.onScreenItemSnapshot
+        configuration = settings
+        menuOpenMonitor = itemManager.menuOpenMonitor
+        onScreenItems = itemManager.onScreenItemSnapshot
     }
 
     var enableExperimentalOverflowPrevention: Bool {
@@ -59,11 +74,11 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func currentLiveItems() -> [MenuBarItem] {
-        appState?.itemManager.managedItems ?? []
+        itemManager?.managedItems ?? []
     }
 
     func currentLiveItems(for section: MenuBarSectionName) -> [MenuBarItem] {
-        appState?.itemManager.managedItems(for: section) ?? []
+        itemManager?.managedItems(for: section) ?? []
     }
 
     func lastOnScreenMenuBarItems() -> [MenuBarItem] {
@@ -71,11 +86,11 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func requestCacheWalk() async {
-        await appState?.itemManager.cacheItemsRegardless(skipRecentMoveCheck: true)
+        await itemManager?.cacheItemsRegardless(skipRecentMoveCheck: true)
     }
 
     func noteRestrictionChange() {
-        appState?.itemManager.noteRestrictionChange()
+        itemManager?.noteRestrictionChange()
     }
 
     func isAnyMenuBarItemMenuOpen() async -> Bool {
@@ -126,15 +141,15 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func shouldDeferMenuBarMutation() -> Bool {
-        appState?.menuBarManager.barSettling.hold(for: .barMutation) != nil
+        menuBarManager?.barSettling.hold(for: .barMutation) != nil
     }
 
     func isThawBarShowing() -> Bool {
-        appState?.menuBarManager.thawBarPanelIfCreated?.currentSection != nil
+        menuBarManager?.thawBarPanelIfCreated?.currentSection != nil
     }
 
     func isMenuBarHiddenBySystem() -> Bool {
-        appState?.menuBarManager.isMenuBarHiddenBySystem ?? false
+        menuBarManager?.isMenuBarHiddenBySystem ?? false
     }
 
     func activeMenuBarDisplayID() -> CGDirectDisplayID? {
@@ -158,14 +173,14 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func restoreVisibleControlItemAfterRestrictionChange() {
-        appState?.menuBarManager
+        menuBarManager?
             .controlItem(withName: .visible)?
             .restoreVisibleIconAfterRestrictionChange()
     }
 
     func setRevealHideTransitionActive(_ active: Bool) {
         ResponseSignposts.agentTransition(active: active)
-        appState?.menuBarManager.setRevealHideTransitionActive(active)
+        menuBarManager?.setRevealHideTransitionActive(active)
     }
 
     func runPostRestrictionSceneProbes() {
@@ -181,20 +196,20 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func mirrorSectionOrder(_ identifiers: [String], for section: MenuBarSectionName) {
-        appState?.itemManager.mirrorSectionOrderNow(identifiers, for: section)
+        itemManager?.mirrorSectionOrderNow(identifiers, for: section)
     }
 
     func updateControlItemStates() {
-        guard let appState else { return }
-        appState.menuBarManager.updateControlItemStates()
+        guard let menuBarManager else { return }
+        menuBarManager.updateControlItemStates()
         // The engine calls this right after macOS's overflow appears or goes away.
-        appState.nativeOverflowPresence.refresh(displays: connectedDisplayIDs(), from: appState.menuBarManager.sectionController)
+        nativeOverflowPresence?.refresh(displays: connectedDisplayIDs(), from: menuBarManager.sectionController)
     }
 
     func scheduleNativeOverflowRebalance() {
         // The native overflow control appearing is something Thaw observed,
         // not a request to reorder: conceal at once, move nothing.
-        appState?.itemManager.scheduleOverflowRebalance(
+        itemManager?.scheduleOverflowRebalance(
             cause: .nativeOverflowChanged,
             reason: .externalChange,
             immediate: true
@@ -202,14 +217,14 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func enableAlwaysHiddenSectionRevealIfNeeded() {
-        guard let layout = appState?.settings.layout else { return }
+        guard let layout = settings?.layout else { return }
         if !layout.enableAlwaysHiddenSection {
             layout.enableAlwaysHiddenSection = true
         }
     }
 
     func loadSavedSectionOrder() -> [MenuBarSectionName: [String]] {
-        guard let savedOrder = appState?.itemManager.savedSectionOrder else { return [:] }
+        guard let savedOrder = itemManager?.savedSectionOrder else { return [:] }
         return savedOrder.reduce(into: [:]) { result, entry in
             guard let section = MenuBarSectionName(rawValue: entry.key) else { return }
             result[section] = entry.value
@@ -217,159 +232,25 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func currentGroupSet() -> MenuBarItemGroupSet {
-        appState?.itemGroupManager.groupSet ?? .empty
-    }
-
-    private func runSceneProbe(reason: String) async {
-        // Concurrent: this probe diagnoses main-thread stalls and must not
-        // cause them.
-        let items = await MenuBarItemAXProvider.menuBarItemsConcurrent(option: [])
-        logMenuBarAgentSequence(reason: reason, items: items)
-        logThawAXSequence(reason: reason, items: items)
-        logControlItemStates(reason: reason)
-        await logControlItemCrops(reason: reason, items: items)
-        if reason == "after-apply+250ms" {
-            probeHiddenTriggerPressIfEnabled(reason: reason)
-        }
-    }
-
-    private func logControlItemStates(reason: String) {
-        guard let menuBarManager = appState?.menuBarManager else { return }
-        for section: MenuBarSectionName in [.visible, .hidden, .alwaysHidden] {
-            guard let controlItem = menuBarManager.controlItem(withName: section) else {
-                diagLog.info("controlState[\(reason)] \(section.rawValue): nil")
-                continue
-            }
-            diagLog.info("controlState[\(reason)] \(controlItem.diagnosticStateDescription())")
-        }
-    }
-
-    private func logMenuBarAgentSequence(reason: String, items: [MenuBarItem]) {
-        let sequence = MenuBarItem.sortByLeadingEdge(
-            items.filter { $0.tag.namespace == .menuBarAgent }
-        ).map { item in
-            "\(item.uniqueIdentifier) title=\(item.title ?? "nil") frame=\(NSStringFromRect(item.bounds))"
-        }
-        diagLog.info("menuBarAgentSequence[\(reason)] count=\(sequence.count) \(sequence.joined(separator: " | "))")
-    }
-
-    private func logThawAXSequence(reason: String, items: [MenuBarItem]) {
-        let sequence = MenuBarItem.sortByLeadingEdge(
-            items.filter { item in
-                item.tag.namespace == .thaw || item.uniqueIdentifier.contains("Thaw.ControlItem.")
-            }
-        ).map { item in
-            "\(item.uniqueIdentifier) title=\(item.title ?? "nil") frame=\(NSStringFromRect(item.bounds))"
-        }
-        diagLog.info("thawAXSequence[\(reason)] count=\(sequence.count) \(sequence.joined(separator: " | "))")
-    }
-
-    private func logControlItemCrops(reason: String, items: [MenuBarItem]) async {
-        let displayID = Bridging.activeMenuBarDisplayID
-        await ScreenCapture.logMenuBarHostingWindowCandidates(displayID: displayID, reason: reason)
-
-        guard let capture = await ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID) else {
-            diagLog.warning("controlCrop[\(reason)]: hosting capture unavailable")
-            return
-        }
-
-        let imageBounds = CGRect(x: 0, y: 0, width: capture.image.width, height: capture.image.height)
-        for identifier in [ControlItemIdentifier.visible, .hidden] {
-            guard let item = controlItem(in: items, matching: identifier) else {
-                diagLog.info("controlCrop[\(reason)] id=\(identifier.rawValue): missing from fresh AX items")
-                continue
-            }
-
-            let cropRect = CGRect(
-                x: (item.bounds.minX - capture.windowFrame.minX) * capture.scale,
-                y: (item.bounds.minY - capture.windowFrame.minY) * capture.scale,
-                width: item.bounds.width * capture.scale,
-                height: item.bounds.height * capture.scale
-            ).integral
-            let clippedCropRect = cropRect.intersection(imageBounds)
-            guard !clippedCropRect.isNull,
-                  !clippedCropRect.isEmpty,
-                  let cropped = capture.image.cropping(to: clippedCropRect)
-            else {
-                diagLog.warning("controlCrop[\(reason)] id=\(identifier.rawValue) crop unavailable")
-                continue
-            }
-            diagLog.info(
-                "controlCrop[\(reason)] id=\(identifier.rawValue) " +
-                    "axFrame=\(NSStringFromRect(item.bounds)) crop=\(NSStringFromRect(clippedCropRect)) " +
-                    "size=\(cropped.width)x\(cropped.height) transparent=\(cropped.isTransparent())"
-            )
-        }
-    }
-
-    func controlItem(
-        in items: [MenuBarItem],
-        matching identifier: ControlItemIdentifier
-    ) -> MenuBarItem? {
-        items.first { item in
-            item.title == identifier.rawValue ||
-                item.uniqueIdentifier.hasSuffix(":\(identifier.rawValue)") ||
-                item.uniqueIdentifier == identifier.rawValue
-        }
+        itemGroupManager?.groupSet ?? .empty
     }
 }
 
 extension RuntimeSectionContextAdapter {
-    private func probeHiddenTriggerPressIfEnabled(reason: String) {
-        guard Defaults.bool(forKey: .diagnosticRestrictionProbeHiddenTriggerPress) else { return }
-        guard let element = controlAXElement(matching: .hidden) else {
-            diagLog.warning("hiddenTriggerAXPress[\(reason)]: element not found")
-            return
-        }
-
-        let frame = AXHelpers.frame(for: element).map(NSStringFromRect) ?? "nil"
-        let enabled = AXHelpers.enabledAttribute(element).map(String.init) ?? "nil"
-        let role = AXHelpers.roleString(for: element) ?? "nil"
-        let didPress = AXHelpers.press(element)
-        diagLog.info(
-            "hiddenTriggerAXPress[\(reason)]: didPress=\(didPress) " +
-                "role=\(role) enabled=\(enabled) frame=\(frame)"
-        )
-    }
-
-    private func controlAXElement(matching identifier: ControlItemIdentifier) -> AXElement? {
-        guard let runningApp = NSWorkspace.shared.runningApplications.first(where: {
-                  ThawMenuBarIdentity.owns(bundleIdentifier: $0.bundleIdentifier)
-              }),
-              let app = AXHelpers.application(for: runningApp),
-              let extrasMenuBar = AXHelpers.extrasMenuBar(for: app)
-        else {
-            return nil
-        }
-
-        return AXHelpers.children(for: extrasMenuBar).first { child in
-            resolvedAXIdentifier(for: child) == identifier.rawValue
-        }
-    }
-
-    private func resolvedAXIdentifier(for element: AXElement) -> String? {
-        let attributes = AXHelpers.menuBarChildAttributes(for: element)
-        return attributes.identifier?.nonEmpty
-            ?? attributes.children
-            .compactMap { AXHelpers.descendantAttributes(for: $0).identifier?.nonEmpty }
-            .first
-            ?? attributes.title?.nonEmpty
-    }
-
     func synchronizeVisibleItemGeometry(revealing section: MenuBarSectionName) async {
-        guard let itemManager = appState?.itemManager else { return }
+        guard let itemManager else { return }
         await RevealTurns.restoreOrder(revealing: section, cause: revealAttribution.reconcileCause, on: itemManager)
     }
 
     func reconcileSectionOrderAfterRecovery(revealing section: MenuBarSectionName) async {
-        guard let itemManager = appState?.itemManager else { return }
+        guard let itemManager else { return }
         await RevealTurns.reconcileBoundaries(revealing: section, cause: revealAttribution.reconcileCause, on: itemManager)
     }
 
-    func refreshLayoutAfterReveal() { RevealTurns.refreshLayout(on: appState?.itemManager) }
+    func refreshLayoutAfterReveal() { RevealTurns.refreshLayout(on: itemManager) }
 
     func prepareRevealedOrder() {
-        appState?.itemManager.prepareReveal(cause: revealAttribution.preRevealCause)
+        itemManager?.prepareReveal(cause: revealAttribution.preRevealCause)
     }
 
     /// The cache pass that publishes the on-screen items also records whether
@@ -381,7 +262,7 @@ extension RuntimeSectionContextAdapter {
     /// An item no longer in the cache has no known owner, so any open menu holds it. One listed without its process is asked for by the process its app runs as.
     func isMenuOpen(forItem identifier: String) async -> Bool {
         let key = MenuBarItemTag.canonicalPersistentIdentifier(identifier)
-        guard let itemManager = appState?.itemManager, let item = itemManager.managedItems.first(where: {
+        guard let itemManager, let item = itemManager.managedItems.first(where: {
             $0.canonicalIdentifier == key
         }) else {
             return await menuOpenMonitor.isAnyMenuOpen()

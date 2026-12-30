@@ -10,7 +10,7 @@ import PlatformRuntimeKit
 extension RuntimeSectionContextAdapter {
     /// The kit reads this at launch only, before NativeAppHidingExperiment has started.
     var startsWithNativeAppHiding: Bool {
-        appState?.settings.layout.enableNativeAppHiding == true || !isFullAvailable
+        settings?.layout.enableNativeAppHiding == true || !isFullAvailable
     }
 
     /// Only Full hides Apple's items. Before NativeAppHidingExperiment rewrites a stored Full,
