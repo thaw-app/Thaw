@@ -24,6 +24,12 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [2.2.0-rc.2] - 2026-12-30
+
+**macOS 15 and 26 · Build 67**
+
+The second release candidate for 2.2.0, with seven fixes and updated translations. Your settings carry over.
+
 ### Fixed
 
 - **Double-clicking empty menu bar space shows Always Hidden items while Hidden ones are already open,** instead of closing them and bringing the app's menus back.
