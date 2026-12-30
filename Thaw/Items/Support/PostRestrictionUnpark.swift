@@ -96,6 +96,12 @@ nonisolated enum PostRestrictionUnpark {
                 .other
             }
         }
+
+        /// Whether later repair passes should leave the item alone until its app relaunches.
+        /// A lost anchor or a gate the user can lift says nothing lasting about the item.
+        var marksItemUnrepairable: Bool {
+            ledgerKind != nil
+        }
     }
 
     /// The failure an unpark error stands for.
