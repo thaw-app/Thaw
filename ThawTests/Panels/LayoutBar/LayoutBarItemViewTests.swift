@@ -208,6 +208,9 @@ struct LayoutBarItemViewTests {
         view.visibilityLimit = .cannotHide
         #expect(view.toolTip == LayoutBarVisibilityLimit.cannotHide.explanation)
         let limited = try view.cachedPixels()
+        view.visibilityLimit = .linkedElsewhere(["swift-frontend"])
+        #expect(view.toolTip?.contains("swift-frontend") == true)
+        #expect(view.accessibilityHelp() == view.toolTip)
         view.visibilityLimit = nil
         #expect(view.toolTip == nil)
 

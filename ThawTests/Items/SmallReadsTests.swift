@@ -98,8 +98,8 @@ struct SmallReadsTests {
 
     @Test
     func `each visibility limit has its own explanation`() {
-        let texts = [LayoutBarVisibilityLimit.cannotShow, .pinnedModuleCannotShow, .cannotHide].map(\.explanation)
-        #expect(Set(texts).count == 3)
+        let texts = [LayoutBarVisibilityLimit.cannotShow, .pinnedModuleCannotShow, .cannotHide, .leftAlone, .linkedElsewhere(["com.example.other"])].map(\.explanation)
+        #expect(Set(texts).count == 5)
     }
 
     @Test

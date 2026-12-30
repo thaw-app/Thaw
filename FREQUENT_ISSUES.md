@@ -13,6 +13,7 @@ Thaw 3.0 runs on macOS 27, and Thaw 2.x runs on macOS 26 and, from 2.2, on macOS
     - [Game Mode](#game-mode)
     - [Wi-Fi, Bluetooth and Sound with the Native hiding method](#wi-fi-bluetooth-and-sound-with-the-native-hiding-method)
     - [Zoom and the Native hiding method](#zoom-and-the-native-hiding-method)
+    - [A Menu Bar switch linked to another program](#a-menu-bar-switch-linked-to-another-program)
     - [Tray icons listed as `explorer.exe`](#tray-icons-listed-as-explorerexe)
     - [Recording and microphone indicators](#recording-and-microphone-indicators)
     - [Full screen](#full-screen)
@@ -83,6 +84,18 @@ With the Native hiding method, Thaw hides Apple's Wi-Fi, Bluetooth and Sound by 
 #### Zoom and the Native hiding method
 
 With the Native hiding method, Zoom and some other apps stay on the menu bar, because System Settings → Menu Bar has no entry for them.
+
+#### A Menu Bar switch linked to another program
+
+An app can stay visible with Native hiding even when System Settings → Menu Bar lists it. If Thaw can read Control Center's app list, the warning in Layout can show which other programs macOS lists for the app's switch.
+
+Some apps use a separate helper. Leave the record alone if you don't recognise the program or it could be a helper. If you've confirmed the switch points to the wrong program, these steps worked for the person who reported [#2024](https://github.com/thaw-app/Thaw/issues/2024).
+
+1. Quit Thaw and the affected app.
+2. Back up the live `trackedApplications` preference through CFPreferences (for example by saving the data returned by `CFPreferencesCopyValue` for `trackedApplications` in `~/Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter`) alongside a copy of the `.plist` file, because `cfprefsd` can hold changes not yet written to disk.
+3. Decode the binary plist data in `trackedApplications` (an array of alternating key and record entries), remove only the affected app's key/record pair, re-encode it as a binary plist, and write it back through `CFPreferencesSetValue` followed by `CFPreferencesSynchronize`. Do not delete the whole `trackedApplications` key, or you will reset every app's Menu Bar switch.
+4. Restart `ControlCenter` and `MenuBarAgent`.
+5. Open the app, then Thaw.
 
 #### Tray icons listed as `explorer.exe`
 
