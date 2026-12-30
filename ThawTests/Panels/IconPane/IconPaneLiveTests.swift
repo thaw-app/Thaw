@@ -93,7 +93,7 @@ struct IconPaneLiveTests {
         defer { feed.stop() }
         #expect(shown?.swapped == true && shown?.zenMode == false)
 
-        manager.clearSwapState()
+        manager.swap.clearSwapState()
         manager.setAutomaticZenMode(.screenShared, reason: .screenSharing)
         await IconPaneFixture.settle { shown?.swapped == false && shown?.zenMode == true }
         #expect(shown?.swapped == false && shown?.zenMode == true)

@@ -231,7 +231,7 @@ private struct SettingsOverflowMenu: View {
         Menu {
             if !generalSettings.simpleMode {
                 Button(state?.isSwapped == true ? "Swap Back" : "Swap Shown and Hidden Items") {
-                    SettingsMenuLink.perform(SettingsMenuLink.toggleSwap, remote: remote) { menuBarManager.toggleSwap() }
+                    SettingsMenuLink.perform(SettingsMenuLink.toggleSwap, remote: remote) { menuBarManager.swap.toggleSwap() }
                 }
                 .disabled(state == nil)
                 Button(state?.isZenModeActive == true ? "Leave Zen Mode" : "Zen Mode") {

@@ -77,9 +77,9 @@ struct MenuBarManagerUnsetupTests {
         Defaults.set(true, forKey: .swapActive)
         let appState = AppState()
         let manager = appState.menuBarManager
-        #expect(manager.isSwapped)
-        manager.clearSwapState()
-        #expect(!manager.isSwapped)
+        #expect(manager.swap.isSwapped)
+        manager.swap.clearSwapState()
+        #expect(!manager.swap.isSwapped)
         #expect(!Defaults.bool(forKey: .swapActive))
     }
 

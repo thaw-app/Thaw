@@ -15,7 +15,7 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
 
     /// Trades the shown and hidden groups: Visible items move to Hidden,
     /// Hidden items move to Visible, and a second press trades them back.
-    /// See MenuBarManager.toggleSwap().
+    /// See MenuBarSwap.toggleSwap().
     case toggleSwap = "ToggleSwap"
 
     // MARK: Menu Bar Items
@@ -81,7 +81,7 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
             // The swap is a reflow that lands later, so the manager owns the
             // feedback: a refusal answers at once, an accepted swap answers
             // when the bar has actually changed.
-            appState.menuBarManager.toggleSwap()
+            appState.menuBarManager.swap.toggleSwap()
         case .searchMenuBarItems:
             appState.menuBarManager.searchPanel.toggle()
         case .revealSystemMenuBar:

@@ -76,7 +76,7 @@ struct ProfilePagePerformer {
     /// What applying the profile would change on the bar and in the settings as they are now.
     func diff(for profile: Profile) -> ProfileLayoutDiff {
         var diff = ProfileLayoutDiff.between(
-            current: profileManager.currentLayoutSnapshot(from: appState),
+            current: ProfileLiveState.currentLayoutSnapshot(from: appState),
             profile: profile.menuBarLayout
         )
         diff.settingChanges = ProfilePreviewChanges.settingChanges(of: profile, appState: appState)

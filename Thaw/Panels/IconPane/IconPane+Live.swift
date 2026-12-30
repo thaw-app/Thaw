@@ -101,7 +101,7 @@ enum IconPaneLive {
             content.swapBar = appState.settings.visibility.enableSwapBar
         }
         if IconPaneSimpleMode.offersSwap(simpleMode: simpleMode) {
-            content.swapped = appState.menuBarManager.isSwapped
+            content.swapped = appState.menuBarManager.swap.isSwapped
         }
         if IconPaneSimpleMode.offersZenMode(simpleMode: simpleMode) {
             content.zenMode = appState.menuBarManager.isZenModeActive
@@ -176,7 +176,7 @@ enum IconPaneLive {
             appState.settings.visibility.enableSwapBar = isOn
         case .toggleSwap:
             // A swap that can't start says why on screen itself, as it does from a shortcut or the swap bar.
-            appState.menuBarManager.toggleSwap()
+            appState.menuBarManager.swap.toggleSwap()
         case .toggleZenMode:
             appState.menuBarManager.toggleZenMode()
         case let .applyProfile(id):
