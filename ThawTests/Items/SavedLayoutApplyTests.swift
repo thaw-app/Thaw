@@ -56,6 +56,7 @@ struct SavedLayoutApplyTests {
         #expect(SavedLayoutApply.Skip.userDragInProgress.deferral == .init(delay: .seconds(1), reason: "user drag in progress"))
         #expect(SavedLayoutApply.Skip.restrictionReflowSettle.deferral == .init(delay: BarSettling.restrictionReflowWindow, reason: "restriction-reflow settle"))
 
+        #expect(SavedLayoutApply.Skip.moveCooldown.logMessage == "applySavedLayout: skipping, within 5s move cooldown")
         let messages = SavedLayoutApply.Skip.allCases.map(\.logMessage)
         #expect(messages.allSatisfy { !$0.isEmpty })
         #expect(Set(messages).count == SavedLayoutApply.Skip.allCases.count)

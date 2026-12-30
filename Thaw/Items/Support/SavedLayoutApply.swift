@@ -43,7 +43,7 @@ nonisolated enum SavedLayoutApply {
         case emptySavedSectionOrder
         case leftmostRelocationSuppressed
         case profileApplyInFlight
-        /// Prevents cascading applies during rapid app relaunches.
+        /// A move needs time to settle. Applying again sooner would cascade when many apps relaunch at once.
         case moveCooldown
         /// Events posted during a user ⌘-drag can duplicate icons or crash Finder.
         case userDragInProgress
@@ -65,7 +65,7 @@ nonisolated enum SavedLayoutApply {
             case .profileApplyInFlight:
                 "applySavedLayout: skipping, profile apply in flight"
             case .moveCooldown:
-                "applySavedLayout: skipping, within 5s move cooldown"
+                "applySavedLayout: skipping, within \(SavedLayoutApply.moveCooldown.components.seconds)s move cooldown"
             case .userDragInProgress:
                 "applySavedLayout: skipping, user ⌘-drag in progress"
             case .restrictionReflowSettle:
