@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Concealed menu bar snapshots no longer override live on-screen icons when Thaw determines position weight order, preventing repeated left-to-right flips after a divider repair.
+
 ## [3.1.0-rc.2] - 2026-12-30
 
 **macOS 27 only · Build 144**

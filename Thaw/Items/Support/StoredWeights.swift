@@ -65,6 +65,36 @@ struct StoredWeights {
         ControlItemSeating.axisAscends(members: members) ?? RuntimePreferenceKeys.storeAxisAscending(in: positions) ?? true
     }
 
+    /// Marks an ordinary item off-screen while preserving its identity, bounds, and metadata so key
+    /// resolution and band placement keep working without letting stale geometry vote on axis direction.
+    nonisolated static func demotingToOffScreen(_ item: MenuBarItem) -> MenuBarItem {
+        guard !item.isControlItem, item.isOnScreen else { return item }
+        return MenuBarItem(
+            tag: item.tag,
+            windowID: item.windowID,
+            ownerPID: item.ownerPID,
+            sourcePID: item.sourcePID,
+            bounds: item.bounds,
+            title: item.title,
+            isOnScreen: false,
+            isFoldedBehindNativeOverflow: item.isFoldedBehindNativeOverflow
+        )
+    }
+
+    /// Projects `items` for a position write, marking concealed or PID-less cached snapshots off-screen
+    /// so frozen historical frames cannot outvote live on-screen items when inferring weight-axis direction.
+    nonisolated static func itemsForPositionWrite(
+        _ items: [MenuBarItem],
+        concealed: Set<String>
+    ) -> [MenuBarItem] {
+        items.map { item in
+            guard !item.isControlItem, item.isOnScreen else { return item }
+            let isConcealed = concealed.contains(item.canonicalIdentifier)
+            let isUnresolvedSnapshot = item.ownerPID == 0 && item.sourcePID == nil
+            return (isConcealed || isUnresolvedSnapshot) ? demotingToOffScreen(item) : item
+        }
+    }
+
     /// Whether the Always Hidden divider sits beyond the Hidden divider, seen from the Visible control.
     /// A divider on the wrong side would read every item past it as Always Hidden.
     nonisolated static func dividersAreOrdered(

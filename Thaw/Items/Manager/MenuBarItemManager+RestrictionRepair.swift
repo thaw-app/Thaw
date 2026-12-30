@@ -54,7 +54,7 @@ extension MenuBarItemManager {
                   !self.putOffRepairWhileScreenLocked("post-restriction repair")
             else { return nil }
             let displayID = Bridging.activeMenuBarDisplayID
-            let items = await MenuBarItem.getMenuBarItems()
+            let items = await MenuBarItem.getMenuBarItems(freshOnly: true)
             let capture = await ScreenCapture.captureMenuBarHostingWindowAsync(displayID: displayID)
             return PostRestrictionReading(items: items, displayID: displayID, barCapture: capture)
         }
@@ -87,7 +87,7 @@ extension MenuBarItemManager {
             return false
         }
 
-        var liveItems = if let readBeforeTurn { readBeforeTurn.items } else { await MenuBarItem.getMenuBarItems() }
+        var liveItems = if let readBeforeTurn { readBeforeTurn.items } else { await MenuBarItem.getMenuBarItems(freshOnly: true) }
         guard !arrangementIsManual, !Task.isCancelled else { return false }
         // Nothing is written yet. Step aside for the user; the next poll retries.
         guard !repairs.userWorkIsWaiting else { return true }
@@ -163,7 +163,7 @@ extension MenuBarItemManager {
             } catch {
                 return false
             }
-            liveItems = await MenuBarItem.getMenuBarItems()
+            liveItems = await MenuBarItem.getMenuBarItems(freshOnly: true)
             guard !arrangementIsManual, !Task.isCancelled else { return false }
             liveParkedIDs = ParkedItems.parkedSetAndBarMidY(in: liveItems, screens: BarAxis.liveDisplayBounds()).parkedIDs
         } else if !needsPulse {

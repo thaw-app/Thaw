@@ -335,25 +335,22 @@ extension MenuBarItemManager {
         guard pendingPreferredPositionMoves == 0,
               layoutPublication.canPublish(generation: layoutPublication.generation)
         else {
-            MenuBarItemManager.diagLog.debug(
-                "Skipping structural position rewrite during a layout mutation"
-            )
+            MenuBarItemManager.diagLog.debug("Skipping structural position rewrite during a layout mutation")
             return false
         }
         // A reveal or hide re-lays the bar natively; re-permuting weights now
         // churns the store and flickers Thaw's icon. The settled normalization
         // restores order once the bar is quiet.
         if barSettling.isRevealTransitionActive {
-            MenuBarItemManager.diagLog.debug(
-                "Skipping structural position rewrite: reveal/hide transition in flight"
-            )
+            MenuBarItemManager.diagLog.debug("Skipping structural position rewrite: reveal/hide transition in flight")
             scheduleStructuralNormalization(cause: .revealHideTransition)
             return false
         }
 
+        let writeItems = StoredWeights.itemsForPositionWrite(items, concealed: controller.effectivelyConcealedIdentifiers)
         // Unnamed MenuBarAgent extras resolve to stale rows, and moving them
         // loops forever; the reconciler usually renames them before this pass.
-        let ordinaryItems = items.filter { !$0.isControlItem && !$0.tag.isUnnamedMenuBarAgentExtra }
+        let ordinaryItems = writeItems.filter { !$0.isControlItem && !$0.tag.isUnnamedMenuBarAgentExtra }
         let alwaysHiddenItems = controller.ordered(
             ordinaryItems.filter { controller.authoredSection(for: $0.uniqueIdentifier) == .alwaysHidden },
             in: .alwaysHidden
@@ -361,7 +358,7 @@ extension MenuBarItemManager {
         let hiddenItems = controller.ordered(
             ordinaryItems.filter { controller.authoredSection(for: $0.uniqueIdentifier) == .hidden },
             in: .hidden
-        ) + itemsLeftForNow(among: items, controlItems: controlItems)
+        ) + itemsLeftForNow(among: writeItems, controlItems: controlItems)
         let visibleItems = controller.ordered(
             ordinaryItems.filter { item in controller.authoredSection(for: item.uniqueIdentifier) == .visible && !hiddenItems.contains { $0.tag == item.tag } },
             in: .visible
@@ -369,6 +366,10 @@ extension MenuBarItemManager {
         // Both pre-reveal and settled restoration must honor the latest
         // observed order, including native Command-drags since launch.
         let recordedVisibleOrder = freshestRecordedVisibleOrder(controller: controller)
+        guard !ControlOrderRules.visibleSegmentSpansSeveralBars(ordinaryVisibleItems: visibleItems, visibleControl: visible, savedOrder: recordedVisibleOrder) else {
+            MenuBarItemManager.diagLog.debug("Skipping \(diagnosticContext): visible segment frames span more than one bar")
+            return false
+        }
         let visibleSegment = ControlOrderRules.structuralVisibleSegment(
             ordinaryVisibleItems: visibleItems,
             visibleControl: visible,
@@ -384,27 +385,25 @@ extension MenuBarItemManager {
         // An unseen item's slot is never permuted, so it can end up among
         // hidden icons. Naming it parks it at the end of the visible run,
         // at the cost of its exact spot, so list only keys believed visible.
-        let opaqueKeys = Self.opaqueVisibleRuntimePositionKeys(in: items)
+        let opaqueKeys = Self.opaqueVisibleRuntimePositionKeys(in: writeItems)
         let trace = tracePositionWrite(
             context: "\(diagnosticContext); opaqueVisibleKeys=\(opaqueKeys)",
-            items: items,
+            items: writeItems,
             desiredOrder: desiredOrder.map(\.uniqueIdentifier)
         )
         guard !refuseMenuBarMutationWhileScreenLocked("structural order restore") else { return false }
         let reordered = MenuBarPositionStoreProvider.current.applyControlItemOrder(
             desiredOrder: desiredOrder,
             opaqueVisibleKeys: opaqueKeys,
-            liveItems: items,
+            liveItems: writeItems,
             permit: permit
-        ) + StrandedAlwaysHiddenDivider.reseat(controlItems.alwaysHidden, rightOf: alwaysHiddenItems, leftOf: hiddenItems + [controlItems.hidden], liveItems: items, permit: permit)
+        ) + StrandedAlwaysHiddenDivider.reseat(controlItems.alwaysHidden, rightOf: alwaysHiddenItems, leftOf: hiddenItems + [controlItems.hidden], liveItems: writeItems, permit: permit)
         trace?.finish(result: String(describing: reordered))
         guard !reordered.isEmpty else { return false }
 
         layoutPublication.invalidate()
         commitPreferredPositionWrite(controller: controller)
-        MenuBarItemManager.diagLog.info(
-            "macOS 27: restored structural divider order for \(reordered.count) control item(s)"
-        )
+        MenuBarItemManager.diagLog.info("macOS 27: restored structural divider order for \(reordered.count) control item(s)")
         return true
     }
 

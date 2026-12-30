@@ -650,7 +650,7 @@ extension MenuBarItemManager {
             return
         }
 
-        let liveItems = if let readBeforeTurn { readBeforeTurn } else { await MenuBarItem.getMenuBarItems() }
+        let liveItems = if let readBeforeTurn { readBeforeTurn } else { await MenuBarItem.getMenuBarItems(freshOnly: true) }
         guard !Task.isCancelled,
               controller.revealedSection == revealedSection
         else {
@@ -834,21 +834,17 @@ extension MenuBarItemManager {
 
         // The divider was just republished for this reveal; fix the boundary
         // before moving items around it.
-        var liveItems = await MenuBarItem.getMenuBarItems()
+        var liveItems = await MenuBarItem.getMenuBarItems(freshOnly: true)
         guard !Task.isCancelled, controller.revealedSection == revealedSection else { return }
         let controlItemWindowIDs = liveControlItemWindowIDs()
-        var itemsForControlDiscovery = liveItems
+        let structuralItems = AuthoredOrder.completingPartialWalk(liveItems, with: itemCache.managedItems)
+        var itemsForControlDiscovery = structuralItems
         if let controlItems = ControlItemPair(
             items: &itemsForControlDiscovery,
             hiddenControlItemWindowID: controlItemWindowIDs.hidden,
             alwaysHiddenControlItemWindowID: controlItemWindowIDs.alwaysHidden
         ) {
-            await enforceControlItemOrder(
-                controlItems: controlItems,
-                items: liveItems,
-                reason: .explicitLayoutRepair,
-                permit: permit
-            )
+            await enforceControlItemOrder(controlItems: controlItems, items: structuralItems, reason: .explicitLayoutRepair, permit: permit)
             // Re-walk only if a divider move was planned.
             if MenuBarLayoutPlannerProvider.current.dividerMoveDestination(
                 items: liveItems,
@@ -856,7 +852,7 @@ extension MenuBarItemManager {
                 controlItems: controlItems,
                 experimentalSystemItemHiding: configuration.enableExperimentalSystemItemHiding
             ) != nil {
-                liveItems = await MenuBarItem.getMenuBarItems()
+                liveItems = await MenuBarItem.getMenuBarItems(freshOnly: true)
             }
         }
 
@@ -923,7 +919,7 @@ extension MenuBarItemManager {
                     to: destination,
                     options: ItemMoveOptions(allowSectionBoundaryTarget: true, laneHold: permit.laneHold)
                 )
-                liveItems = await MenuBarItem.getMenuBarItems()
+                liveItems = await MenuBarItem.getMenuBarItems(freshOnly: true)
                 // A re-hide mid-move, or a takeover that refused it, leaves nothing to judge; no strike.
                 guard !Task.isCancelled, controller.revealedSection == revealedSection, permit.isCurrent else { return }
                 // A move can report success while the agent re-seats the item,
