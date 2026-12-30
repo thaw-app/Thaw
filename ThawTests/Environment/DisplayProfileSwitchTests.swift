@@ -99,7 +99,7 @@ struct DisplayProfileSwitchTests {
 
     @Test(
         "The profiles and the display settings leave screen-parameter changes to the display environment",
-        arguments: ["Thaw/Settings/Models/Profiles", "Thaw/Settings/Models/Displays"]
+        arguments: ["Thaw/Profiles", "Thaw/Preferences/Displays"]
     )
     func settingsHaveNoScreenObserver(path: String) throws {
         let folder = URL(fileURLWithPath: #filePath)
