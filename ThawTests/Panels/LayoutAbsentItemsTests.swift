@@ -63,11 +63,13 @@ private enum FoldedField {
         LayoutAbsentItems.adding(
             to: section == .visible ? cached : [],
             in: section,
-            order: order,
-            concealed: concealed,
-            allowsAlwaysHidden: allowsAlwaysHidden,
-            present: Set(cached.map(\.uniqueIdentifier)),
-            runningBundleIDs: running
+            context: .init(
+                order: order,
+                concealed: concealed,
+                allowsAlwaysHidden: allowsAlwaysHidden,
+                present: Set(cached.map(\.uniqueIdentifier)),
+                runningBundleIDs: running
+            )
         ).map(\.uniqueIdentifier)
     }
 }
@@ -83,9 +85,12 @@ struct LayoutAbsentItemsTests {
     @Test("A folded item is drawn by a stand-in the bar's drag accepts")
     func standInsAreDraggable() throws {
         let items = LayoutAbsentItems.adding(
-            to: FoldedField.cachedVisible, in: .visible, order: [.visible: FoldedField.authoredVisible],
-            concealed: [], allowsAlwaysHidden: true,
-            present: Set(FoldedField.cachedVisible.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running
+            to: FoldedField.cachedVisible, in: .visible,
+            context: .init(
+                order: [.visible: FoldedField.authoredVisible],
+                concealed: [], allowsAlwaysHidden: true,
+                present: Set(FoldedField.cachedVisible.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running
+            )
         )
         let standIns = items.filter(LayoutAbsentItems.isStandIn)
         #expect(standIns.map(\.uniqueIdentifier) == FoldedField.folded)
@@ -120,9 +125,12 @@ struct LayoutAbsentItemsTests {
         let controller = RecordingSectionController(order: [.visible: FoldedField.authoredVisible])
         controller.commitsOrders = true
         let lane = LayoutAbsentItems.adding(
-            to: FoldedField.cachedVisible, in: .visible, order: controller.sectionItemOrder,
-            concealed: [], allowsAlwaysHidden: true,
-            present: Set(FoldedField.cachedVisible.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running
+            to: FoldedField.cachedVisible, in: .visible,
+            context: .init(
+                order: controller.sectionItemOrder,
+                concealed: [], allowsAlwaysHidden: true,
+                present: Set(FoldedField.cachedVisible.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running
+            )
         )
         // The user drags network ahead of cpu.
         var reordered = lane
@@ -158,9 +166,12 @@ struct LayoutAbsentItemsTests {
     @Test("Under Native hiding a stand-in moves with its app's drawn items, and Standard leaves the set alone")
     func standInTakesItsAppAlong() throws {
         let lane = LayoutAbsentItems.adding(
-            to: FoldedField.cachedVisible, in: .visible, order: [.visible: FoldedField.authoredVisible],
-            concealed: [], allowsAlwaysHidden: true,
-            present: Set(FoldedField.cachedVisible.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running
+            to: FoldedField.cachedVisible, in: .visible,
+            context: .init(
+                order: [.visible: FoldedField.authoredVisible],
+                concealed: [], allowsAlwaysHidden: true,
+                present: Set(FoldedField.cachedVisible.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running
+            )
         )
         let cpu = try #require(lane.first { $0.uniqueIdentifier == FoldedField.folded[0] })
         let istat = lane.filter { $0.tag.namespace == cpu.tag.namespace }.map(\.uniqueIdentifier)
@@ -209,9 +220,12 @@ struct LayoutAbsentItemsTests {
     @Test("A group reorder that holds or borders a stand-in is committed as intent, not AX moves")
     func groupReorderWithStandInIsIntent() throws {
         let lane = LayoutAbsentItems.adding(
-            to: FoldedField.cachedVisible, in: .visible, order: [.visible: FoldedField.authoredVisible],
-            concealed: [], allowsAlwaysHidden: true,
-            present: Set(FoldedField.cachedVisible.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running
+            to: FoldedField.cachedVisible, in: .visible,
+            context: .init(
+                order: [.visible: FoldedField.authoredVisible],
+                concealed: [], allowsAlwaysHidden: true,
+                present: Set(FoldedField.cachedVisible.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running
+            )
         )
         let cpu = try #require(lane.firstIndex(where: LayoutAbsentItems.isStandIn))
         // The iStat block itself holds stand-ins.
@@ -232,10 +246,13 @@ struct LayoutAbsentItemsTests {
         let cached = FoldedField.cachedVisible.filter { ![wifi, timeMachine, clock].contains($0.uniqueIdentifier) }
         func shown(arrowUp: Bool, switchedOff: Set<String> = []) -> [String] {
             LayoutAbsentItems.adding(
-                to: cached, in: .visible, order: [.visible: FoldedField.authoredVisible],
-                concealed: [], allowsAlwaysHidden: true,
-                present: Set(cached.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running,
-                arrowUp: arrowUp,
+                to: cached, in: .visible,
+                context: .init(
+                    order: [.visible: FoldedField.authoredVisible],
+                    concealed: [], allowsAlwaysHidden: true,
+                    present: Set(cached.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running,
+                    arrowUp: arrowUp
+                ),
                 isListableApple: { $0.isMovable(experimentalSystemItemHiding: false) && !switchedOff.contains($0.uniqueIdentifier) }
             ).map(\.uniqueIdentifier)
         }
@@ -257,10 +274,13 @@ struct LayoutAbsentItemsTests {
         sightings.recordArrowDown([FoldedField.item(wifi, x: 1500, windowID: 40)], at: start)
         let cached = FoldedField.cachedVisible.filter { $0.uniqueIdentifier != wifi }
         let shown = LayoutAbsentItems.adding(
-            to: cached, in: .visible, order: [.visible: FoldedField.authoredVisible + [focus]],
-            concealed: [], allowsAlwaysHidden: true,
-            present: Set(cached.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running,
-            arrowUp: true,
+            to: cached, in: .visible,
+            context: .init(
+                order: [.visible: FoldedField.authoredVisible + [focus]],
+                concealed: [], allowsAlwaysHidden: true,
+                present: Set(cached.map(\.uniqueIdentifier)), runningBundleIDs: FoldedField.running,
+                arrowUp: true
+            ),
             isListableApple: { LayoutAbsentItems.isListableApple($0, experimentalSystemItemHiding: false, sightings: sightings) }
         ).map(\.uniqueIdentifier)
         #expect(shown.contains(wifi), "drawn at the last arrow-down reading")
@@ -330,8 +350,9 @@ struct LayoutAbsentItemsTests {
         #expect(!LayoutAbsentItems.isGone(gone, concealed: [kept], sightings: sightings), "its app is switched off for now")
 
         let listed = LayoutAbsentItems.adding(
-            to: bar, in: .visible, order: [.visible: [gone, kept]], concealed: [], allowsAlwaysHidden: true,
-            present: [kept], runningBundleIDs: ["com.example.kept"], isGone: { $0 == gone }
+            to: bar, in: .visible,
+            context: .init(order: [.visible: [gone, kept]], concealed: [], allowsAlwaysHidden: true, present: [kept], runningBundleIDs: ["com.example.kept"]),
+            isGone: { $0 == gone }
         )
         #expect(listed.map(\.uniqueIdentifier) == [kept])
     }

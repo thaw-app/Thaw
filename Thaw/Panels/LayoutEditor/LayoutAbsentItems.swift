@@ -74,39 +74,44 @@ nonisolated enum LayoutAbsentItems {
         }
     }
 
+    /// Bar state snapshotted to decide which absent items Layout lists.
+    struct Context {
+        let order: [MenuBarSectionName: [String]]
+        let concealed: Set<String>
+        let allowsAlwaysHidden: Bool
+        let present: Set<String>
+        let runningBundleIDs: Set<String>
+        var arrowUp = false
+        var nativeHiding = false
+    }
+
     static func adding(
         to items: [MenuBarItem],
         in section: MenuBarSectionName,
-        order: [MenuBarSectionName: [String]],
-        concealed: Set<String>,
-        allowsAlwaysHidden: Bool,
-        present: Set<String>,
-        runningBundleIDs: Set<String>,
-        arrowUp: Bool = false,
-        nativeHiding: Bool = false,
+        context: Context,
         isListableApple: (MenuBarItem) -> Bool = { _ in true },
         isGone: (String) -> Bool = { _ in false }
     ) -> [MenuBarItem] {
         let absent = { (recorded: [String]) in
-            absentIdentifiers(recorded: recorded, present: present, runningBundleIDs: runningBundleIDs)
+            absentIdentifiers(recorded: recorded, present: context.present, runningBundleIDs: context.runningBundleIDs)
         }
-        let isConcealed = { (identifier: String) in ItemConcealment.isConcealed(identifier, in: concealed) }
-        let visible = order[.visible] ?? []
+        let isConcealed = { (identifier: String) in ItemConcealment.isConcealed(identifier, in: context.concealed) }
+        let visible = context.order[.visible] ?? []
         switch section {
         case .visible:
-            let apple = Set(foldedAppleIdentifiers(recorded: visible, present: present, arrowUp: arrowUp, isListable: isListableApple))
+            let apple = Set(foldedAppleIdentifiers(recorded: visible, present: context.present, arrowUp: context.arrowUp, isListable: isListableApple))
             // Under Native hiding an item overflow conceals is still listed in Visible.
-            let absentees = Set(absent(visible).filter { isConcealed($0) ? nativeHiding : !isGone($0) }).union(apple)
+            let absentees = Set(absent(visible).filter { isConcealed($0) ? context.nativeHiding : !isGone($0) }).union(apple)
             return inserting(visible.filter(absentees.contains), into: items, recorded: visible)
         case .hidden:
             // With Always Hidden off its items are listed in Hidden, as the cache lists them.
-            let recorded = (order[.hidden] ?? []) + (allowsAlwaysHidden ? [] : order[.alwaysHidden] ?? [])
+            let recorded = (context.order[.hidden] ?? []) + (context.allowsAlwaysHidden ? [] : context.order[.alwaysHidden] ?? [])
             // Under Native hiding none is listed in Hidden, which would split its group.
-            let overflowed = nativeHiding ? [] : absent(visible).filter(isConcealed).compactMap(standIn(for:))
+            let overflowed = context.nativeHiding ? [] : absent(visible).filter(isConcealed).compactMap(standIn(for:))
             return inserting(absent(recorded), into: items, recorded: recorded) + overflowed
         case .alwaysHidden:
-            guard allowsAlwaysHidden else { return items }
-            let recorded = order[.alwaysHidden] ?? []
+            guard context.allowsAlwaysHidden else { return items }
+            let recorded = context.order[.alwaysHidden] ?? []
             return inserting(absent(recorded), into: items, recorded: recorded)
         }
     }
@@ -186,13 +191,15 @@ extension LayoutAbsentItems {
         return adding(
             to: items,
             in: section,
-            order: controller.sectionItemOrder,
-            concealed: controller.overflowHiddenIdentifiers,
-            allowsAlwaysHidden: appState.settings.layout.enableAlwaysHiddenSection,
-            present: Set(MenuBarSectionName.allCases.flatMap { inventory[$0] }.map(\.uniqueIdentifier)).union(appState.itemManager.retiredItemNames),
-            runningBundleIDs: RunningApplications.shared.current.bundleIdentifiers,
-            arrowUp: isArrowUp(itemManager: appState.itemManager, controller: controller),
-            nativeHiding: appState.itemManager.host.isNativeHidingActive(),
+            context: Context(
+                order: controller.sectionItemOrder,
+                concealed: controller.overflowHiddenIdentifiers,
+                allowsAlwaysHidden: appState.settings.layout.enableAlwaysHiddenSection,
+                present: Set(MenuBarSectionName.allCases.flatMap { inventory[$0] }.map(\.uniqueIdentifier)).union(appState.itemManager.retiredItemNames),
+                runningBundleIDs: RunningApplications.shared.current.bundleIdentifiers,
+                arrowUp: isArrowUp(itemManager: appState.itemManager, controller: controller),
+                nativeHiding: appState.itemManager.host.isNativeHidingActive()
+            ),
             isListableApple: { isListableApple($0, experimentalSystemItemHiding: experimental) },
             isGone: { isGone($0, concealed: controller.overflowHiddenIdentifiers.union(controller.effectivelyConcealedIdentifiers)) }
         )

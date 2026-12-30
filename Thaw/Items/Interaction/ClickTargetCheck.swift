@@ -177,11 +177,7 @@ nonisolated extension ClickTargetCheck {
         requireOverflowConfirmation: Bool = false
     ) async -> CGPoint? {
         await resolvedLiveClickPoint(
-            for: bounds,
-            ownerPID: ownerPID,
-            sourcePID: sourcePID,
-            isMultiItemOwner: isMultiItemOwner,
-            isTransientIndicator: isTransientIndicator,
+            for: DrawnTarget(bounds: bounds, ownerPID: ownerPID, sourcePID: sourcePID, isMultiItemOwner: isMultiItemOwner, isTransientIndicator: isTransientIndicator),
             requireOverflowConfirmation: requireOverflowConfirmation,
             readDestination: { liveDestination(for: bounds) },
             readDrawnBar: { await MenuBarItemAXProvider.drawnBarReadConcurrent(onDisplay: $0) },
@@ -219,42 +215,47 @@ nonisolated extension ClickTargetCheck {
         )
     }
 
+    /// Item geometry and owner flags passed into drawn-bar click verification.
+    struct DrawnTarget {
+        let bounds: CGRect
+        let ownerPID: pid_t
+        let sourcePID: pid_t?
+        var isMultiItemOwner = false
+        var isTransientIndicator = false
+    }
+
     /// Pure-injectable destination + drawn-seat + overflow verifier sharing one revalidated destination snapshot.
     /// Reads overflow before the drawn bar so a fresh overflow walk cannot outlive the drawn-seat snapshot.
     static func resolvedLiveClickPoint(
-        for bounds: CGRect,
-        ownerPID: pid_t,
-        sourcePID: pid_t?,
-        isMultiItemOwner: Bool = false,
-        isTransientIndicator: Bool = false,
+        for target: DrawnTarget,
         requireOverflowConfirmation: Bool = false,
         readDestination: () -> (displayID: CGDirectDisplayID?, displayBounds: CGRect?, notchMaxX: CGFloat?, displays: [CGRect]),
         readDrawnBar: (CGRect?) async -> MenuBarAgentWindow.SettledRead,
         readOverflow: (CGDirectDisplayID) async -> NativeOverflowObservation
     ) async -> CGPoint? {
-        let target = readDestination()
-        let overflow: NativeOverflowObservation = if let displayID = target.displayID {
+        let destination = readDestination()
+        let overflow: NativeOverflowObservation = if let displayID = destination.displayID {
             await readOverflow(displayID)
         } else {
             .unavailable
         }
-        let drawn = await readDrawnBar(target.displayBounds)
+        let drawn = await readDrawnBar(destination.displayBounds)
         let refreshed = readDestination()
-        guard refreshed.displayID == target.displayID,
-              refreshed.displayBounds == target.displayBounds,
-              refreshed.displays == target.displays
+        guard refreshed.displayID == destination.displayID,
+              refreshed.displayBounds == destination.displayBounds,
+              refreshed.displays == destination.displays
         else {
             return nil
         }
         guard let aimed = DrawnItemFrame.clickFrame(
-            for: bounds,
-            ownerPID: ownerPID,
-            sourcePID: sourcePID,
+            for: target.bounds,
+            ownerPID: target.ownerPID,
+            sourcePID: target.sourcePID,
             in: drawn,
             displays: refreshed.displays,
             destinationDisplay: refreshed.displayBounds,
-            isMultiItemOwner: isMultiItemOwner,
-            isTransientIndicator: isTransientIndicator,
+            isMultiItemOwner: target.isMultiItemOwner,
+            isTransientIndicator: target.isTransientIndicator,
             requireDrawnVerification: requireOverflowConfirmation
         ) else {
             return nil

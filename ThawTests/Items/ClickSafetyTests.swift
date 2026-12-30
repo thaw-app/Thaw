@@ -231,11 +231,10 @@ struct ClickSafetyTests {
 
         // Cross-display single-item unfolded seat on an expanded overflow bar clicks the drawn seat directly,
         // and reads overflow before the drawn bar so a fresh overflow walk cannot outlive the drawn snapshot.
+        let target = ClickTargetCheck.DrawnTarget(bounds: extendedAX, ownerPID: 500, sourcePID: 500)
         var readOrder: [String] = []
         let expandedClick = await ClickTargetCheck.resolvedLiveClickPoint(
-            for: extendedAX,
-            ownerPID: 500,
-            sourcePID: 500,
+            for: target,
             readDestination: { (1, builtIn, 856, displays) },
             readDrawnBar: { _ in
                 readOrder.append("drawn")
@@ -251,9 +250,7 @@ struct ClickSafetyTests {
 
         // Same coordinate left of a collapsed chevron is refused.
         let collapsedClick = await ClickTargetCheck.resolvedLiveClickPoint(
-            for: extendedAX,
-            ownerPID: 500,
-            sourcePID: 500,
+            for: target,
             readDestination: { (1, builtIn, 856, displays) },
             readDrawnBar: { _ in .settled([collapsedChevron, seatOnBuiltIn]) },
             readOverflow: { _ in .present([chevronFrame]) }
@@ -262,9 +259,7 @@ struct ClickSafetyTests {
 
         // Disagreed per-Space windows refuse the click.
         let disagreedClick = await ClickTargetCheck.resolvedLiveClickPoint(
-            for: extendedAX,
-            ownerPID: 500,
-            sourcePID: 500,
+            for: target,
             readDestination: { (1, builtIn, 856, displays) },
             readDrawnBar: { _ in .disagreed },
             readOverflow: { _ in .present([chevronFrame]) }
@@ -274,9 +269,7 @@ struct ClickSafetyTests {
         // Destination change during the drawn-bar await aborts instead of using a stale bar snapshot.
         var reads = 0
         let shiftedDuringDrawnRead = await ClickTargetCheck.resolvedLiveClickPoint(
-            for: extendedAX,
-            ownerPID: 500,
-            sourcePID: 500,
+            for: target,
             readDestination: {
                 reads += 1
                 return reads == 1 ? (1, builtIn, 856, displays) : (2, extended, nil, displays)

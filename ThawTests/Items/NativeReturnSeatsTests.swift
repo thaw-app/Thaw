@@ -64,7 +64,7 @@ struct NativeReturnSeatsTests {
     @Test("Another app's row is never shared, since macOS draws a tie in either order")
     func avoidsOccupiedWeights() throws {
         let seats = try #require(NativeRevealSeats.returnSeats(
-            order: Self.order, returning: Self.iStat, weights: Self.split, divider: 520, ascending: false, occupied: [518, 517, 514]
+            order: Self.order, returning: Self.iStat, weights: Self.split, divider: 520, ascending: false, constraints: .init(occupied: [518, 517, 514])
         ))
         #expect(Set(seats.values).isDisjoint(with: [518, 517, 514]))
         #expect(leftToRight(Self.split.merging(seats) { $1 }) == Self.order)
@@ -73,7 +73,7 @@ struct NativeReturnSeatsTests {
     @Test("The clock is never pushed; without room nothing is written")
     func fixedRowsStay() {
         let full = ["thaw": 3, "sensors": 90, "clock": 2]
-        #expect(NativeRevealSeats.returnSeats(order: ["thaw", "sensors", "clock"], returning: ["sensors"], weights: full, divider: 4, ascending: false, fixed: ["clock"]) == nil)
+        #expect(NativeRevealSeats.returnSeats(order: ["thaw", "sensors", "clock"], returning: ["sensors"], weights: full, divider: 4, ascending: false, constraints: .init(fixed: ["clock"])) == nil)
     }
 
     @Test("An item the user keeps left of Thaw's icon stays there")

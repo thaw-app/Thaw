@@ -162,8 +162,7 @@ extension MenuBarItemManager {
             weights: positions,
             divider: dividerWeight,
             ascending: StoredWeights.ascend(members: members, positions: positions),
-            fixed: Set(rows.filter(\.tag.isLayoutAnchoredSystemItem).map(\.key)),
-            occupied: Set(positions.filter { !order.contains($0.key) }.values),
+            constraints: .init(fixed: Set(rows.filter(\.tag.isLayoutAnchoredSystemItem).map(\.key)), occupied: Set(positions.filter { !order.contains($0.key) }.values)),
             isParked: store.isParkedWeight
         ) else { return 0 }
         store.writePositions(positions.merging(seats) { $1 }, permit: permit)

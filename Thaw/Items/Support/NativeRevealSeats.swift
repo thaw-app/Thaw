@@ -84,6 +84,12 @@ nonisolated enum NativeRevealSeats {
         return nil
     }
 
+    /// Rows that must stay put and weights already held by other items.
+    struct ReturnConstraints: Sendable {
+        var fixed: Set<String> = []
+        var occupied: Set<Int> = []
+    }
+
     /// Nil when the rows already sit right or no seat is free. Only `returning` rows move, or one pushed along to make a gap.
     /// siblingSeats can't reunite an app split around Thaw's icon, since it only trades the app's own weights.
     static func returnSeats(
@@ -92,8 +98,7 @@ nonisolated enum NativeRevealSeats {
         weights: [String: Int],
         divider: Int,
         ascending: Bool,
-        fixed: Set<String> = [],
-        occupied: Set<Int> = [],
+        constraints: ReturnConstraints = .init(),
         isParked: (Int) -> Bool = { _ in false }
     ) -> [String: Int]? {
         // Depth grows toward the left of the bar whichever way the weights run.
@@ -102,7 +107,7 @@ nonisolated enum NativeRevealSeats {
             weights[key].flatMap { isParked($0) && !returning.contains(key) ? nil : (key: key, depth: depth($0), parked: isParked($0)) }
         }
         // Rows out of order count too: they are not moved, so a seat on one would be a tie.
-        let taken = Set(occupied.map(depth)).union(rows.filter { !returning.contains($0.key) }.map(\.depth))
+        let taken = Set(constraints.occupied.map(depth)).union(rows.filter { !returning.contains($0.key) }.map(\.depth))
         var written: [String: Int] = [:]
         // Without the seats written here, to tell a row this pushes aside from one already out of order.
         var previous = depth(divider)
@@ -121,7 +126,7 @@ nonisolated enum NativeRevealSeats {
                     previous = row.depth
                     continue
                 }
-                guard !fixed.contains(row.key) else { return nil }
+                guard !constraints.fixed.contains(row.key) else { return nil }
             }
             var seat = previous - 1
             while taken.contains(seat) {
