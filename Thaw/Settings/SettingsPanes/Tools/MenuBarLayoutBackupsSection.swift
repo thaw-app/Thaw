@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
-import PlatformRuntimeKit
 import SwiftUI
 import ThawUI
 
@@ -224,7 +223,7 @@ struct MenuBarLayoutBackupsSection: View {
         guard remote == nil else {
             return appState.settings.tools.appReport.status.isLayoutTableUnreadable
         }
-        return RuntimePreferenceStore.positionsDomainAccess() == .denied
+        return MenuBarPositionStoreProvider.isTableUnreadable
     }
 
     // MARK: - Actions

@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import MenuBarModel
-import PlatformRuntimeKit
 import SwiftUI
 import ThawUI
 
@@ -383,7 +382,7 @@ enum LayoutItemFacts {
 
     /// Whether macOS lets the item hide only through its switch in System Settings.
     static func hidesThroughSystemSwitch(_ item: MenuBarItem) -> Bool {
-        RuntimeModuleController.isGovernable(itemIdentifier: item.uniqueIdentifier)
+        SystemExtraTakeoverCoordinator.hidesThroughSystemSwitch(item.uniqueIdentifier)
     }
 
     /// Said before the item is hidden, since hiding changes a switch the person set in System Settings.

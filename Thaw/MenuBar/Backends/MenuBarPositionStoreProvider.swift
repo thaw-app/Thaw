@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import Foundation
 import MenuBarModel
 import PlatformRuntimeKit
 
@@ -56,5 +57,16 @@ nonisolated enum MenuBarPositionStoreProvider {
     @MainActor
     static var forLayoutEdit: PermittedPositionStore {
         PermittedPositionStore(wrapping: ExplicitLayoutEdit.isActive ? live : forEngine)
+    }
+
+    @MainActor
+    static var tableURL: URL {
+        MenuBarLayoutTableAccess.tableURL
+    }
+
+    /// Whether macOS refuses to let Thaw read the table.
+    @MainActor
+    static var isTableUnreadable: Bool {
+        RuntimePreferenceStore.positionsDomainAccess() == .denied
     }
 }

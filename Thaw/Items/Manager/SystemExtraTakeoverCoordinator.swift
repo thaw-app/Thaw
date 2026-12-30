@@ -344,3 +344,22 @@ final class SystemExtraTakeoverCoordinator {
         ]
     }
 }
+
+extension SystemExtraTakeoverCoordinator {
+    /// Whether macOS lets the item hide only through its switch in System Settings.
+    static func hidesThroughSystemSwitch(_ identifier: String) -> Bool {
+        RuntimeModuleController.isGovernable(itemIdentifier: identifier)
+    }
+
+    /// Why each replacement that can't run is stopped, by the stand-in's raw value.
+    var replacementProblems: [String: String] {
+        var problems = [String: String]()
+        for item in SystemExtraItem.allCases {
+            switch status(for: item).phase {
+            case .off, .ready, .active: break
+            case let .unavailable(reason), let .failed(reason): problems[SystemExtraStandIn(item).rawValue] = reason
+            }
+        }
+        return problems
+    }
+}

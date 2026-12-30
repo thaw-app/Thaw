@@ -11,6 +11,9 @@ import PlatformRuntimeKit
 import Subprocess
 import System
 
+/// The kit's layout backups, named here so the Tools screens need not import it.
+typealias MenuBarLayoutBackups = PlatformRuntimeKit.MenuBarLayoutBackups
+
 /// Destructive troubleshooting helpers used by Settings → Tools.
 ///
 /// These operate on the current user's Library and TCC entries for Thaw's own

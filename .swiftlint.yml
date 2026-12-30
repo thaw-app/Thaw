@@ -120,6 +120,12 @@ custom_rules:
       - Thaw/MenuBar/Backends
       - Thaw/Items/Persistence/PositionStoreRecoveryEnvironment.swift
     severity: error
+  no_kit_in_features:
+    name: No Kit In Features
+    message: "Screens and preferences reach PlatformRuntimeKit through the engine; see Target layers in docs/ARCHITECTURE.md"
+    regex: '^import PlatformRuntimeKit'
+    included: Thaw/(Panels|Settings|Onboarding|Profiles|Preferences)/
+    severity: error
 
 # The Ice attribution line is optional: files whose last remaining
 # Baird-authored lines have been replaced drop it, and files that still carry

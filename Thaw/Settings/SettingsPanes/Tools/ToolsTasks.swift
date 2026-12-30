@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import Foundation
-import PlatformRuntimeKit
 
 /// Work the Troubleshooting page asks for that only the running app can do. Its settings process
 /// sends one over the link, after the person confirmed it there.
@@ -160,7 +159,7 @@ struct ToolsTaskPerformer {
             rebuildSavedLayout: { try await MaintenanceTools.resetMenuBarLayoutPositions()?.url.lastPathComponent },
             forgetStrandedRepairs: { appState.itemManager.forgetStrandedRepairs() },
             layoutTableExists: {
-                FileManager.default.fileExists(atPath: MenuBarLayoutTableAccess.tableURL.path(percentEncoded: false))
+                FileManager.default.fileExists(atPath: MenuBarPositionStoreProvider.tableURL.path(percentEncoded: false))
             },
             pause: { try? await Task.sleep(for: $0) },
             restartMenuBar: { try await MaintenanceTools.restartMenuBar() },
