@@ -106,17 +106,19 @@ extension MenuBarItemManager {
         let includeControlPeer = !context.usesCacheInventory || lastRead.isComplete
         let freshCanonicalUIDs = context.usesCacheInventory ? lastRead.freshCanonicalUIDs : nil
         let partition = NotShownOnBar.partitionVisibleLane(
-            visibleLive: context.visibleLive,
-            allItems: context.items,
-            visibleControlWidth: context.visibleControlWidth,
-            uidWidths: context.uidWidths,
-            displayBounds: context.capacity.displayBounds,
-            screens: screens,
-            overflowControlBounds: context.overflowControlBounds,
-            isBarSettled: isBarSettled,
-            includeVisibleControlPeer: includeControlPeer,
-            freshCanonicalUIDs: freshCanonicalUIDs,
-            countsMissingAsFolded: host.isNativeHidingActive() && context.isNativeOverflowActive && context.usesCacheInventory && lastRead.provesFolds(arrowUp: true),
+            .init(
+                visibleLive: context.visibleLive,
+                allItems: context.items,
+                visibleControlWidth: context.visibleControlWidth,
+                uidWidths: context.uidWidths,
+                displayBounds: context.capacity.displayBounds,
+                screens: screens,
+                overflowControlBounds: context.overflowControlBounds,
+                isBarSettled: isBarSettled,
+                includeVisibleControlPeer: includeControlPeer,
+                freshCanonicalUIDs: freshCanonicalUIDs,
+                countsMissingAsFolded: host.isNativeHidingActive() && context.isNativeOverflowActive && context.usesCacheInventory && lastRead.provesFolds(arrowUp: true)
+            ),
             isAuthoredVisible: { controller.authoredSection(for: $0.uniqueIdentifier) == .visible },
             isConcealed: {
                 ItemConcealment.isConcealed($0.uniqueIdentifier, in: overflowIDs)

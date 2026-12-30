@@ -65,7 +65,7 @@ struct OutForNowTests {
     func roundTrip() throws {
         let left = try Self.rows.merging(#require(Self.leftSeats(Self.rows))) { $1 }
         let back = try #require(NativeRevealSeats.returnSeats(
-            order: Self.visible, returning: Set(Self.group), weights: left, divider: 520, ascending: false, fixed: ["clock"], occupied: [521, 560, 700]
+            order: Self.visible, returning: Set(Self.group), weights: left, divider: 520, ascending: false, constraints: .init(fixed: ["clock"], occupied: [521, 560, 700])
         ))
         let table = left.merging(back) { $1 }
         #expect(Self.leftToRight(table).suffix(6) == Self.visible)

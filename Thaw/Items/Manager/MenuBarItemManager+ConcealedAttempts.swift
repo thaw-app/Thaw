@@ -152,7 +152,7 @@ extension MenuBarItemManager {
         case .showMenuInPlace:
             await revealAndPressConcealedItem(context.item, method: .showMenuInPlace, on: Bridging.activeMenuBarDisplayID, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure, controller: context.controller) ? .showMenuInPlace : nil
         case .revealAndPress, .revealAndClick:
-            await revealInPlaceAndClick(item: context.item, with: context.mouseButton, on: context.otherDisplay, trying: attempt, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure, posting: context.posting, controller: context.controller)
+            await revealInPlaceAndClick(context: context, trying: attempt, alreadyRevealed: alreadyRevealed, keepRevealOnFailure: keepRevealOnFailure)
         }
     }
 }

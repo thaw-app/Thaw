@@ -143,14 +143,16 @@ struct NotShownOnBarTests {
         let uidWidths = Dictionary(uniqueKeysWithValues: allItems.map { ($0.uniqueIdentifier, $0.bounds.width) })
 
         let partition = NotShownOnBar.partitionVisibleLane(
-            visibleLive: allItems,
-            allItems: allItems,
-            visibleControlWidth: 31,
-            uidWidths: uidWidths,
-            displayBounds: primaryDisplay,
-            screens: Self.screens,
-            overflowControlBounds: arrowBounds,
-            isBarSettled: true,
+            .init(
+                visibleLive: allItems,
+                allItems: allItems,
+                visibleControlWidth: 31,
+                uidWidths: uidWidths,
+                displayBounds: primaryDisplay,
+                screens: Self.screens,
+                overflowControlBounds: arrowBounds,
+                isBarSettled: true
+            ),
             isAuthoredVisible: { _ in true },
             isConcealed: { $0.windowID == concealed.windowID }
         )
@@ -171,17 +173,19 @@ struct NotShownOnBarTests {
         let folded = item("Memory", x: 1088, width: 29, windowID: 2)
         let items = [seated, folded]
         let partition = NotShownOnBar.partitionVisibleLane(
-            visibleLive: items,
-            allItems: items,
-            visibleControlWidth: 21,
-            uidWidths: Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0.bounds.width) }),
-            displayBounds: Self.screens[0],
-            screens: Self.screens,
-            overflowControlBounds: [],
-            isBarSettled: true,
-            includeVisibleControlPeer: false,
-            freshCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seated.uniqueIdentifier)],
-            countsMissingAsFolded: arrowUp,
+            .init(
+                visibleLive: items,
+                allItems: items,
+                visibleControlWidth: 21,
+                uidWidths: Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0.bounds.width) }),
+                displayBounds: Self.screens[0],
+                screens: Self.screens,
+                overflowControlBounds: [],
+                isBarSettled: true,
+                includeVisibleControlPeer: false,
+                freshCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seated.uniqueIdentifier)],
+                countsMissingAsFolded: arrowUp
+            ),
             isAuthoredVisible: { _ in true },
             isConcealed: { _ in false }
         )
@@ -207,15 +211,17 @@ struct NotShownOnBarTests {
         let uidWidths = [freshMedium.uniqueIdentifier: CGFloat(68), freshWiFi.uniqueIdentifier: CGFloat(22)]
 
         let partition = NotShownOnBar.partitionVisibleLane(
-            visibleLive: visibleLive,
-            allItems: allItems,
-            visibleControlWidth: 31,
-            uidWidths: uidWidths,
-            displayBounds: primaryDisplay,
-            screens: Self.screens,
-            overflowControlBounds: [],
-            isBarSettled: true,
-            includeVisibleControlPeer: false,
+            .init(
+                visibleLive: visibleLive,
+                allItems: allItems,
+                visibleControlWidth: 31,
+                uidWidths: uidWidths,
+                displayBounds: primaryDisplay,
+                screens: Self.screens,
+                overflowControlBounds: [],
+                isBarSettled: true,
+                includeVisibleControlPeer: false
+            ),
             isAuthoredVisible: { _ in true },
             isConcealed: { _ in false }
         )
@@ -240,14 +246,16 @@ struct NotShownOnBarTests {
         ) == .otherDisplay)
 
         let partition = NotShownOnBar.partitionVisibleLane(
-            visibleLive: allItems,
-            allItems: allItems,
-            visibleControlWidth: 31,
-            uidWidths: uidWidths,
-            displayBounds: primaryDisplay,
-            screens: Self.screens,
-            overflowControlBounds: [],
-            isBarSettled: true,
+            .init(
+                visibleLive: allItems,
+                allItems: allItems,
+                visibleControlWidth: 31,
+                uidWidths: uidWidths,
+                displayBounds: primaryDisplay,
+                screens: Self.screens,
+                overflowControlBounds: [],
+                isBarSettled: true
+            ),
             isAuthoredVisible: { _ in true },
             isConcealed: { _ in false }
         )
@@ -270,14 +278,16 @@ struct NotShownOnBarTests {
 
         let uidWidths = Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0.bounds.width) })
         let partition = NotShownOnBar.partitionVisibleLane(
-            visibleLive: items,
-            allItems: items,
-            visibleControlWidth: 31,
-            uidWidths: uidWidths,
-            displayBounds: Self.screens[0],
-            screens: Self.screens,
-            overflowControlBounds: overflow,
-            isBarSettled: true,
+            .init(
+                visibleLive: items,
+                allItems: items,
+                visibleControlWidth: 31,
+                uidWidths: uidWidths,
+                displayBounds: Self.screens[0],
+                screens: Self.screens,
+                overflowControlBounds: overflow,
+                isBarSettled: true
+            ),
             isAuthoredVisible: { _ in true },
             isConcealed: { _ in false }
         )
@@ -304,16 +314,18 @@ struct NotShownOnBarTests {
         ]
         let uidWidths = Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0.bounds.width) })
         let partition = NotShownOnBar.partitionVisibleLane(
-            visibleLive: items,
-            allItems: items,
-            visibleControlWidth: 31,
-            uidWidths: uidWidths,
-            displayBounds: Self.screens[0],
-            screens: Self.screens,
-            overflowControlBounds: overflow,
-            isBarSettled: true,
-            includeVisibleControlPeer: false,
-            freshCanonicalUIDs: freshUIDs,
+            .init(
+                visibleLive: items,
+                allItems: items,
+                visibleControlWidth: 31,
+                uidWidths: uidWidths,
+                displayBounds: Self.screens[0],
+                screens: Self.screens,
+                overflowControlBounds: overflow,
+                isBarSettled: true,
+                includeVisibleControlPeer: false,
+                freshCanonicalUIDs: freshUIDs
+            ),
             isAuthoredVisible: { _ in true },
             isConcealed: { _ in false }
         )

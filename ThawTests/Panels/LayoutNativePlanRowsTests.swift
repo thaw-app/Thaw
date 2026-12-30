@@ -29,12 +29,14 @@ struct LayoutNativePlanRowsTests {
         LayoutAbsentItems.adding(
             to: items,
             in: section,
-            order: Self.order,
-            concealed: Set(Self.ids),
-            allowsAlwaysHidden: true,
-            present: present,
-            runningBundleIDs: ["com.bjango.istatmenus.status", "com.1password.1password", "com.getdropbox.dropbox", "org.cryptomator"],
-            nativeHiding: nativeHiding
+            context: .init(
+                order: Self.order,
+                concealed: Set(Self.ids),
+                allowsAlwaysHidden: true,
+                present: present,
+                runningBundleIDs: ["com.bjango.istatmenus.status", "com.1password.1password", "com.getdropbox.dropbox", "org.cryptomator"],
+                nativeHiding: nativeHiding
+            )
         ).map(\.uniqueIdentifier)
     }
 

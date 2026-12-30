@@ -165,66 +165,71 @@ nonisolated enum NotShownOnBar {
         let concealedCount: Int
     }
 
+    /// Visible-lane items, widths, and display geometry snapshotted for partitioning.
+    struct VisibleLaneInput {
+        let visibleLive: [MenuBarItem]
+        let allItems: [MenuBarItem]
+        let visibleControlWidth: CGFloat
+        let uidWidths: [String: CGFloat]
+        let displayBounds: CGRect
+        let screens: [CGRect]
+        let overflowControlBounds: [CGRect]
+        let isBarSettled: Bool
+        var includeVisibleControlPeer = true
+        var freshCanonicalUIDs: Set<String>?
+        var countsMissingAsFolded = false
+    }
+
     /// Classifies authored-visible items into parked, seated, and already-concealed buckets
     /// using only on-bar, visible, unconcealed peers on the active display.
     ///
     /// macOS can fold Thaw's own icon behind its arrow with the items beside it, and they are then in no fresh snapshot.
     /// `countsMissingAsFolded` says the arrow is up and every owner answered, so an item missing from the snapshot is behind the arrow.
     static func partitionVisibleLane(
-        visibleLive: [MenuBarItem],
-        allItems: [MenuBarItem],
-        visibleControlWidth: CGFloat,
-        uidWidths: [String: CGFloat],
-        displayBounds: CGRect,
-        screens: [CGRect],
-        overflowControlBounds: [CGRect],
-        isBarSettled: Bool,
-        includeVisibleControlPeer: Bool = true,
-        freshCanonicalUIDs: Set<String>? = nil,
-        countsMissingAsFolded: Bool = false,
+        _ input: VisibleLaneInput,
         isAuthoredVisible: (MenuBarItem) -> Bool,
         isConcealed: (MenuBarItem) -> Bool
     ) -> VisibleLanePartition {
         let peers = visibleOnBarPeers(
-            in: allItems,
-            on: displayBounds,
-            overflowControlBounds: overflowControlBounds,
-            includeVisibleControl: includeVisibleControlPeer,
-            freshCanonicalUIDs: freshCanonicalUIDs
+            in: input.allItems,
+            on: input.displayBounds,
+            overflowControlBounds: input.overflowControlBounds,
+            includeVisibleControl: input.includeVisibleControlPeer,
+            freshCanonicalUIDs: input.freshCanonicalUIDs
         ) { item in
             isAuthoredVisible(item) && !isConcealed(item)
         }
         var parkedItems = [OverflowDeficits.ParkedItem]()
         var seatedUIDs = Set<String>()
-        var seatedWidth = visibleControlWidth
+        var seatedWidth = input.visibleControlWidth
         var concealedCount = 0
-        for item in visibleLive {
+        for item in input.visibleLive {
             if isConcealed(item) {
                 concealedCount += 1
                 continue
             }
             let canonicalUID = MenuBarItemTag.canonicalPersistentIdentifier(item.uniqueIdentifier)
-            if let freshCanonicalUIDs, !freshCanonicalUIDs.contains(canonicalUID) {
-                if countsMissingAsFolded, isBarSettled, FoldedAbsentees.isMovable(namespace: FoldedAbsentees.namespace(of: canonicalUID)) {
-                    parkedItems.append(.init(canonicalUID: canonicalUID, measuredWidth: uidWidths[item.uniqueIdentifier] ?? item.bounds.width))
+            if let freshCanonicalUIDs = input.freshCanonicalUIDs, !freshCanonicalUIDs.contains(canonicalUID) {
+                if input.countsMissingAsFolded, input.isBarSettled, FoldedAbsentees.isMovable(namespace: FoldedAbsentees.namespace(of: canonicalUID)) {
+                    parkedItems.append(.init(canonicalUID: canonicalUID, measuredWidth: input.uidWidths[item.uniqueIdentifier] ?? item.bounds.width))
                 }
                 continue
             }
             let evidence = parkingEvidence(
                 item,
                 among: peers,
-                screens: screens,
-                activeDisplayBounds: displayBounds,
-                overflowControlBounds: overflowControlBounds
+                screens: input.screens,
+                activeDisplayBounds: input.displayBounds,
+                overflowControlBounds: input.overflowControlBounds
             )
             switch evidence {
-            case .definite where isBarSettled:
+            case .definite where input.isBarSettled:
                 parkedItems.append(.init(canonicalUID: canonicalUID, measuredWidth: item.bounds.width))
             case .definite, .overlap, .otherDisplay:
                 break
             case .none:
                 seatedUIDs.insert(canonicalUID)
-                seatedWidth += uidWidths[item.uniqueIdentifier] ?? 0
+                seatedWidth += input.uidWidths[item.uniqueIdentifier] ?? 0
             }
         }
         return VisibleLanePartition(
