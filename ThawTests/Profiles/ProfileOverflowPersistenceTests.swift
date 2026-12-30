@@ -40,8 +40,8 @@ struct ProfileOverflowPersistenceTests {
             sectionItemOrder: [.visible: [a, b, c].map(\.uniqueIdentifier)]
         )
 
-        try withManager { profileManager in
-            let snapshot = profileManager.captureCurrentLayout(from: manager, groups: .empty)
+        try withManager { _ in
+            let snapshot = ProfileLiveState.captureCurrentLayout(from: manager, groups: .empty)
 
             #expect(snapshot.itemOrder?[MenuBarSectionName.visible.rawValue] == [a, b, c].map(\.uniqueIdentifier))
             #expect(snapshot.savedSectionOrder[MenuBarSectionName.visible.rawValue] == [a, b, c].map(\.uniqueIdentifier))
@@ -65,8 +65,8 @@ struct ProfileOverflowPersistenceTests {
             sectionItemOrder: [.visible: [a, b, c].map(\.uniqueIdentifier)]
         )
 
-        try withManager { profileManager in
-            let snapshot = profileManager.captureCurrentLayout(from: manager, groups: .empty)
+        try withManager { _ in
+            let snapshot = ProfileLiveState.captureCurrentLayout(from: manager, groups: .empty)
 
             #expect(snapshot.itemOrder?[MenuBarSectionName.visible.rawValue] == [a, b, c].map(\.uniqueIdentifier))
             #expect(snapshot.itemSectionMap?[b.uniqueIdentifier] == MenuBarSectionName.visible.rawValue)
@@ -86,8 +86,8 @@ struct ProfileOverflowPersistenceTests {
             sectionItemOrder: [.visible: [a, c].map(\.uniqueIdentifier), .hidden: [b.uniqueIdentifier]]
         )
 
-        try withManager { profileManager in
-            let snapshot = profileManager.captureCurrentLayout(from: manager, groups: .empty)
+        try withManager { _ in
+            let snapshot = ProfileLiveState.captureCurrentLayout(from: manager, groups: .empty)
 
             #expect(snapshot.itemOrder?[MenuBarSectionName.visible.rawValue] == [a, c].map(\.uniqueIdentifier))
             #expect(snapshot.itemOrder?[MenuBarSectionName.hidden.rawValue] == [b.uniqueIdentifier])

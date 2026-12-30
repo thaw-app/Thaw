@@ -1322,7 +1322,7 @@ extension ControlItem {
     private func performPlainClick(menuBarManager: MenuBarManager) {
         switch Self.plainClickAction(identifier: identifier, swapsOnClick: configuration.swapOnThawIconClick, searchesOnClick: configuration.searchOnThawIconClick) {
         case .toggleSection: toggleOwnSection(menuBarManager: menuBarManager)
-        case .swap: menuBarManager.toggleSwap()
+        case .swap: menuBarManager.swap.toggleSwap()
         case .toggleSearch: menuBarManager.searchPanel.toggleForThawIconClick()
         }
     }

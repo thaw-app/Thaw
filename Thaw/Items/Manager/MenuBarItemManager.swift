@@ -760,7 +760,7 @@ final class MenuBarItemManager {
     /// Computes the per-section order dict from cache with the same filter and
     /// closed-app preservation saveSectionOrder uses, without writing it.
     ///
-    /// ProfileManager.captureCurrentLayout shares this so a profile's
+    /// ProfileLiveState.captureCurrentLayout shares this so a profile's
     /// itemOrder matches savedSectionOrder; a raw cache snapshot drifted from
     /// it and made closed apps look unmanaged on re-apply.
     ///

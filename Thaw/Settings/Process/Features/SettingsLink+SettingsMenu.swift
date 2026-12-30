@@ -36,9 +36,9 @@ enum SettingsMenuLink {
     static func app(_ menuBarManager: MenuBarManager) -> SettingsAppFeature {
         app(
             state: { [weak menuBarManager] in
-                menuBarManager.map { State(isSwapped: $0.isSwapped, isZenModeActive: $0.isZenModeActive) }
+                menuBarManager.map { State(isSwapped: $0.swap.isSwapped, isZenModeActive: $0.isZenModeActive) }
             },
-            toggleSwap: { [weak menuBarManager] in menuBarManager?.toggleSwap() },
+            toggleSwap: { [weak menuBarManager] in menuBarManager?.swap.toggleSwap() },
             toggleZenMode: { [weak menuBarManager] in menuBarManager?.toggleZenMode() }
         )
     }
@@ -73,7 +73,7 @@ enum SettingsMenuLink {
     /// until then, since a label could name the wrong action.
     static func state(of menuBarManager: MenuBarManager, remote: SettingsRemote?, mirror: Mirror = .shared) -> State? {
         guard remote != nil else {
-            return State(isSwapped: menuBarManager.isSwapped, isZenModeActive: menuBarManager.isZenModeActive)
+            return State(isSwapped: menuBarManager.swap.isSwapped, isZenModeActive: menuBarManager.isZenModeActive)
         }
         return mirror.state
     }

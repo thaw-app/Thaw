@@ -288,9 +288,9 @@ struct SwapBarView: View {
     /// since an icon alone would not say what it does.
     private var swapControl: some View {
         let manager = appState.menuBarManager
-        let isOn = manager.isSwapped
+        let isOn = manager.swap.isSwapped
         return Button {
-            if !manager.toggleSwap() {
+            if !manager.swap.toggleSwap() {
                 Self.diagLog.debug("swap bar: swap refused")
             }
         } label: {

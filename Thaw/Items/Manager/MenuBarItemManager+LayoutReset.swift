@@ -464,7 +464,7 @@ extension MenuBarItemManager {
     }
 
     private func executeReset(for target: SectionResetTarget) async throws -> Int {
-        appState?.menuBarManager.clearSwapState() // Reassigning every item invalidates the swap state and the overflow width memo.
+        appState?.menuBarManager.swap.clearSwapState() // Reassigning every item invalidates the swap state and the overflow width memo.
         forgetOverflowMemory()
         switch target {
         case .freshInstallHidden:

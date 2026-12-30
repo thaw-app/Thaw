@@ -862,41 +862,11 @@
     "file": "Thaw/MenuBar/MenuBarManager.swift",
     "line": 21
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 611 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 509 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
    "severity": "error"
-  }
- },
- {
-  "text": "    func toggleSwap() -> Bool {",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/MenuBar/MenuBarManager.swift",
-    "line": 599
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 74 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    func toggleSwap() -> Bool {",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/MenuBar/MenuBarManager.swift",
-    "line": 607
-   },
-   "reason": "Function should have complexity 10 or less; currently complexity is 11",
-   "ruleDescription": "Complexity of function bodies should be limited.",
-   "ruleIdentifier": "cyclomatic_complexity",
-   "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
   }
  },
  {
@@ -905,9 +875,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/MenuBar/MenuBarManager.swift",
-    "line": 858
+    "line": 731
    },
-   "reason": "File should contain 400 lines or less: currently contains 858",
+   "reason": "File should contain 400 lines or less: currently contains 731",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -1265,9 +1235,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Profiles/ProfileManager.swift",
-    "line": 999
+    "line": 856
    },
-   "reason": "File should contain 400 lines or less: currently contains 999",
+   "reason": "File should contain 400 lines or less: currently contains 856",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

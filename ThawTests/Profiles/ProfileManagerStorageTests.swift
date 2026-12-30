@@ -708,11 +708,11 @@ struct ProfileManagerStorageTests {
 
     @Test("The current layout snapshot carries the item manager's placement")
     func currentLayoutSnapshot() throws {
-        try ProfileTestDirectory.withManager(seeding: []) { manager, _ in
+        try ProfileTestDirectory.withManager(seeding: []) { _, _ in
             let appState = AppState()
             Defaults.set(["com.example:item": "Example"], forKey: .menuBarItemCustomNames)
             Defaults.set(["com.example:item": Data([7])], forKey: .menuBarItemHotkeys)
-            let snapshot = manager.currentLayoutSnapshot(from: appState)
+            let snapshot = ProfileLiveState.currentLayoutSnapshot(from: appState)
             #expect(snapshot.customNames == ["com.example:item": "Example"])
             #expect(snapshot.itemHotkeys == ["com.example:item": Data([7])])
             #expect(snapshot.newItemsPlacement == appState.itemManager.newItemsPlacement)
