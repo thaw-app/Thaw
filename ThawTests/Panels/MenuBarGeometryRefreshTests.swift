@@ -1529,48 +1529,54 @@ private final class GeometryRefreshHarness {
     }
 
     lazy var refresh = MenuBarGeometryRefresh(
-        read: { [weak self] minimumReadTime, refreshOwners in
-            guard let self else { return nil }
-            readCount += 1
-            readRequirements.append(minimumReadTime)
-            readsForceFresh.append(refreshOwners)
-            value.readAt = clock.now
-            if let readOperation {
-                return await readOperation()
+        sources: .init(
+            read: { [weak self] minimumReadTime, refreshOwners in
+                guard let self else { return nil }
+                readCount += 1
+                readRequirements.append(minimumReadTime)
+                readsForceFresh.append(refreshOwners)
+                value.readAt = clock.now
+                if let readOperation {
+                    return await readOperation()
+                }
+                return value
+            },
+            readVisible: { [weak self] in
+                self?.visibleReadCount += 1
+                return await self?.readVisible?()
+            },
+            readPlacedFrame: readPlacedFrame,
+            menuGeneration: { [weak self] in self?.menuGeneration },
+            notchFrame: { [weak self] in self?.notchFrame },
+            nativeOverflowBounds: { [weak self] in self?.nativeOverflowBounds ?? [] },
+            isRevealed: { [weak self] in self?.isRevealed ?? false },
+            currentSnapshot: { [weak self] in
+                self?.publishedSnapshots.last ?? self?.initialSnapshot ?? .init(itemBounds: [], chevronFrame: .zero)
             }
-            return value
-        },
-        readVisible: { [weak self] in
-            self?.visibleReadCount += 1
-            return await self?.readVisible?()
-        },
-        readPlacedFrame: readPlacedFrame,
-        menuGeneration: { [weak self] in self?.menuGeneration },
-        notchFrame: { [weak self] in self?.notchFrame },
-        nativeOverflowBounds: { [weak self] in self?.nativeOverflowBounds ?? [] },
-        isRevealed: { [weak self] in self?.isRevealed ?? false },
-        currentSnapshot: { [weak self] in
-            self?.publishedSnapshots.last ?? self?.initialSnapshot ?? .init(itemBounds: [], chevronFrame: .zero)
-        },
-        publish: { [weak self] snapshot in
-            self?.publishedSnapshots.append(snapshot)
-            self?.publishContinuation.yield(snapshot)
-        },
-        setPending: { [weak self] pending, _ in
-            self?.isPending = pending
-            self?.pendingChanges.append(pending)
-            if !pending {
-                self?.drawnSnapshot = self?.publishedSnapshots.last
-                self?.completionContinuation.yield()
+        ),
+        output: .init(
+            publish: { [weak self] snapshot in
+                self?.publishedSnapshots.append(snapshot)
+                self?.publishContinuation.yield(snapshot)
+            },
+            setPending: { [weak self] pending, _ in
+                self?.isPending = pending
+                self?.pendingChanges.append(pending)
+                if !pending {
+                    self?.drawnSnapshot = self?.publishedSnapshots.last
+                    self?.completionContinuation.yield()
+                }
             }
-        },
-        heldInput: { [weak self] in
-            guard let self else { return .init() }
-            if !nextHeldInputs.isEmpty { heldInput = nextHeldInputs.removeFirst() }
-            return heldInput
-        },
-        now: { [clock] in clock.now },
-        sleep: { [clock] in try await clock.sleep(for: $0) }
+        ),
+        timing: .init(
+            heldInput: { [weak self] in
+                guard let self else { return .init() }
+                if !nextHeldInputs.isEmpty { heldInput = nextHeldInputs.removeFirst() }
+                return heldInput
+            },
+            now: { [clock] in clock.now },
+            sleep: { [clock] in try await clock.sleep(for: $0) }
+        )
     )
 
     func settle() async {

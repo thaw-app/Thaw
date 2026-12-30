@@ -358,9 +358,11 @@ struct MenuBarAppearanceItemsTests {
             notch: .none
         ).trailing
         let updated = MenuBarSplitPillGeometry.followingVisibleEdge(
-            .init(x: 1583, screenFrame: primary), itemBounds: snapshot.itemBounds,
-            stableTrailingBounds: stable, screenFrame: destination, revealedSection: nil,
-            sourceScreenFrame: snapshot.sourceScreenFrame
+            .init(x: 1583, screenFrame: primary),
+            state: .init(
+                itemBounds: snapshot.itemBounds, stableTrailingBounds: stable, screenFrame: destination,
+                revealedSection: nil, sourceScreenFrame: snapshot.sourceScreenFrame
+            )
         )
         #expect(updated.itemBounds.map(\.minX).min() == destination.maxX - 337)
         #expect(updated.stableTrailingBounds.minX == stable.minX - 31)

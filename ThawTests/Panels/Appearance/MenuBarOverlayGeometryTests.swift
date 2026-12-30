@@ -192,10 +192,12 @@ struct MenuBarOverlayGeometryTests {
         let stable = CGRect(x: 1294, y: 0, width: 200, height: 24)
         let result = MenuBarSplitPillGeometry.followingVisibleEdge(
             MenuBarLeadingEdgeSample(x: 1200, screenFrame: screen),
-            itemBounds: items,
-            stableTrailingBounds: stable,
-            screenFrame: screen,
-            revealedSection: nil
+            state: .init(
+                itemBounds: items,
+                stableTrailingBounds: stable,
+                screenFrame: screen,
+                revealedSection: nil
+            )
         )
         #expect(result.itemBounds.count == 2)
         #expect(result.itemBounds.last == CGRect(x: 1200, y: 0, width: 100, height: 24))
@@ -203,10 +205,12 @@ struct MenuBarOverlayGeometryTests {
 
         let unchanged = MenuBarSplitPillGeometry.followingVisibleEdge(
             MenuBarLeadingEdgeSample(x: 1300.5, screenFrame: screen),
-            itemBounds: items,
-            stableTrailingBounds: stable,
-            screenFrame: screen,
-            revealedSection: nil
+            state: .init(
+                itemBounds: items,
+                stableTrailingBounds: stable,
+                screenFrame: screen,
+                revealedSection: nil
+            )
         )
         #expect(unchanged.itemBounds == items, "a sub-point drift changes nothing")
     }

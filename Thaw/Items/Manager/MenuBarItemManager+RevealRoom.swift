@@ -120,12 +120,14 @@ extension MenuBarItemManager {
             authoredVisible: (controller.sectionItemOrder[.visible] ?? []) + itemCache[.visible].map(\.uniqueIdentifier),
             clickedApp: app,
             concealed: concealed,
-            need: need,
-            free: free,
-            arrowUp: arrowUp && store.knownFree == nil,
-            widths: arrowUp ? [:] : widths,
-            // Returning items leave the measured room uncertain, and then one app may not be enough.
-            isRoomCertain: returning.isEmpty,
+            room: .init(
+                need: need,
+                free: free,
+                arrowUp: arrowUp && store.knownFree == nil,
+                widths: arrowUp ? [:] : widths,
+                // Returning items leave the measured room uncertain, and then one app may not be enough.
+                isRoomCertain: returning.isEmpty
+            ),
             leavingFirst: HiddenWhenFull.apps()
         )
         let freed = free + onBar.filter { added.contains(MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier)) }

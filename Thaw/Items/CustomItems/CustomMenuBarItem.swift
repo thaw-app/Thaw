@@ -26,22 +26,27 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
     var click: Click
     var actions: [CustomItemAction]
 
+    /// Visual defaults for a newly created custom item.
+    nonisolated struct Appearance: Equatable {
+        var icon: [String: String] = ["symbol": CustomMenuBarItem.defaultSymbol]
+        var usesAppIcon = false
+        var showsAppBadge = true
+    }
+
     init(
         id: UUID = UUID(),
         slot: Int,
         name: String,
-        icon: [String: String] = ["symbol": Self.defaultSymbol],
-        usesAppIcon: Bool = false,
-        showsAppBadge: Bool = true,
+        appearance: Appearance = .init(),
         click: Click = .runAction,
         actions: [CustomItemAction] = []
     ) {
         self.id = id
         self.slot = slot
         self.name = name
-        self.icon = icon
-        self.usesAppIcon = usesAppIcon
-        self.showsAppBadge = showsAppBadge
+        self.icon = appearance.icon
+        self.usesAppIcon = appearance.usesAppIcon
+        self.showsAppBadge = appearance.showsAppBadge
         self.click = click
         self.actions = actions
     }

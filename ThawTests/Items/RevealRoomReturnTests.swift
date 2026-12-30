@@ -20,7 +20,7 @@ struct RevealRoomReturnTests {
         let returning = state.items(at: start + delay)
         return RevealRoomPlan.switchedOff(
             drawnVisible: drawn + returning.sorted(), clickedApp: "com.bjango.istatmenus.status", concealed: [],
-            need: 143, free: returning.isEmpty ? measuredFree : 0, arrowUp: false
+            room: .init(need: 143, free: returning.isEmpty ? measuredFree : 0, arrowUp: false)
         )
     }
 

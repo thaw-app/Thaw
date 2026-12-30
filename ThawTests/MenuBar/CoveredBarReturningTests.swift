@@ -39,7 +39,7 @@ struct CoveredBarReturningTests {
         #expect(!CoveredBar.areDrawn(["StatusItemTest:Item-0"], in: [entry(8, 100)], bundle: name))
         #expect(RevealRoomPlan.switchedOff(
             drawnVisible: ["StatusItemTest:Item-0", "com.apple.controlcenter:Clock"],
-            clickedApp: "com.example.one", concealed: [], need: 40, free: 0, arrowUp: false
+            clickedApp: "com.example.one", concealed: [], room: .init(need: 40, free: 0, arrowUp: false)
         ) == ["StatusItemTest:Item-0"])
     }
 
