@@ -121,11 +121,13 @@ struct OverflowReturnAnswerTests {
         let replanned = MenuBarItemManager.reservingConcealedFailedItems(
             in: raw,
             context: context,
-            budget: 100,
-            seatedCanonicalUIDs: [seated],
-            concealedFailedCanonicalUIDs: [],
-            groups: groups,
-            heldReturns: [failed]
+            using: .init(
+                budget: 100,
+                seatedCanonicalUIDs: [seated],
+                concealedFailedCanonicalUIDs: [],
+                groups: groups,
+                heldReturns: [failed]
+            )
         )
         #expect(replanned.overflowUIDs == [failed])
     }

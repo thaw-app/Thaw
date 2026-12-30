@@ -10,31 +10,73 @@ import MenuBarModel
 import ThawLayout
 
 extension MenuBarItemManager {
+    /// Shared per-pass inputs passed across overflow plan resolution, deferral, and fallback helpers.
+    nonisolated struct OverflowResolutionInput {
+        let context: OverflowPlanContext
+        let candidate: OverflowDeficits
+        let partition: NotShownOnBar.VisibleLanePartition
+        let occlusion: OverflowDeficits.Update
+        let occludedWidth: CGFloat
+        let parked: OverflowDeficits.Update
+        let carriedAfterPrune: CGFloat?
+        let confirmedSeatedWidth: CGFloat?
+        let wasPendingOnDisplay: Bool
+        let readGeneration: UInt64?
+        let groupPolicy: MenuBarItemGroupPolicy.GroupSet
+    }
+
+    /// Lane state and budget needed to spare confirmed-seated items from an overflow plan.
+    nonisolated struct SeatedProtectionInput {
+        let seatedCanonicalUIDs: Set<String>
+        let parkedCanonicalUIDs: Set<String>
+        let groups: MenuBarItemGroupPolicy.GroupSet
+        let originalDesiredFiltered: [String]
+        let originalSectionMap: [String: String]
+        var alwaysHiddenControlUID: String?
+        var uidWidths: [String: CGFloat]?
+        var budget: CGFloat?
+    }
+
+    /// Budget, group policy, and reserved sets for keeping confirmed-failed or held items in overflow.
+    nonisolated struct ReservedFailedInput {
+        let budget: CGFloat
+        let seatedCanonicalUIDs: Set<String>
+        let concealedFailedCanonicalUIDs: Set<String>
+        let groups: MenuBarItemGroupPolicy.GroupSet
+        var desiredFiltered: [String]?
+        var heldReturns: Set<String> = []
+    }
+
+    /// Budget, partition, and return-hold state applied on top of a baseline overflow plan.
+    nonisolated struct PictureHoldInput {
+        let budget: CGFloat
+        let groups: MenuBarItemGroupPolicy.GroupSet
+        let partition: NotShownOnBar.VisibleLanePartition
+        let failed: Set<String>
+        let concealed: Set<String>
+        let reading: OverflowStuckArrow.Reading?
+    }
+
     func planWithPictureHold(
         _ baseline: LayoutSolver.NotchOverflowResult,
         context: OverflowPlanContext,
-        budget: CGFloat,
-        groups: MenuBarItemGroupPolicy.GroupSet,
-        partition: NotShownOnBar.VisibleLanePartition,
-        failed: Set<String>,
-        concealed: Set<String>,
-        reading: OverflowStuckArrow.Reading?
+        using input: PictureHoldInput
     ) -> LayoutSolver.NotchOverflowResult {
-        let leaving = itemsLeavingFirst(context, planned: baseline.overflowUIDs, groups: groups)
+        let leaving = itemsLeavingFirst(context, planned: baseline.overflowUIDs, groups: input.groups)
         let held = blockedNativeReturns(
             visibleLive: context.visibleLive,
-            concealed: concealed,
+            concealed: input.concealed,
             display: context.display,
-            reading: reading
+            reading: input.reading
         ).union(leaving)
         // Drawn or not, they are meant to go, so nothing may keep them for being drawn.
-        let staying = partition.seatedCanonicalUIDs.subtracting(leaving.map(MenuBarItemTag.canonicalPersistentIdentifier))
+        let staying = input.partition.seatedCanonicalUIDs.subtracting(leaving.map(MenuBarItemTag.canonicalPersistentIdentifier))
         return planKeepingAppsForPictures(
             desiredFiltered: context.desiredFiltered,
             controlUIDs: context.controlUIDs,
             uidWidths: context.uidWidths,
-            availableWidth: budget,
-            groups: groups,
+            availableWidth: input.budget,
+            groups: input.groups,
             heldReturns: held
         ) { desired, groups, available, kept in
             let replanned = kept.isEmpty ? baseline : LayoutSolver.planNotchOverflow(
@@ -48,26 +90,20 @@ extension MenuBarItemManager {
             )
             guard !kept.isEmpty || !held.isEmpty else { return baseline }
             let seated = staying.subtracting(kept)
-            let reserved = Self.reservingConcealedFailedItems(
-                in: replanned,
-                context: context,
-                budget: available,
-                seatedCanonicalUIDs: seated,
-                concealedFailedCanonicalUIDs: failed.intersection(concealed).subtracting(kept),
-                groups: groups,
-                desiredFiltered: desired,
-                heldReturns: held
-            )
+            let concealedFailed = input.failed.intersection(input.concealed).subtracting(kept)
+            let reserved = Self.reservingConcealedFailedItems(in: replanned, context: context, using: .init(budget: available, seatedCanonicalUIDs: seated, concealedFailedCanonicalUIDs: concealedFailed, groups: groups, desiredFiltered: desired, heldReturns: held))
             return Self.protectingSeatedItems(
                 in: reserved,
-                seatedCanonicalUIDs: seated,
-                parkedCanonicalUIDs: Set(partition.parkedItems.map(\.canonicalUID)).subtracting(kept),
-                groups: groups,
-                originalDesiredFiltered: desired,
-                originalSectionMap: context.sectionMap,
-                alwaysHiddenControlUID: context.controlUIDs.alwaysHidden,
-                uidWidths: context.uidWidths,
-                budget: available
+                using: .init(
+                    seatedCanonicalUIDs: seated,
+                    parkedCanonicalUIDs: Set(input.partition.parkedItems.map(\.canonicalUID)).subtracting(kept),
+                    groups: groups,
+                    originalDesiredFiltered: desired,
+                    originalSectionMap: context.sectionMap,
+                    alwaysHiddenControlUID: context.controlUIDs.alwaysHidden,
+                    uidWidths: context.uidWidths,
+                    budget: available
+                )
             ).result
         }
     }

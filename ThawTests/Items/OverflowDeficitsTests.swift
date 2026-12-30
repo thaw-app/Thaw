@@ -684,11 +684,13 @@ struct OverflowDeficitsTests {
 
         let protected = MenuBarItemManager.protectingSeatedItems(
             in: raw,
-            seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedA)],
-            parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(foldedItem)],
-            groups: .empty,
-            originalDesiredFiltered: desired,
-            originalSectionMap: sectionMap
+            using: .init(
+                seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedA)],
+                parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(foldedItem)],
+                groups: .empty,
+                originalDesiredFiltered: desired,
+                originalSectionMap: sectionMap
+            )
         )
         #expect(protected.sparedSeated == [seatedA])
         #expect(protected.result.overflowUIDs.isEmpty)
@@ -697,11 +699,13 @@ struct OverflowDeficitsTests {
         // When no parked item exists (pure geometric overcommitment), seated items are not spared.
         let pureGeometric = MenuBarItemManager.protectingSeatedItems(
             in: raw,
-            seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedA)],
-            parkedCanonicalUIDs: [],
-            groups: .empty,
-            originalDesiredFiltered: desired,
-            originalSectionMap: sectionMap
+            using: .init(
+                seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedA)],
+                parkedCanonicalUIDs: [],
+                groups: .empty,
+                originalDesiredFiltered: desired,
+                originalSectionMap: sectionMap
+            )
         )
         #expect(pureGeometric.sparedSeated.isEmpty)
         #expect(pureGeometric.result.overflowUIDs == [seatedA])
@@ -747,12 +751,14 @@ struct OverflowDeficitsTests {
         // Strict subset: seatedS is spared while itemX remains overflowed before the Always Hidden divider.
         let strictSubset = MenuBarItemManager.protectingSeatedItems(
             in: rawWithAH,
-            seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedS)],
-            parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
-            groups: .empty,
-            originalDesiredFiltered: desiredWithAH,
-            originalSectionMap: sectionMap,
-            alwaysHiddenControlUID: ahCtrl
+            using: .init(
+                seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedS)],
+                parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
+                groups: .empty,
+                originalDesiredFiltered: desiredWithAH,
+                originalSectionMap: sectionMap,
+                alwaysHiddenControlUID: ahCtrl
+            )
         )
         #expect(strictSubset.sparedSeated == [seatedS])
         #expect(strictSubset.result.overflowUIDs == [itemX])
@@ -766,15 +772,17 @@ struct OverflowDeficitsTests {
         // All overflowed items spared: original order and section map are preserved intact.
         let allSpared = MenuBarItemManager.protectingSeatedItems(
             in: rawWithAH,
-            seatedCanonicalUIDs: [
-                MenuBarItemTag.canonicalPersistentIdentifier(itemX),
-                MenuBarItemTag.canonicalPersistentIdentifier(seatedS),
-            ],
-            parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
-            groups: .empty,
-            originalDesiredFiltered: desiredWithAH,
-            originalSectionMap: sectionMap,
-            alwaysHiddenControlUID: ahCtrl
+            using: .init(
+                seatedCanonicalUIDs: [
+                    MenuBarItemTag.canonicalPersistentIdentifier(itemX),
+                    MenuBarItemTag.canonicalPersistentIdentifier(seatedS),
+                ],
+                parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
+                groups: .empty,
+                originalDesiredFiltered: desiredWithAH,
+                originalSectionMap: sectionMap,
+                alwaysHiddenControlUID: ahCtrl
+            )
         )
         #expect(allSpared.sparedSeated == [itemX, seatedS])
         #expect(allSpared.result.overflowUIDs.isEmpty)
@@ -793,11 +801,13 @@ struct OverflowDeficitsTests {
         )
         let noAH = MenuBarItemManager.protectingSeatedItems(
             in: rawNoAH,
-            seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedS)],
-            parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
-            groups: .empty,
-            originalDesiredFiltered: desiredNoAH,
-            originalSectionMap: sectionMap
+            using: .init(
+                seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seatedS)],
+                parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
+                groups: .empty,
+                originalDesiredFiltered: desiredNoAH,
+                originalSectionMap: sectionMap
+            )
         )
         #expect(noAH.result.overflowUIDs == [itemX])
         #expect(noAH.result.updatedDesiredFiltered == [visibleCtrl, seatedS, parkedP, hiddenCtrl, hiddenH, itemX])
@@ -827,12 +837,14 @@ struct OverflowDeficitsTests {
         #expect(rawGroup.overflowUIDs == [itemX, groupA, groupB])
         let sparedGroup = MenuBarItemManager.protectingSeatedItems(
             in: rawGroup,
-            seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(groupA)],
-            parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
-            groups: groupSet,
-            originalDesiredFiltered: desiredGroup,
-            originalSectionMap: groupSectionMap,
-            alwaysHiddenControlUID: ahCtrl
+            using: .init(
+                seatedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(groupA)],
+                parkedCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(parkedP)],
+                groups: groupSet,
+                originalDesiredFiltered: desiredGroup,
+                originalSectionMap: groupSectionMap,
+                alwaysHiddenControlUID: ahCtrl
+            )
         )
         #expect(sparedGroup.sparedSeated == [groupA])
         #expect(sparedGroup.result.overflowUIDs == [itemX])
@@ -2045,26 +2057,30 @@ struct OverflowDeficitsTests {
         #expect(rawGeom.overflowUIDs == [itemBUID, itemAUID])
         let sparedWithinBudget = MenuBarItemManager.protectingSeatedItems(
             in: rawGeom,
-            seatedCanonicalUIDs: [itemBUID, itemCUID],
-            parkedCanonicalUIDs: [itemAUID],
-            groups: .empty,
-            originalDesiredFiltered: desired,
-            originalSectionMap: sectionMap,
-            uidWidths: widths,
-            budget: 282
+            using: .init(
+                seatedCanonicalUIDs: [itemBUID, itemCUID],
+                parkedCanonicalUIDs: [itemAUID],
+                groups: .empty,
+                originalDesiredFiltered: desired,
+                originalSectionMap: sectionMap,
+                uidWidths: widths,
+                budget: 282
+            )
         )
         #expect(sparedWithinBudget.sparedSeated == [itemBUID])
         #expect(sparedWithinBudget.result.overflowUIDs == [itemAUID])
 
         let overTightBudget = MenuBarItemManager.protectingSeatedItems(
             in: rawGeom,
-            seatedCanonicalUIDs: [itemBUID, itemCUID],
-            parkedCanonicalUIDs: [itemAUID],
-            groups: .empty,
-            originalDesiredFiltered: desired,
-            originalSectionMap: sectionMap,
-            uidWidths: widths,
-            budget: 190
+            using: .init(
+                seatedCanonicalUIDs: [itemBUID, itemCUID],
+                parkedCanonicalUIDs: [itemAUID],
+                groups: .empty,
+                originalDesiredFiltered: desired,
+                originalSectionMap: sectionMap,
+                uidWidths: widths,
+                budget: 190
+            )
         )
         #expect(overTightBudget.sparedSeated.isEmpty)
         #expect(overTightBudget.result.overflowUIDs == [itemBUID, itemAUID])
