@@ -212,6 +212,7 @@ extension MenuBarItemManager {
                     screens: BarAxis.liveDisplayBounds(),
                     sectionOf: controller.section(for:)
                 ) else {
+                    logLostUnparkAnchor()
                     break
                 }
                 do {
@@ -226,15 +227,7 @@ extension MenuBarItemManager {
                         )
                     )
                 } catch {
-                    let failure = PostRestrictionUnpark.failure(for: error)
-                    guard failure != .cancelled, !arrangementIsManual, !Task.isCancelled else { return false }
-                    // Skipped for the rest of the session; the ledger hears only what the failure says about the item.
-                    failedUnparkIDs.insert(item.windowID)
-                    boundaryRepair.unrepairableItemIDs.insert(PostRestrictionRepairItemID(item))
-                    if let kind = failure.ledgerKind {
-                        failureLedger.recordFailure(for: item, kind: kind)
-                    }
-                    logUnparkFailure(failure, of: item, error: error)
+                    guard noteFailedUnpark(item, error: error, failedUnparkIDs: &failedUnparkIDs) else { return false }
                 }
             }
         } else if unparkable.isEmpty {
@@ -327,6 +320,34 @@ extension MenuBarItemManager {
             controller.section(for: item) == .visible
     }
 
+    /// Records a failed unpark. Returns false when the pass itself should stop.
+    private func noteFailedUnpark(
+        _ item: MenuBarItem,
+        error: any Error,
+        failedUnparkIDs: inout Set<CGWindowID>
+    ) -> Bool {
+        let failure = PostRestrictionUnpark.failure(for: error)
+        guard failure != .cancelled, !arrangementIsManual, !Task.isCancelled else { return false }
+        // A lasting failure stays out of later passes. A temporary one stays in the retry signal.
+        if !failure.keepsParkedItemInRetrySignal {
+            failedUnparkIDs.insert(item.windowID)
+        }
+        if failure.marksItemUnrepairable {
+            boundaryRepair.unrepairableItemIDs.insert(PostRestrictionRepairItemID(item))
+        }
+        if let kind = failure.ledgerKind {
+            failureLedger.recordFailure(for: item, kind: kind)
+        }
+        logUnparkFailure(failure, of: item, error: error)
+        return true
+    }
+
+    private func logLostUnparkAnchor() {
+        MenuBarItemManager.diagLog.warning(
+            "post-restriction repair: lost the unpark anchor; leaving the remaining parked items for the next pass"
+        )
+    }
+
     private func logUnparkFailure(_ failure: PostRestrictionUnpark.Failure, of item: MenuBarItem, error: any Error) {
         switch failure {
         case .cancelled:
@@ -350,7 +371,7 @@ extension MenuBarItemManager {
             )
         case .other:
             MenuBarItemManager.diagLog.warning(
-                "post-restriction repair: suppressing future repair pulses after move failed for \(item.logString): \(error)"
+                "post-restriction repair: move failed for \(item.logString); leaving it for a later pass: \(error)"
             )
         }
     }

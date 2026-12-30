@@ -172,4 +172,27 @@ struct PostRestrictionUnparkTests {
         #expect(PostRestrictionUnpark.Failure.awaitsExperimentalHiding.ledgerKind == nil)
         #expect(PostRestrictionUnpark.Failure.cancelled.ledgerKind == nil)
     }
+
+    /// Only a refusal or an incomplete move says the item itself will not move. A one-off error does not.
+    @Test("A lost anchor, a gate the user can lift, or a one-off error does not keep the item out of later repair passes")
+    func temporaryFailuresStayRepairable() {
+        #expect(!PostRestrictionUnpark.Failure.cancelled.marksItemUnrepairable)
+        #expect(!PostRestrictionUnpark.Failure.anchorsLost.marksItemUnrepairable)
+        #expect(!PostRestrictionUnpark.Failure.awaitsExperimentalHiding.marksItemUnrepairable)
+        #expect(!PostRestrictionUnpark.Failure.other.marksItemUnrepairable)
+        #expect(PostRestrictionUnpark.Failure.notMovable(.systemAnchored).marksItemUnrepairable)
+        #expect(PostRestrictionUnpark.Failure.notMovable(nil).marksItemUnrepairable)
+        #expect(PostRestrictionUnpark.Failure.cannotComplete.marksItemUnrepairable)
+    }
+
+    /// A temporary failure still leaves the item parked, so the scheduler has to run another pass.
+    @Test("A temporary unpark failure keeps the parked item in the retry signal")
+    func temporaryFailuresKeepTheRetrySignal() {
+        #expect(PostRestrictionUnpark.Failure.anchorsLost.keepsParkedItemInRetrySignal)
+        #expect(PostRestrictionUnpark.Failure.awaitsExperimentalHiding.keepsParkedItemInRetrySignal)
+        #expect(PostRestrictionUnpark.Failure.other.keepsParkedItemInRetrySignal)
+        #expect(!PostRestrictionUnpark.Failure.cancelled.keepsParkedItemInRetrySignal)
+        #expect(!PostRestrictionUnpark.Failure.notMovable(.systemAnchored).keepsParkedItemInRetrySignal)
+        #expect(!PostRestrictionUnpark.Failure.cannotComplete.keepsParkedItemInRetrySignal)
+    }
 }
