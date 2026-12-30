@@ -15,9 +15,9 @@ import Testing
 struct BoundaryRepairMemoryTests {
     private let clock = TestClock()
 
-    private func makeMemory() -> BoundaryRepairMemory {
+    private func makeMemory(running: Set<pid_t> = []) -> BoundaryRepairMemory {
         let clock = clock
-        return BoundaryRepairMemory(now: { clock.now })
+        return BoundaryRepairMemory(now: { clock.now }, isRunning: { running.contains($0) })
     }
 
     private func item(_ title: String, pid: pid_t = 100) -> MenuBarItem {
@@ -57,6 +57,31 @@ struct BoundaryRepairMemoryTests {
         #expect(memory.unrepairableItemIDs == [PostRestrictionRepairItemID(kept)])
         #expect(!memory.breaker.isSuppressed(PostRestrictionRepairItemID(gone)))
         #expect(memory.breaker.trips(for: PostRestrictionRepairItemID(kept)) == 1)
+    }
+
+    @Test("An app the walk missed keeps its cooldown until it quits", arguments: [true, false])
+    func missedOwnerKeepsSuppression(isRunning: Bool) {
+        let memory = makeMemory(running: isRunning ? [200] : [])
+        let slow = item("Slow", pid: 200)
+        let id = PostRestrictionRepairItemID(slow)
+        _ = begin(memory, [slow], stranded: ["Slow"])
+        memory.unrepairableItemIDs = [id]
+
+        _ = begin(memory, [item("Kept")])
+
+        #expect(memory.suppressionHolds(for: id) == isRunning)
+        #expect(memory.unrepairableItemIDs.contains(id) == isRunning)
+    }
+
+    @Test("An item its running app no longer shows is forgotten")
+    func answeredOwnerWithoutItemIsForgotten() {
+        let memory = makeMemory(running: [100])
+        let removed = item("Removed")
+        memory.breaker.suppress(PostRestrictionRepairItemID(removed))
+
+        _ = begin(memory, [item("Kept")])
+
+        #expect(!memory.breaker.isSuppressed(PostRestrictionRepairItemID(removed)))
     }
 
     @Test("A strand from an earlier launch starts suppressed, once")

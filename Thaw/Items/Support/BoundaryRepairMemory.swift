@@ -5,7 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import CoreGraphics
+import AppKit
 import MenuBarModel
 
 /// What the boundary repair remembers between passes: which items it gave up on, which still owe a
@@ -55,9 +55,14 @@ final class BoundaryRepairMemory {
     private(set) var isDecliningForWrappedMenu = false
 
     private let now: @MainActor () -> ContinuousClock.Instant
+    private let isRunning: @MainActor (pid_t) -> Bool
 
-    init(now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }) {
+    init(
+        now: @escaping @MainActor () -> ContinuousClock.Instant = { .now },
+        isRunning: @escaping @MainActor (pid_t) -> Bool = { $0 > 0 && NSRunningApplication(processIdentifier: $0) != nil }
+    ) {
         self.now = now
+        self.isRunning = isRunning
     }
 
     /// The bookkeeping each pass does before it looks at the bar.
@@ -72,8 +77,13 @@ final class BoundaryRepairMemory {
     ) -> EntryReport {
         var report = EntryReport()
         let liveItemIDs = Set(liveItems.map(PostRestrictionRepairItemID.init))
-        unrepairableItemIDs.formIntersection(liveItemIDs)
-        breaker.prune(keeping: liveItemIDs)
+        let answeredPIDs = Set(liveItems.map(\.ownerPID))
+        // A fresh walk leaves out an app that didn't answer in time, so only a quit app counts as gone.
+        let isKept: (PostRestrictionRepairItemID) -> Bool = { [isRunning] id in
+            liveItemIDs.contains(id) || (!answeredPIDs.contains(id.ownerPID) && isRunning(id.ownerPID))
+        }
+        unrepairableItemIDs = unrepairableItemIDs.filter(isKept)
+        breaker.prune(keeping: isKept)
 
         // Seeded once per item, so the cooldown and display re-arms still apply afterwards.
         report.carriedStrands = liveItems.filter { item in

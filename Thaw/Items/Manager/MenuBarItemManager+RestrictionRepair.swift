@@ -205,7 +205,7 @@ extension MenuBarItemManager {
                     MenuBarItemManager.diagLog.debug("post-restriction repair: stepping aside for user work between unparks")
                     return true
                 }
-                let freshItems = await MenuBarItem.getMenuBarItems()
+                let freshItems = await MenuBarItem.getMenuBarItems(freshOnly: true)
                 guard !arrangementIsManual, !Task.isCancelled else { return false }
                 guard let currentAnchor = PostRestrictionUnpark.anchor(
                     among: freshItems,
