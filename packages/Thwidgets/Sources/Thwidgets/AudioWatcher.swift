@@ -189,7 +189,9 @@ final class AudioWatcher: Sendable {
     private func refresh() {
         let read = AudioReader.snapshot()
         let (new, output, failures) = state.withLock { state in (state.take(read, at: .now), state.snapshot?.soundOutput, state.failures) }
-        announcements.send(output)
+        if read != nil {
+            announcements.send(output)
+        }
         // No announcement may follow a failed read, so it is tried again a few times.
         if 1 ... 3 ~= failures {
             scheduleRefresh()

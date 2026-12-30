@@ -237,8 +237,9 @@ struct StatusItemRenderingTests {
         overview.take()
         #expect(overview.icon == nil, "nothing has been read yet")
         controller.liveSamples.battery = 0.4
-        overview.take()
+        overview.takeFirstReading()
         controller.liveSamples.battery = 0.9
+        overview.takeFirstReading()
         #expect(overview.icon?.samples.battery == 0.4)
         overview.take()
         #expect(overview.icon?.samples.battery == 0.9)

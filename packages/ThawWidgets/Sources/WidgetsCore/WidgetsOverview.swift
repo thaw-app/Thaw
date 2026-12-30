@@ -10,7 +10,7 @@ import SwiftUI
 import ThawUI
 import Thwidgets
 
-/// The readings at the top of the window, taken once each time it opens.
+/// The readings at the top of the window, taken once each time it opens, or as soon as there are any.
 @MainActor
 @Observable
 final class WidgetsOverview {
@@ -24,10 +24,23 @@ final class WidgetsOverview {
     }
 
     func take() {
-        let state = controller.currentState()
-        icon = state.isLive && state.samples == .unread ? nil : state
+        icon = reading
         openings += 1
         cards.take()
+    }
+
+    var hasReading: Bool {
+        reading != nil
+    }
+
+    /// For a window that opened before the sampler had read anything.
+    func takeFirstReading() {
+        icon = icon ?? reading
+    }
+
+    private var reading: StatusIconPreviewState? {
+        let state = controller.currentState()
+        return state.isLive && state.samples == .unread ? nil : state
     }
 }
 
@@ -56,5 +69,6 @@ struct WidgetsOverviewSection: View {
             }
         }
         .id(Self.anchor)
+        .onChange(of: overview.hasReading) { overview.takeFirstReading() }
     }
 }
