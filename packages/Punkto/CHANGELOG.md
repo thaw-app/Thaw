@@ -14,6 +14,8 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ## [Unreleased]
 
+## [punkto-0.2.2] - 2026-12-30
+
 ### Fixed
 
 - Apps that are slow to open their menu or window, such as kDrive, get more time before Punkto hides them again. Reported by @Jhatchi in [#2063](https://github.com/thaw-app/Thaw/issues/2063).

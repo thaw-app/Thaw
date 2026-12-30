@@ -24,6 +24,12 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.1.0-rc.2] - 2026-12-30
+
+**macOS 27 only · Build 144**
+
+The second release candidate for 3.1.0, with six fixes and nothing new.
+
 ### Fixed
 
 - When Native hiding can't hide an app, Layout now names other programs listed for its Menu Bar switch.
@@ -31,6 +37,7 @@ the items under New and Fixed.
 - After a display change, the Swap Bar stays centred under the status items.
 - The Thaw Bar opens under Thaw's icon right after you move the icon, instead of where it was before.
 - A hidden app no longer shows twice in Layout after it updates.
+- In right-to-left languages, the arrow between menu names now points the right way.
 
 ## [3.1.0-rc] - 2026-12-29
 
