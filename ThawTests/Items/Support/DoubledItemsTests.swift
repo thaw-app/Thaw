@@ -109,6 +109,85 @@ struct DoubledItemsTests {
         #expect(after == [Self.copy])
     }
 
+    private static func item(copy: Int, pid: pid_t) -> MenuBarItem {
+        let tag = MenuBarItemTag(namespace: .string("com.example.app"), title: "Item-0", instanceIndex: copy)
+        return ItemsFixture.item("Item-0", tag: tag, ownerPID: pid, sourcePID: pid, isOnScreen: false)
+    }
+
+    @Test("When an app's old process quits after an update, its item is listed once, whichever name it keeps", arguments: [0, 1])
+    func processQuits(oldCopy: Int) {
+        let names = ["com.example.app:Item-0", "com.example.app:Item-0:1"]
+        var items = DoubledItems()
+        items.noteOwners([Self.item(copy: oldCopy, pid: 10), Self.item(copy: 1 - oldCopy, pid: 20)])
+        #expect(items.noteExit(of: 30).isEmpty)
+        #expect(items.noteExit(of: 10) == [names[oldCopy]])
+        #expect(items.leftOut == [names[oldCopy]])
+
+        items.noteListed([names[0]])
+        #expect(items.leftOut == [names[1]])
+        items.noteListed(Set(names))
+        #expect(items.leftOut.isEmpty, "the app runs twice again")
+        items.noteListed([names[0]])
+        #expect(items.leftOut.isEmpty)
+    }
+
+    @Test("A process that takes its item away before it quits doesn't cost the other one its name")
+    func itemLeavesBeforeProcess() {
+        var items = DoubledItems()
+        items.noteOwners([Self.item(copy: 0, pid: 10), Self.item(copy: 1, pid: 20)])
+        items.noteOwners([Self.item(copy: 0, pid: 20)])
+        #expect(items.noteExit(of: 10) == ["com.example.app:Item-0:1"])
+    }
+
+    @Test("Names that all went to one process stay listed when the other quits")
+    func oneProcessTakesEveryName() {
+        var items = DoubledItems()
+        items.noteOwners([Self.item(copy: 0, pid: 10), Self.item(copy: 1, pid: 20)])
+        items.noteOwners([Self.item(copy: 0, pid: 20), Self.item(copy: 1, pid: 20)])
+        #expect(items.noteExit(of: 10).isEmpty)
+        #expect(items.leftOut.isEmpty)
+    }
+
+    @Test("An item listed long enough keeps its place after another process of its app quits")
+    func realTwinOfStayingProcess() {
+        let names = ["com.example.app:Item-0", "com.example.app:Item-0:1", "com.example.app:Item-0:2"]
+        let start = ContinuousClock.now
+        var items = DoubledItems()
+        for second in [0, 10, 20] {
+            items.noteListed(Set(names))
+            _ = items.confirmed(saved: names, fresh: Set(names), now: start + .seconds(second))
+        }
+        items.noteOwners([Self.item(copy: 0, pid: 20), Self.item(copy: 1, pid: 20), Self.item(copy: 2, pid: 10)])
+        #expect(items.noteExit(of: 10) == [names[2]])
+        for second in [30, 40, 50] {
+            #expect(items.confirmed(saved: names, fresh: [names[0]], now: start + .seconds(second)).isEmpty)
+        }
+        #expect(items.leftOut == [names[2]])
+    }
+
+    @Test("After two of three processes quit, only the name still in use is listed")
+    func twoProcessesQuit() {
+        let names = ["com.example.app:Item-0", "com.example.app:Item-0:1", "com.example.app:Item-0:2"]
+        var items = DoubledItems()
+        items.noteOwners([Self.item(copy: 0, pid: 10), Self.item(copy: 1, pid: 20), Self.item(copy: 2, pid: 30)])
+        items.noteExit(of: 10)
+        items.noteExit(of: 20)
+        #expect(items.leftOut == Set(names.prefix(2)))
+
+        items.noteListed([names[0]])
+        #expect(items.leftOut == Set(names.suffix(2)))
+        items.noteListed([names[1]])
+        #expect(items.leftOut == [names[0], names[2]])
+    }
+
+    @Test("Two items of one process are both kept when it quits")
+    func oneProcessQuits() {
+        var items = DoubledItems()
+        items.noteOwners([Self.item(copy: 0, pid: 10), Self.item(copy: 1, pid: 10)])
+        #expect(items.noteExit(of: 10).isEmpty)
+        #expect(items.leftOut.isEmpty)
+    }
+
     @MainActor
     @Test("A copy left out stays so after a relaunch, until its app shows it again")
     func leftOutAcrossLaunches() {

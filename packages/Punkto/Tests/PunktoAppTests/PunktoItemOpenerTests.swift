@@ -103,6 +103,27 @@ struct PunktoItemOpenerTests {
         ])
     }
 
+    @Test(arguments: [
+        (lands: false, reacts: true, presses: 1, opens: true),
+        (lands: true, reacts: false, presses: 1, opens: true),
+        (lands: false, reacts: false, presses: 2, opens: false),
+    ])
+    func `a slow app is given time, and pressed again only when it did nothing`(lands: Bool, reacts: Bool, presses: Int, opens: Bool) async {
+        var pressed = 0
+        var waits = 0
+        let press: () async -> Bool = {
+            pressed += 1
+            return lands
+        }
+        let opened = await PunktoItemOpener.press(trying: [press, press]) {
+            waits += 1
+            return reacts
+        }
+        #expect(opened == opens)
+        #expect(pressed == presses)
+        #expect(waits == presses)
+    }
+
     @Test
     func `full never presses an item the bar doesn't draw, and hides it at once`() async {
         let fake = PunktoOpenerFake()

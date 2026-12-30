@@ -221,5 +221,10 @@ nonisolated enum Constants {
 
     /// The arrow character used in menu path descriptions (→).
     /// Extracted so translators see %@ instead of a unicode arrow.
-    static let menuArrow = "\u{2192}"
+    static let menuArrow = menuArrow(inLanguage: Bundle.main.preferredLocalizations.first ?? "en")
+
+    /// Follows the language the text is in, which can differ from the system's. Unicode doesn't mirror arrows.
+    static func menuArrow(inLanguage identifier: String) -> String {
+        Locale.Language(identifier: identifier).characterDirection == .rightToLeft ? "\u{2190}" : "\u{2192}"
+    }
 }

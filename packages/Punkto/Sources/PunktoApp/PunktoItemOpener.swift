@@ -65,6 +65,18 @@ final class PunktoItemOpener {
         return await withTaskCancellationHandler { await task.value } onCancel: { task.cancel() }
     }
 
+    /// Tries each press until one lands, and gives the app time to open its menu before it is hidden again.
+    /// A slow app can open it after Accessibility gave up on the press, and a second press would close it.
+    static func press(trying presses: [() async -> Bool], reacts: () async -> Bool) async -> Bool {
+        for press in presses {
+            guard !Task.isCancelled else { return false }
+            let landed = await press()
+            let reacted = await reacts()
+            if landed || reacted { return true }
+        }
+        return false
+    }
+
     private func openAlone(_ entry: PunktoHiddenItem, secondary: Bool) async -> Bool {
         switch entry.method {
         case .full:

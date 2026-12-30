@@ -14,6 +14,11 @@ Sections follow Thaw's order: `### New`, `### Changed`, `### Fixed`,
 
 ## [Unreleased]
 
+### Fixed
+
+- Apps that are slow to open their menu or window, such as kDrive, get more time before Punkto hides them again. Reported by @Jhatchi in [#2063](https://github.com/thaw-app/Thaw/issues/2063).
+- With Native hiding, the panel no longer says it couldn't change the app switches when only some apps can't be hidden. Reported by @nonocutt in [#1875](https://github.com/thaw-app/Thaw/issues/1875).
+
 ## [punkto-0.2.1] - 2026-12-28
 
 ### New

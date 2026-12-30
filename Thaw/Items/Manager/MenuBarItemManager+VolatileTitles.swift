@@ -64,9 +64,16 @@ extension MenuBarItemManager {
         MenuBarItemManager.diagLog.info("Not listing \(copies.sorted()): the app lists that item only once")
     }
 
+    func noteDoubledItems(afterExitOf pid: pid_t) {
+        let copies = cacheCycleState.retiredItemNames.doubledItems.noteExit(of: pid)
+        guard !copies.isEmpty else { return }
+        MenuBarItemManager.diagLog.info("Not listing \(copies.sorted()): another process of the app shows the same item")
+    }
+
     /// Collapse retitled single-item owners so changing counts or dates do not trigger new-arrival sorting.
     /// Takes fresh answers only: the cache keeps old titles, which look like extra items.
     func learnVolatileTitleOwners(fresh: [MenuBarItem], current: inout [MenuBarItem]) {
+        cacheCycleState.retiredItemNames.doubledItems.noteOwners(current)
         noteDoubledItems(fresh: fresh)
         let learned = Self.freshVolatileTitleLearner.observe(fresh, displays: BarAxis.liveDisplayBounds())
             .filter { !Self.isThawBundle($0) }

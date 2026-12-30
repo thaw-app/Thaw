@@ -30,6 +30,7 @@ the items under New and Fixed.
 - With more than one display, the Thaw Bar opens under Thaw's icon instead of at the right edge when macOS reports the icon's place on another display.
 - After a display change, the Swap Bar stays centred under the status items.
 - The Thaw Bar opens under Thaw's icon right after you move the icon, instead of where it was before.
+- A hidden app no longer shows twice in Layout after it updates.
 
 ## [3.1.0-rc] - 2026-12-29
 
