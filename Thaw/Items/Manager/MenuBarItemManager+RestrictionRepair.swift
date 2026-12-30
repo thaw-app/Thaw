@@ -328,8 +328,10 @@ extension MenuBarItemManager {
     ) -> Bool {
         let failure = PostRestrictionUnpark.failure(for: error)
         guard failure != .cancelled, !arrangementIsManual, !Task.isCancelled else { return false }
-        // This pass skips the item either way. Later passes retry a lost anchor or a gate the user can lift.
-        failedUnparkIDs.insert(item.windowID)
+        // A lasting failure stays out of later passes. A temporary one stays in the retry signal.
+        if !failure.keepsParkedItemInRetrySignal {
+            failedUnparkIDs.insert(item.windowID)
+        }
         if failure.marksItemUnrepairable {
             boundaryRepair.unrepairableItemIDs.insert(PostRestrictionRepairItemID(item))
         }
@@ -369,7 +371,7 @@ extension MenuBarItemManager {
             )
         case .other:
             MenuBarItemManager.diagLog.warning(
-                "post-restriction repair: suppressing future repair pulses after move failed for \(item.logString): \(error)"
+                "post-restriction repair: move failed for \(item.logString); leaving it for a later pass: \(error)"
             )
         }
     }

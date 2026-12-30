@@ -98,9 +98,25 @@ nonisolated enum PostRestrictionUnpark {
         }
 
         /// Whether later repair passes should leave the item alone until its app relaunches.
-        /// A lost anchor or a gate the user can lift says nothing lasting about the item.
+        /// A lost anchor, a gate the user can lift, or a one-off error says nothing lasting about the item.
+        /// The ledger also ignores a one-off error, even though it is told about it.
         var marksItemUnrepairable: Bool {
-            ledgerKind != nil
+            switch self {
+            case .notMovable, .cannotComplete:
+                true
+            case .cancelled, .anchorsLost, .awaitsExperimentalHiding, .other:
+                false
+            }
+        }
+
+        /// Whether a still-parked item should make the scheduler run another pass after this failure.
+        var keepsParkedItemInRetrySignal: Bool {
+            switch self {
+            case .anchorsLost, .awaitsExperimentalHiding, .other:
+                true
+            case .cancelled, .notMovable, .cannotComplete:
+                false
+            }
         }
     }
 
