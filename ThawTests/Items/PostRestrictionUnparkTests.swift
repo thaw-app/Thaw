@@ -172,4 +172,17 @@ struct PostRestrictionUnparkTests {
         #expect(PostRestrictionUnpark.Failure.awaitsExperimentalHiding.ledgerKind == nil)
         #expect(PostRestrictionUnpark.Failure.cancelled.ledgerKind == nil)
     }
+
+    /// The session ban is the same judgement as the ledger: only a failure that says the item itself
+    /// will not move keeps later passes from trying it again.
+    @Test("A lost anchor or a gate the user can lift does not keep the item out of later repair passes")
+    func temporaryFailuresStayRepairable() {
+        #expect(!PostRestrictionUnpark.Failure.cancelled.marksItemUnrepairable)
+        #expect(!PostRestrictionUnpark.Failure.anchorsLost.marksItemUnrepairable)
+        #expect(!PostRestrictionUnpark.Failure.awaitsExperimentalHiding.marksItemUnrepairable)
+        #expect(PostRestrictionUnpark.Failure.notMovable(.systemAnchored).marksItemUnrepairable)
+        #expect(PostRestrictionUnpark.Failure.notMovable(nil).marksItemUnrepairable)
+        #expect(PostRestrictionUnpark.Failure.cannotComplete.marksItemUnrepairable)
+        #expect(PostRestrictionUnpark.Failure.other.marksItemUnrepairable)
+    }
 }
