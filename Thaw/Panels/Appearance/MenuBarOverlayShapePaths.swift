@@ -189,9 +189,13 @@ enum MenuBarShapePathBuilder {
             screen: screen,
             margins: margins,
             insetAmount: insetAmount,
-            topLeft: topLeft,
-            topRight: topRight
+            areas: NotchAuxiliaryAreas(topLeft: topLeft, topRight: topRight)
         )
+    }
+
+    private struct NotchAuxiliaryAreas {
+        let topLeft: CGRect
+        let topRight: CGRect
     }
 
     private static func notchSplitPath(
@@ -201,20 +205,19 @@ enum MenuBarShapePathBuilder {
         screen: NSScreen,
         margins: Margins,
         insetAmount: CGFloat,
-        topLeft: CGRect,
-        topRight: CGRect
+        areas: NotchAuxiliaryAreas
     ) -> NSBezierPath {
         let screenOrigin = screen.frame.minX
 
         let leadingBounds: CGRect = {
-            let notchLeftX = topLeft.maxX - screenOrigin - margins.notch
+            let notchLeftX = areas.topLeft.maxX - screenOrigin - margins.notch
             let adjustedMinX = rect.minX + margins.left
             let width = max(0, notchLeftX - adjustedMinX)
             return CGRect(x: adjustedMinX, y: rect.minY, width: width, height: rect.height)
         }()
 
         let trailingBounds: CGRect = {
-            let notchRightX = topRight.minX - screenOrigin + margins.notch
+            let notchRightX = areas.topRight.minX - screenOrigin + margins.notch
             let maxX = rect.maxX - margins.right
             let width = max(0, maxX - notchRightX)
             return CGRect(x: notchRightX, y: rect.minY, width: width, height: rect.height)

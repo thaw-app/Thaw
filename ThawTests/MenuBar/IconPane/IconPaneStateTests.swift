@@ -91,7 +91,7 @@ struct IconPaneStateTests {
         #expect(pane.press(.escape))
         #expect(pane.state.selection.isEmpty)
         #expect(pane.state.focus == nil)
-        #expect(IconPaneKeys.result(for: .escape, focus: nil, content: pane.state.content, page: nil, optionDown: false) == .close)
+        #expect(IconPaneKeys.result(for: .escape, in: .init(content: pane.state.content)) == .close)
     }
 
     @Test("Space moves the selection across lists, each app to its own target, and ⌘Z takes it back; Return with no app focused leaves it")
@@ -195,14 +195,14 @@ struct IconPaneStateTests {
         ("H2", .right, "H2"),
     ])
     func iconKeys(from: String, key: IconPaneKey, expected: String) throws {
-        let result = try IconPaneKeys.result(for: key, focus: Self.icon(from), content: Fixture.icons, page: nil, optionDown: false, layout: .icons)
+        let result = try IconPaneKeys.result(for: key, in: .init(focus: Self.icon(from), content: Fixture.icons, layout: .icons))
         #expect(try result == .focus(Self.icon(expected)))
     }
 
     @Test("Up from the top line and Down from the bottom one leave the icons for the rows around them")
     func leaveGrid() throws {
         let result = { (focus: IconPaneTarget, key: IconPaneKey) in
-            IconPaneKeys.result(for: key, focus: focus, content: Fixture.icons, page: nil, optionDown: false, layout: .icons)
+            IconPaneKeys.result(for: key, in: .init(focus: focus, content: Fixture.icons, layout: .icons))
         }
         #expect(try result(Self.icon("V0"), .up) == .focus(.quit))
         #expect(try result(Self.icon("H0"), .down) == .focus(.search))

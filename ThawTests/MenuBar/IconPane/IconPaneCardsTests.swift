@@ -84,7 +84,7 @@ struct IconPaneCardsTests {
         folded: Set<IconPaneCard>? = [],
         content: IconPaneContent = IconPaneCardsTests.content
     ) -> IconPaneKeyResult {
-        IconPaneKeys.result(for: key, focus: focus, content: content, page: nil, optionDown: false, folded: folded, query: query)
+        IconPaneKeys.result(for: key, in: .init(focus: focus, content: content, folded: folded, query: query))
     }
 
     @Test("With something typed, Return opens the focused app's item or the only match's; among several it chooses the first, and with none it is refused")
@@ -163,7 +163,7 @@ struct IconPaneCardsTests {
     @Test("Return on the bar's buttons switches the layout, opens Settings or More and pins; VoiceOver hears what each does now")
     func barKeys() throws {
         let press = { (focus: IconPaneTarget, layout: PanelAppListLayout, pinned: Bool) in
-            IconPaneKeys.result(for: .activate, focus: focus, content: Self.content, page: nil, optionDown: false, layout: layout, folded: [], pinned: pinned)
+            IconPaneKeys.result(for: .activate, in: .init(focus: focus, content: Self.content, layout: layout, folded: [], pinned: pinned))
         }
         #expect(press(.layoutSwitch, .list, false) == .perform(.chooseLayout(.icons)))
         #expect(press(.layoutSwitch, .icons, false) == .perform(.chooseLayout(.list)))
@@ -271,12 +271,12 @@ struct IconPaneCardsTests {
     func iconsLeaveCard() throws {
         let icon = { (name: String) in try IconPaneTarget.app(Fixture.app(name, in: Fixture.icons).id) }
         let press = { (focus: IconPaneTarget, key: IconPaneKey) in
-            IconPaneKeys.result(for: key, focus: focus, content: Fixture.icons, page: nil, optionDown: false, layout: .icons, folded: [])
+            IconPaneKeys.result(for: key, in: .init(focus: focus, content: Fixture.icons, layout: .icons, folded: []))
         }
         #expect(try press(icon("V9"), .down) == .focus(.card(.hidden)))
         #expect(try press(icon("H1"), .up) == .focus(.card(.hidden)))
         #expect(try press(icon("V1"), .down) == .focus(icon("V9")), "inside a card the column holds")
-        let searching = try IconPaneKeys.result(for: .down, focus: icon("V1"), content: Fixture.icons, page: nil, optionDown: false, layout: .icons, folded: [], query: "v")
+        let searching = try IconPaneKeys.result(for: .down, in: .init(focus: icon("V1"), content: Fixture.icons, layout: .icons, folded: [], query: "v"))
         #expect(try searching == .focus(icon("V2")), "search results are rows")
         #expect(try press(icon("H0"), .left) == .focus(icon("H0")), "Left stops at the card's first icon")
 
@@ -285,7 +285,7 @@ struct IconPaneCardsTests {
         let first = try #require(wide.apps.firstIndex { $0.id == (try? Fixture.app("V0", in: Fixture.icons).id) })
         wide.apps[first].pictureSize = CGSize(width: 120, height: 24)
         let onSidebar = { (focus: IconPaneTarget, key: IconPaneKey) in
-            IconPaneKeys.result(for: key, focus: focus, content: wide, page: nil, optionDown: false, layout: .icons, grid: .sidebar(), folded: [])
+            IconPaneKeys.result(for: key, in: .init(focus: focus, content: wide, layout: .icons, grid: .sidebar(), folded: []))
         }
         #expect(try onSidebar(icon("V1"), .down) == .focus(icon("V8")))
         #expect(try onSidebar(icon("V5"), .up) == .focus(icon("V0")))

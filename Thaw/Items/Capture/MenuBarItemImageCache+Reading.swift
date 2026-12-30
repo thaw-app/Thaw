@@ -127,11 +127,8 @@ extension MenuBarItemImageCache {
     nonisolated func captureImages(
         of items: [MenuBarItem],
         appState: AppState,
-        freshBounds: Bool = false,
-        concealedIdentifiers: Set<String> = [],
-        forgivenTags: Set<MenuBarItemTag> = [],
+        options: AXBoundsCropper.Options = .init(),
         geometryOwners: Set<pid_t> = [],
-        seatsOnDrawnBar: Bool = false,
         menuEdge: CGFloat? = nil
     ) async -> CapturePass {
         let capturable = items.filter(Self.isCapturable)
@@ -172,9 +169,7 @@ extension MenuBarItemImageCache {
             capturable,
             on: displayID,
             screenFrame: screenFrame,
-            options: AXBoundsCropper.Options(
-                freshBounds: freshBounds, concealedIdentifiers: concealedIdentifiers, forgivenTags: forgivenTags, seatsOnDrawnBar: seatsOnDrawnBar
-            ),
+            options: options,
             using: LiveMenuBarCaptureReader(geometryOwners: geometryOwners, menuEdge: menuEdge),
             skipping: { self.shouldSkipCapture(for: $0) }
         )
@@ -267,15 +262,17 @@ extension MenuBarItemImageCache {
         var captureResult = await captureImages(
             of: items,
             appState: appState,
-            // Re-read geometry before the screenshot, including visible items;
-            // the post-capture ownership check still rejects movement or ambiguity.
-            freshBounds: shouldUseFreshBounds,
-            concealedIdentifiers: concealedIdentifiers,
-            forgivenTags: forgivenTags,
-            geometryOwners: geometryOwners,
-            // MenuBarAgent can draw a visible item away from the frame its app reports too, and a crop
-            // there shows a neighbour's icon.
-            seatsOnDrawnBar: true
+            options: AXBoundsCropper.Options(
+                // Re-read geometry before the screenshot, including visible items;
+                // the post-capture ownership check still rejects movement or ambiguity.
+                freshBounds: shouldUseFreshBounds,
+                concealedIdentifiers: concealedIdentifiers,
+                forgivenTags: forgivenTags,
+                // MenuBarAgent can draw a visible item away from the frame its app reports too, and a crop
+                // there shows a neighbour's icon.
+                seatsOnDrawnBar: true
+            ),
+            geometryOwners: geometryOwners
         )
         RevealCaptureSession.dropCutOffPictures(from: &captureResult, amongChanging: stillChanging)
         if !captureResult.unreadable.isEmpty {

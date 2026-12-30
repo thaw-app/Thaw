@@ -155,12 +155,14 @@ extension MenuBarItemImageCache {
         let pass = await captureImages(
             of: drawn,
             appState: appState,
-            freshBounds: !isOutOfSight,
-            concealedIdentifiers: controller.effectivelyConcealedIdentifiers.subtracting(drawnKeys),
-            // A target that kept failing while it was not drawn gets a fresh try now that it is.
-            forgivenTags: Set(drawn.map(\.tag)),
+            options: AXBoundsCropper.Options(
+                freshBounds: !isOutOfSight,
+                concealedIdentifiers: controller.effectivelyConcealedIdentifiers.subtracting(drawnKeys),
+                // A target that kept failing while it was not drawn gets a fresh try now that it is.
+                forgivenTags: Set(drawn.map(\.tag)),
+                seatsOnDrawnBar: !isOutOfSight
+            ),
             geometryOwners: reader.geometryOwners,
-            seatsOnDrawnBar: !isOutOfSight,
             // The app's menus are out of sight with the bar, and end left of everything drawn on it.
             menuEdge: isOutOfSight ? drawn.map(\.bounds.minX).min().map { $0 - 1 } : nil
         )

@@ -103,41 +103,43 @@ nonisolated enum IconPaneKeys {
         return targets[(index + offset % targets.count + targets.count) % targets.count]
     }
 
+    /// Pane state consulted while resolving a key press.
+    struct Context {
+        var focus: IconPaneTarget?
+        var content: IconPaneContent
+        var page: IconPanePage?
+        var optionDown = false
+        var selection = LayoutSelection()
+        var layout: PanelAppListLayout = .list
+        var grid: PanelIconGrid = .underIcon
+        var folded: Set<IconPaneCard>?
+        var query = ""
+        var pinned = false
+    }
+
     /// What key does. Query is what's typed to filter the apps, which content already shows filtered.
-    static func result(
-        for key: IconPaneKey,
-        focus: IconPaneTarget?,
-        content: IconPaneContent,
-        page: IconPanePage?,
-        optionDown: Bool,
-        selection: LayoutSelection = LayoutSelection(),
-        layout: PanelAppListLayout = .list,
-        grid: PanelIconGrid = .underIcon,
-        folded: Set<IconPaneCard>? = nil,
-        query: String = "",
-        pinned: Bool = false
-    ) -> IconPaneKeyResult {
-        let shown = layout.shown(inSidebar: folded != nil, query: query)
-        let flags = PaneFlags(optionDown: optionDown, layout: layout, pinned: pinned, inSidebar: folded != nil)
+    static func result(for key: IconPaneKey, in context: Context) -> IconPaneKeyResult {
+        let shown = context.layout.shown(inSidebar: context.folded != nil, query: context.query)
+        let flags = PaneFlags(optionDown: context.optionDown, layout: context.layout, pinned: context.pinned, inSidebar: context.folded != nil)
         return switch key {
         case .escape:
-            escape(focus: focus, page: page, selection: selection)
+            escape(focus: context.focus, page: context.page, selection: context.selection)
         case .down, .up:
-            .focus(vertical(down: key == .down, focus: focus, content: content, page: page, layout: shown, grid: grid, folded: folded, selection: selection))
+            .focus(vertical(down: key == .down, in: context, layout: shown))
         case .left, .right:
             if shown == .icons {
-                along(right: key == .right, focus: focus, apps: gridApps(of: focus, in: content, folded: folded))
+                along(right: key == .right, focus: context.focus, apps: gridApps(of: context.focus, in: context.content, folded: context.folded))
             } else {
-                sideways(right: key == .right, focus: focus, content: content, selection: selection)
+                sideways(right: key == .right, focus: context.focus, content: context.content, selection: context.selection)
             }
         case .enter:
-            enter(focus: focus, content: content, selection: selection, folded: folded, query: query, flags: flags)
+            enter(focus: context.focus, content: context.content, selection: context.selection, folded: context.folded, query: context.query, flags: flags)
         case .activate:
-            activate(focus: focus, content: content, selection: selection, flags: flags)
+            activate(focus: context.focus, content: context.content, selection: context.selection, flags: flags)
         case .settings:
             .perform(.settings)
         case .quit:
-            .perform(optionDown ? .restart : .quit)
+            .perform(context.optionDown ? .restart : .quit)
         case .undo:
             .perform(.undo)
         }
@@ -158,21 +160,16 @@ nonisolated enum IconPaneKeys {
     /// bottom.
     private static func vertical(
         down: Bool,
-        focus: IconPaneTarget?,
-        content: IconPaneContent,
-        page: IconPanePage?,
-        layout: PanelAppListLayout,
-        grid: PanelIconGrid,
-        folded: Set<IconPaneCard>?,
-        selection: LayoutSelection
+        in context: Context,
+        layout: PanelAppListLayout
     ) -> IconPaneTarget? {
-        let targets = targets(content: content, page: page, folded: folded, selection: selection)
-        let apps = gridApps(of: focus, in: content, folded: folded)
-        guard layout == .icons, page == nil, case let .app(id)? = focus,
+        let targets = targets(content: context.content, page: context.page, folded: context.folded, selection: context.selection)
+        let apps = gridApps(of: context.focus, in: context.content, folded: context.folded)
+        guard layout == .icons, context.page == nil, case let .app(id)? = context.focus,
               let index = apps.firstIndex(where: { $0.id == id })
-        else { return step(from: focus, by: down ? 1 : -1, in: targets) }
-        let lists = folded == nil ? content.sections.map { content.apps(in: $0) } : [apps]
-        let offset = grid.verticalStep(from: index, down: down, spans: lists.map { $0.map { grid.span(forPicture: $0.pictureSize) } })
+        else { return step(from: context.focus, by: down ? 1 : -1, in: targets) }
+        let lists = context.folded == nil ? context.content.sections.map { context.content.apps(in: $0) } : [apps]
+        let offset = context.grid.verticalStep(from: index, down: down, spans: lists.map { $0.map { context.grid.span(forPicture: $0.pictureSize) } })
         if offset != 0 {
             return .app(apps[index + offset].id)
         }
