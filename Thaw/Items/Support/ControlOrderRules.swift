@@ -161,16 +161,37 @@ enum ControlOrderRules {
     /// macOS 27 draws the item set on every bar, and an app's AX frame names whichever bar
     /// it last laid out on. Frames from different bars share no x axis, so an order read
     /// from them is meaningless. Parked and off-band frames are ignored.
-    static func framesSpanSeveralBars(_ items: [MenuBarItem], displays: [CGRect] = BarAxis.liveDisplayBounds()) -> Bool {
+    static func framesSpanSeveralBars(
+        _ items: [MenuBarItem],
+        displays: [CGRect] = BarAxis.liveDisplayBounds(),
+        includeOffScreen: Bool = false
+    ) -> Bool {
         let bandHeight = MenuBarItemAXProvider.maxItemHeight(menuBarHeight: NSScreen.tallestCachedMenuBarHeight)
         var bars = Set<Int>()
-        for item in items where item.isOnScreen && item.bounds.origin.x != -1 && !item.bounds.isEmpty {
+        for item in items where (includeOffScreen || item.isOnScreen) && item.bounds.origin.x != -1 && !item.bounds.isEmpty {
             let center = item.bounds.center
             if let bar = displays.firstIndex(where: { $0.contains(center) && center.y - $0.minY <= bandHeight }) {
                 bars.insert(bar)
             }
         }
         return bars.count > 1
+    }
+
+    /// Whether `structuralVisibleSegment` would sort frames stated against more than one display's bar,
+    /// including off-screen cached completions whose retained coordinates still feed the visual sort.
+    static func visibleSegmentSpansSeveralBars(
+        ordinaryVisibleItems: [MenuBarItem],
+        visibleControl: MenuBarItem,
+        savedOrder: [String],
+        displays: [CGRect] = BarAxis.liveDisplayBounds()
+    ) -> Bool {
+        let segment = ordinaryVisibleItems + [visibleControl]
+        let canonicalOrder = Set(MenuBarItemTag.canonicalPersistentIdentifiers(savedOrder))
+        let usesGeometrySort = canonicalOrder.isEmpty
+            || !canonicalOrder.contains(visibleControl.canonicalIdentifier)
+            || segment.contains { !canonicalOrder.contains($0.canonicalIdentifier) }
+        guard usesGeometrySort else { return false }
+        return framesSpanSeveralBars(segment, displays: displays, includeOffScreen: true)
     }
 
     /// Visible-section structural sequence for macOS 27 preferred-position

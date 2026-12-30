@@ -102,7 +102,7 @@ struct BoundaryRepairBreakerTests {
         breaker.addTrip(for: "gone")
         breaker.addTrip(for: "here")
 
-        breaker.prune(keeping: ["here"])
+        breaker.prune { $0 == "here" }
 
         #expect(!breaker.isSuppressed("gone"))
         #expect(breaker.trips(for: "gone") == 0)

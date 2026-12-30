@@ -86,9 +86,9 @@ nonisolated struct BoundaryRepairBreaker<ID: Hashable> {
         return expired.count
     }
 
-    /// Forgets items that are no longer on the bar.
-    mutating func prune(keeping live: Set<ID>) {
-        suppressedAt = suppressedAt.filter { live.contains($0.key) }
-        trips = trips.filter { live.contains($0.key) }
+    /// Forgets the items that are gone, as the caller judges it.
+    mutating func prune(keeping isKept: (ID) -> Bool) {
+        suppressedAt = suppressedAt.filter { isKept($0.key) }
+        trips = trips.filter { isKept($0.key) }
     }
 }

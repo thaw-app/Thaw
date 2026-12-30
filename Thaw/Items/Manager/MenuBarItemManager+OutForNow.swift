@@ -33,7 +33,7 @@ extension MenuBarItemManager {
         let positions = store.readPositions()
         let existingKeys = Array(positions.keys)
         let dividers = cacheDividers()
-        let liveItems = itemCache.managedItems + [dividers.hidden, dividers.alwaysHidden].compactMap(\.self)
+        let liveItems = StoredWeights.itemsForPositionWrite(itemCache.managedItems, concealed: controller.effectivelyConcealedIdentifiers) + [dividers.hidden, dividers.alwaysHidden].compactMap(\.self)
         func key(_ item: MenuBarItem) -> String? {
             store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: liveItems)
         }
@@ -131,6 +131,6 @@ extension MenuBarItemManager {
         }
         guard !left.isEmpty, seatVisibleRows(ofApps: Set(left.map(\.tag.namespace.description)), permit: permit) > 0 else { return liveItems }
         try? await Task.sleep(for: Self.rowWriteSettle)
-        return await MenuBarItem.getMenuBarItems()
+        return await MenuBarItem.getMenuBarItems(freshOnly: true)
     }
 }

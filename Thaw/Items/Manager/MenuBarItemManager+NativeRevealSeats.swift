@@ -144,7 +144,7 @@ extension MenuBarItemManager {
         guard !positions.isEmpty else { return 0 }
         let existingKeys = Array(positions.keys)
         let divider = cacheDividers().hidden
-        let liveItems = itemCache.managedItems + [divider]
+        let liveItems = StoredWeights.itemsForPositionWrite(itemCache.managedItems, concealed: controller.effectivelyConcealedIdentifiers) + [divider]
         let key = Self.remembering { item in
             store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: liveItems)
         }
@@ -215,7 +215,7 @@ extension MenuBarItemManager {
         guard !store.refusesOrdering else { return 0 }
         let positions = store.readPositions()
         guard !positions.isEmpty else { return 0 }
-        let liveItems = itemCache.managedItems
+        let liveItems = StoredWeights.itemsForPositionWrite(itemCache.managedItems, concealed: controller.effectivelyConcealedIdentifiers)
         let existingKeys = Array(positions.keys)
         let key = Self.remembering { item in
             store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: liveItems)
@@ -249,7 +249,7 @@ extension MenuBarItemManager {
         let positions = store.readPositions()
         guard !positions.isEmpty else { return 0 }
         let existingKeys = Array(positions.keys)
-        let liveItems = itemCache.managedItems + [dividers.hidden] + [dividers.alwaysHidden].compactMap(\.self)
+        let liveItems = StoredWeights.itemsForPositionWrite(itemCache.managedItems, concealed: controller.effectivelyConcealedIdentifiers) + [dividers.hidden] + [dividers.alwaysHidden].compactMap(\.self)
         func key(_ item: MenuBarItem) -> String? {
             store.resolveKey(for: item, existingKeys: existingKeys, positions: positions, liveItems: liveItems)
         }

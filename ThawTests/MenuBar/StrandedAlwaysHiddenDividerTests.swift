@@ -206,6 +206,56 @@ struct StrandedAlwaysHiddenDividerStoreTests {
         #expect(fake.writes.isEmpty)
     }
 
+    @Test("Concealed snapshots projected off-screen do not invert the axis when reseating Always Hidden")
+    func concealedSnapshotsDoNotInvertDividerReseat() {
+        let hiddenA = Self.member("com.example.hiddenA", "Item-0", windowID: 10, x: 10)
+        let hiddenB = Self.member("com.example.hiddenB", "Item-0", windowID: 11, x: 30)
+        let hiddenC = Self.member("com.example.hiddenC", "Item-0", windowID: 12, x: 50)
+        let liveLeft = Self.member("com.example.liveA", "Item-0", windowID: 13, x: 20)
+        let liveRight = Self.member("com.example.liveB", "Item-0", windowID: 14, x: 40)
+        let divider = Self.control(.alwaysHiddenControlItem, windowID: 1, x: 260)
+        let hiddenDiv = Self.control(.hiddenControlItem, windowID: 2, x: 120)
+
+        let table: [String: Int] = [
+            "status:com.example.hiddenA::Item-0": 600,
+            "status:com.example.hiddenB::Item-0": 700,
+            "status:com.example.hiddenC::Item-0": 800,
+            "status:com.example.liveA::Item-0": 500,
+            "status:com.example.liveB::Item-0": 400,
+            "status:Thaw::Thaw.ControlItem.Hidden": 550,
+            "status:com.stonerl.Thaw::Thaw.ControlItem.AlwaysHidden": 300,
+        ]
+        let map: [String: String] = [
+            hiddenA.uniqueIdentifier: "status:com.example.hiddenA::Item-0",
+            hiddenB.uniqueIdentifier: "status:com.example.hiddenB::Item-0",
+            hiddenC.uniqueIdentifier: "status:com.example.hiddenC::Item-0",
+            liveLeft.uniqueIdentifier: "status:com.example.liveA::Item-0",
+            liveRight.uniqueIdentifier: "status:com.example.liveB::Item-0",
+            hiddenDiv.uniqueIdentifier: "status:Thaw::Thaw.ControlItem.Hidden",
+            divider.uniqueIdentifier: "status:com.stonerl.Thaw::Thaw.ControlItem.AlwaysHidden",
+        ]
+        let concealed = Set([hiddenA, hiddenB, hiddenC].map(\.canonicalIdentifier))
+        let projected = StoredWeights.itemsForPositionWrite(
+            [hiddenA, hiddenB, hiddenC, liveLeft, liveRight, hiddenDiv, divider],
+            concealed: concealed
+        )
+        let projectedHidden = projected.filter { concealed.contains($0.canonicalIdentifier) }
+        let fake = TablePositionStore(positions: table, resolveKey: { item, _ in map[item.uniqueIdentifier] })
+
+        let reseated = StrandedAlwaysHiddenDivider.reseat(
+            divider,
+            rightOf: [],
+            leftOf: projectedHidden + [hiddenDiv],
+            liveItems: projected,
+            owners: ["com.stonerl.Thaw", "Thaw"],
+            store: PermittedPositionStore(wrapping: fake),
+            permit: .unsequenced("concealed axis test")
+        )
+
+        #expect(reseated == [divider.uniqueIdentifier])
+        #expect(fake.writes.last?["status:com.stonerl.Thaw::Thaw.ControlItem.AlwaysHidden"] == 900)
+    }
+
     private func reseat(_ divider: MenuBarItem?, in fake: TablePositionStore) -> [String] {
         StrandedAlwaysHiddenDivider.reseat(
             divider,

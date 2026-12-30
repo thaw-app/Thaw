@@ -33,9 +33,9 @@ nonisolated enum AuthoredOrder {
         _ liveItems: [MenuBarItem],
         with cachedItems: [MenuBarItem]
     ) -> [MenuBarItem] {
-        let missing = cachedItems.filter { cached in
-            !liveItems.contains { $0.tag.matchesIgnoringWindowID(cached.tag) }
-        }
+        let missing = cachedItems
+            .filter { cached in !liveItems.contains { $0.tag.matchesIgnoringWindowID(cached.tag) } }
+            .map(StoredWeights.demotingToOffScreen)
         guard !missing.isEmpty else { return liveItems }
         // Insert at the last-known frame, not appended, or a concealed item's
         // slot lands in the visible lane. Never-rendered items go last.

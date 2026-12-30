@@ -68,6 +68,9 @@ struct RevealWalkCompletionTests {
     func missingMembersAreInsertedByFrame() {
         let completed = AuthoredOrder.completingPartialWalk([a, c], with: [a, b, c])
         #expect(completed.map(\.uniqueIdentifier) == [a, b, c].map(\.uniqueIdentifier))
+        #expect(completed[0].isOnScreen)
+        #expect(!completed[1].isOnScreen)
+        #expect(completed[2].isOnScreen)
     }
 
     @Test("A complete walk is returned as is")
@@ -83,6 +86,8 @@ struct RevealWalkCompletionTests {
         #expect(completed.map(\.uniqueIdentifier) == [a, c, relaunched].map(\.uniqueIdentifier))
         #expect(completed[2].windowID == 42)
         #expect(completed[2].bounds.minX == 300)
+        #expect(!completed[1].isOnScreen)
+        #expect(completed[2].isOnScreen)
     }
 
     @Test("An empty cache adds nothing")

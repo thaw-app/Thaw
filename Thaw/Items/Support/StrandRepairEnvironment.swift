@@ -97,7 +97,7 @@ struct ItemManagerStrandRepairEnvironment: StrandRepairEnvironment {
     }
 
     func readBar() async -> [MenuBarItem] {
-        await MenuBarItem.getMenuBarItems()
+        await MenuBarItem.getMenuBarItems(freshOnly: true)
     }
 
     func isHiddenBySystemPreferences(_ item: MenuBarItem) -> Bool {
@@ -125,7 +125,8 @@ struct ItemManagerStrandRepairEnvironment: StrandRepairEnvironment {
     }
 
     func restoreStructuralControlOrder(controlItems: ControlItemPair, items: [MenuBarItem], permit: borrowing StoreWritePermit) -> Bool {
-        manager.restoreStructuralControlOrder(controlItems: controlItems, items: items, permit: permit)
+        let completed = AuthoredOrder.completingPartialWalk(items, with: manager.itemCache.managedItems)
+        return manager.restoreStructuralControlOrder(controlItems: controlItems, items: completed, permit: permit)
     }
 
     func crossClusterBoundary(
