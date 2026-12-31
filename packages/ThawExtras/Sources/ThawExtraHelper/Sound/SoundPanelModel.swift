@@ -19,6 +19,8 @@ final class SoundPanelModel {
         let id: AudioObjectID
         let name: String
         let symbolName: String
+        /// Set for Bluetooth headphones only.
+        let bluetoothAddress: String?
     }
 
     private(set) var outputs: [Device] = []
@@ -28,6 +30,7 @@ final class SoundPanelModel {
     /// Nil when neither macOS nor the monitor can set the output's volume.
     private(set) var volume: Float?
     private(set) var isMuted = false
+    private(set) var batteries: [String: HeadphoneBattery] = [:]
     /// Apple's panel lists inputs only when opened with Option held.
     var showsInputs = false
 
@@ -38,8 +41,8 @@ final class SoundPanelModel {
 
     func refresh() {
         let devices = AudioDevices.all()
-        outputs = devices.filter(\.hasOutput).map(Self.device)
-        inputs = devices.filter(\.hasInput).map(Self.device)
+        outputs = Self.list(devices.filter(\.hasOutput))
+        inputs = Self.list(devices.filter(\.hasInput))
         currentInput = AudioDevices.defaultDevice(input: true)
         let output = AudioDevices.defaultDevice(input: false)
         let outputChanged = output != currentOutput
@@ -96,6 +99,29 @@ final class SoundPanelModel {
         AudioDevices.setDefaultDevice(id, input: true)
     }
 
+    /// The output, when it is a pair of AirPods with settings of its own.
+    var airPods: Device? {
+        outputs.first { $0.id == currentOutput && $0.symbolName.hasPrefix("airpods") }
+    }
+
+    /// The symbol of the output when it is Bluetooth headphones.
+    var currentHeadphones: String? {
+        outputs.first { $0.id == currentOutput && $0.bluetoothAddress != nil }?.symbolName
+    }
+
+    func battery(of device: Device) -> HeadphoneBattery? {
+        device.bluetoothAddress.flatMap { batteries[$0] }
+    }
+
+    func refreshBatteries() async {
+        guard (outputs + inputs).contains(where: { $0.bluetoothAddress != nil }) else { return }
+        batteries = await HeadphoneBattery.connected()
+    }
+
+    func openAirPodsSettings() {
+        SystemSettings.open("com.apple.HeadphoneSettings")
+    }
+
     func openSettings() {
         SystemSettings.open("com.apple.Sound-Settings.extension")
     }
@@ -125,8 +151,18 @@ final class SoundPanelModel {
         }
     }
 
-    private static func device(_ device: AudioDevice) -> Device {
-        Device(id: device.id, name: device.name, symbolName: AudioDevices.deviceSymbolName(of: device.id))
+    private static func list(_ devices: [AudioDevice]) -> [Device] {
+        devices
+            .map { (order: AudioDevices.listOrder(of: $0.id), device: $0) }
+            .sorted { ($0.order, $0.device.name) < ($1.order, $1.device.name) }
+            .map { entry in
+                Device(
+                    id: entry.device.id,
+                    name: entry.device.name,
+                    symbolName: AudioDevices.deviceSymbolName(of: entry.device.id),
+                    bluetoothAddress: AudioDevices.bluetoothAddress(of: entry.device.id)
+                )
+            }
     }
 }
 

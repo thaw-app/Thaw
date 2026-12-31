@@ -7,6 +7,7 @@
 
 import CoreAudio
 import CoreGraphics
+import Foundation
 import Testing
 @testable import ThawExtraHelper
 
@@ -14,13 +15,13 @@ import Testing
 struct SoundPanelTests {
     @Test("Each device shows its kind, and built-in speakers show the Mac", arguments: [
         (kAudioDeviceTransportTypeBuiltIn, "MacBook Pro Speakers", "laptopcomputer"),
-        (kAudioDeviceTransportTypeBuiltIn, "Mac mini Speakers", "macmini"),
+        (kAudioDeviceTransportTypeBuiltIn, "Mac mini Speakers", "macmini.fill"),
         (kAudioDeviceTransportTypeBuiltIn, "Speakers", "speaker.wave.2.fill"),
         (kAudioDeviceTransportTypeDisplayPort, "MAG 272U X24", "display"),
         (kAudioDeviceTransportTypeHDMI, "TV", "display"),
         (kAudioDeviceTransportTypeAirPlay, "Kitchen", "airplayaudio"),
         (kAudioDeviceTransportTypeVirtual, "Teams Audio", "waveform"),
-        (kAudioDeviceTransportTypeUSB, "Interface", "hifispeaker.fill"),
+        (kAudioDeviceTransportTypeUSB, "Interface", "speaker.wave.2.fill"),
     ])
     func deviceSymbols(transport: UInt32, name: String, symbol: String) {
         #expect(AudioDevices.deviceSymbolName(transport: transport, name: name, headphones: nil) == symbol)
@@ -29,6 +30,40 @@ struct SoundPanelTests {
     @Test("Headphones keep their own symbol")
     func headphones() {
         #expect(AudioDevices.deviceSymbolName(transport: kAudioDeviceTransportTypeBluetooth, name: "AirPods", headphones: "airpods.pro") == "airpods.pro")
+    }
+
+    @Test("Devices are listed in Apple's order")
+    func listOrder() {
+        let transports = [
+            kAudioDeviceTransportTypeBuiltIn, kAudioDeviceTransportTypeDisplayPort, kAudioDeviceTransportTypeUSB,
+            kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeAirPlay,
+        ]
+        #expect(transports.map(AudioDevices.listOrder(transport:)) == [0, 1, 2, 3, 4])
+    }
+
+    @Test("The charge of both earbuds and the case is found by the output's address")
+    func headphoneBattery() throws {
+        let report = Data("""
+        {"SPBluetoothDataType": [{"device_connected": [
+            {"AirPods Pro": {"device_address": "AA:BB:CC:DD:EE:0F", "device_batteryLevelLeft": "78%", "device_batteryLevelRight": "76%", "device_batteryLevelCase": "85%"}},
+            {"Headset": {"device_address": "AA:BB:CC:DD:EE:01", "device_batteryLevelMain": "40%"}},
+            {"Keyboard": {"device_address": "AA:BB:CC:DD:EE:02"}}
+        ]}]}
+        """.utf8)
+        let batteries = HeadphoneBattery.parse(report)
+        let airPods = try #require(batteries[AudioDevices.bluetoothAddress(deviceUID: "AA-BB-CC-DD-EE-0f:output")])
+        #expect(airPods.headphones == 77)
+        #expect(airPods.chargingCase == 85)
+        #expect(batteries["AA:BB:CC:DD:EE:01"]?.headphones == 40)
+        #expect(batteries["AA:BB:CC:DD:EE:02"] == nil)
+        #expect(HeadphoneBattery.parse(Data()).isEmpty)
+    }
+
+    @Test("Only AirPods that come with a charging case show one")
+    func chargingCase() {
+        #expect(AudioDevices.chargingCaseSymbolName(for: "airpods.pro") == "airpods.pro.chargingcase.wireless.fill")
+        #expect(AudioDevices.chargingCaseSymbolName(for: "airpods.max") == nil)
+        #expect(AudioDevices.chargingCaseSymbolName(for: "headphones") == nil)
     }
 
     @MainActor

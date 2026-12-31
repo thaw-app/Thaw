@@ -23,10 +23,27 @@ enum AudioDevices {
             return AudioDevice(
                 id: id,
                 name: name,
-                hasOutput: streamCount(id, scope: kAudioDevicePropertyScopeOutput) > 0,
-                hasInput: streamCount(id, scope: kAudioDevicePropertyScopeInput) > 0
+                hasOutput: canBeDefault(id, scope: kAudioDevicePropertyScopeOutput),
+                hasInput: canBeDefault(id, scope: kAudioDevicePropertyScopeInput)
             )
         }
+    }
+
+    /// Some virtual devices play sound but can't be picked, and Apple's panel leaves them out.
+    private static func canBeDefault(_ id: AudioObjectID, scope: AudioObjectPropertyScope) -> Bool {
+        guard streamCount(id, scope: scope) > 0 else { return false }
+        let canBeDefault: UInt32? = value(id, kAudioDevicePropertyDeviceCanBeDefaultDevice, scope: scope)
+        return canBeDefault != 0
+    }
+
+    /// Nil for anything but Bluetooth, whose device UID starts with the address.
+    static func bluetoothAddress(of device: AudioObjectID) -> String? {
+        guard headphonesSymbolName(of: device) != nil, let uid = string(device, kAudioDevicePropertyDeviceUID) else { return nil }
+        return bluetoothAddress(deviceUID: uid)
+    }
+
+    static func bluetoothAddress(deviceUID uid: String) -> String {
+        uid.prefix { $0 != ":" }.uppercased().replacing("-", with: ":")
     }
 
     static func defaultDevice(input: Bool) -> AudioObjectID? {
@@ -105,10 +122,13 @@ enum AudioDevices {
         return "headphones"
     }
 
+    /// From the product IDs macOS declares in CoreTypes. AirPods 5 have no symbol yet.
     private static let airPodsSymbols: [UInt32: String] = [
         0x2002: "airpods", 0x200F: "airpods", 0x2013: "airpods.gen3",
-        0x200E: "airpods.pro", 0x2014: "airpods.pro", 0x2024: "airpods.pro",
-        0x200A: "airpods.max", 0x201F: "airpods.max",
+        0x2019: "airpods.gen4", 0x201B: "airpods.gen4", 0x201C: "airpods.gen4", 0x201E: "airpods.gen4", 0x2020: "airpods.gen4",
+        0x2030: "airpods.gen4", 0x2036: "airpods.gen4",
+        0x200E: "airpods.pro.gen1", 0x2014: "airpods.pro.gen1", 0x2024: "airpods.pro.gen1", 0x2027: "airpods.pro.gen3",
+        0x200A: "airpods.max", 0x201F: "airpods.max", 0x202D: "airpods.max",
     ]
 
     // MARK: Property access
@@ -198,14 +218,38 @@ extension AudioDevices {
         case kAudioDeviceTransportTypeBuiltIn: return macSymbolName(name)
         case kAudioDeviceTransportTypeAirPlay: return "airplayaudio"
         case kAudioDeviceTransportTypeVirtual, kAudioDeviceTransportTypeAggregate: return "waveform"
-        default: return "hifispeaker.fill"
+        default: return "speaker.wave.2.fill"
+        }
+    }
+
+    /// Apple's order: the Mac, its displays, wired devices, then Bluetooth and AirPlay.
+    static func listOrder(of device: AudioObjectID) -> Int {
+        listOrder(transport: value(device, kAudioDevicePropertyTransportType))
+    }
+
+    static func listOrder(transport: UInt32?) -> Int {
+        if isDisplayAudio(transport: transport) { return 1 }
+        switch transport {
+        case kAudioDeviceTransportTypeBuiltIn: return 0
+        case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE: return 3
+        case kAudioDeviceTransportTypeAirPlay: return 4
+        default: return 2
+        }
+    }
+
+    /// The case that goes with an AirPods symbol, or nil when they have none that charges.
+    static func chargingCaseSymbolName(for headphones: String) -> String? {
+        switch headphones {
+        case "airpods": "airpods.chargingcase.wireless.fill"
+        case "airpods.gen3", "airpods.gen4", "airpods.pro", "airpods.pro.gen1", "airpods.pro.gen3": headphones + ".chargingcase.wireless.fill"
+        default: nil
         }
     }
 
     /// Built-in devices are named after the Mac, so its shape stands for them.
     private static func macSymbolName(_ name: String?) -> String {
         let name = name?.lowercased() ?? ""
-        let shapes = [("macbook", "laptopcomputer"), ("imac", "desktopcomputer"), ("mac mini", "macmini"), ("mac studio", "macstudio"), ("mac pro", "macpro.gen3")]
+        let shapes = [("macbook", "laptopcomputer"), ("imac", "desktopcomputer"), ("mac mini", "macmini.fill"), ("mac studio", "macstudio"), ("mac pro", "macpro.gen3")]
         return shapes.first { name.contains($0.0) }?.1 ?? "speaker.wave.2.fill"
     }
 }

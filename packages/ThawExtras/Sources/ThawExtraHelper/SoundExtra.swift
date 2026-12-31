@@ -53,6 +53,9 @@ final class SoundExtra: NSObject {
         model.showsInputs = NSEvent.modifierFlags.contains(.option)
         model.refresh()
         panel?.toggle()
+        if panel?.isShown == true {
+            Task { await model.refreshBatteries() }
+        }
     }
 
     // MARK: Icon
@@ -79,6 +82,7 @@ final class SoundExtra: NSObject {
         refreshIcon()
         if panel?.isShown == true {
             panel?.resizeToFit()
+            Task { await model.refreshBatteries() }
         }
     }
 

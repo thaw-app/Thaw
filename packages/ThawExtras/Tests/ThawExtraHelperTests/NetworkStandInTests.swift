@@ -56,7 +56,9 @@ struct NetworkStandInTests {
     @Test("Headphones show as themselves: AirPods by product ID, then by name, then generic")
     func headphonesSymbol() {
         #expect(AudioDevices.symbolName(muted: true, volume: 0, headphones: "airpods.pro") == "airpods.pro")
-        #expect(AudioDevices.headphonesSymbolName(modelUID: "2024 4c", name: "Renamed") == "airpods.pro")
+        #expect(AudioDevices.headphonesSymbolName(modelUID: "2024 4c", name: "Renamed") == "airpods.pro.gen1")
+        #expect(AudioDevices.headphonesSymbolName(modelUID: "2027 4c", name: "Renamed") == "airpods.pro.gen3")
+        #expect(AudioDevices.headphonesSymbolName(modelUID: "201b 4c", name: "Renamed") == "airpods.gen4")
         #expect(AudioDevices.headphonesSymbolName(modelUID: "200a 4c", name: nil) == "airpods.max")
         #expect(AudioDevices.headphonesSymbolName(modelUID: "2024 5d", name: "Kitchen AirPods") == "airpods")
         #expect(AudioDevices.headphonesSymbolName(modelUID: nil, name: "Beats Studio Pro") == "beats.headphones")

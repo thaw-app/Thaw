@@ -28,7 +28,11 @@ the items under New and Fixed.
 
 **macOS 27 only · Build 145**
 
-The third release candidate for 3.1.0, with nine fixes and nothing new.
+The third release candidate for 3.1.0, with a Sound panel closer to Apple's and eleven fixes.
+
+### Changed
+
+- Thaw's Sound panel is laid out like Apple's, shows the battery of your AirPods and their case, and opens AirPods settings.
 
 ### Fixed
 
@@ -41,6 +45,8 @@ The third release candidate for 3.1.0, with nine fixes and nothing new.
 - The "New" tags in Settings are readable in light mode.
 - Dragging windows and selecting text no longer stutters while Thaw is busy. Reported by @LoneFireBlossom in [#2108](https://github.com/thaw-app/Thaw/issues/2108).
 - `thawctl` rejects a second setting key or value so it can’t silently change the wrong setting.
+- The Sound item and its panel show the right icon for each AirPods model.
+- The Sound panel no longer lists devices that macOS can't play sound through by default.
 
 ## [3.1.0-rc.2] - 2026-12-30
 
