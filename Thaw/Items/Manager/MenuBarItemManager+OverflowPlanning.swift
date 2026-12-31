@@ -31,14 +31,15 @@ extension MenuBarItemManager {
         let uidWidths: [String: CGFloat]
         let trailingLaneItemWidth: CGFloat
         let collapsedWidthCount: Int
+        /// Room held for a pill that just left. `referenceBudget` still has it; the available widths do not.
+        var pillShortfall: CGFloat = 0
     }
 
     func planMacOS27Overflow(
         context: OverflowPlanContext,
         controller: any MenuBarSectionControlling,
         screens: [CGRect] = BarAxis.liveDisplayBounds(),
-        lastRead: BarReadRecord? = nil,
-        pillShortfall: CGFloat = 0
+        lastRead: BarReadRecord? = nil
     ) -> LayoutSolver.NotchOverflowResult {
         let readRecord = lastRead ?? cacheCycleState.lastRead
         let occludedWidth = context.items
@@ -52,7 +53,7 @@ extension MenuBarItemManager {
         let competingUIDs = Set(context.visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(foldedAbsenteeWidths().keys)
         let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
         overflowDeficits.pruneParkedLane(for: context.display, competingUIDs: competingUIDs, isCompleteRead: isCompleteRead, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
-        let returnReading = prepareNativeReturn(context, controller: controller, mayObserve: isBarSettled && hasFreshRead, pillShortfall: pillShortfall)
+        let returnReading = prepareNativeReturn(context, controller: controller, mayObserve: isBarSettled && hasFreshRead, pillShortfall: context.pillShortfall)
         let prePlanTrusted = prePlanTrustedWidths(context: context, readGeneration: readGeneration, allowPending: hasFreshRead)
         var candidate = overflowDeficits
         let occlusion = updateNotchOcclusion(&candidate, occludedWidth: occludedWidth, context: context, controller: controller)
@@ -255,7 +256,7 @@ extension MenuBarItemManager {
         // While waiting for 3-read parked confirmation or rejecting a newly learned deficit,
         // use referenceBudget instead of the transient arrow-reduced geometric width so
         // borderline items do not conceal early, clear the arrow, and oscillate back in.
-        let geometricAvailable = useReferenceBudget ? context.referenceBudget : context.geometricAvailableWidth
+        let geometricAvailable = useReferenceBudget ? context.referenceBudget - context.pillShortfall : context.geometricAvailableWidth
         let budget = OverflowDeficits.effectiveBudget(geometricAvailable: geometricAvailable, referenceBudget: context.referenceBudget, parkedDeficit: parkedDeficit, notchDeficit: notchDeficit, confirmedSeatedWidth: confirmedSeatedWidth)
         let result = LayoutSolver.planNotchOverflow(desiredFiltered: context.desiredFiltered, unmanagedUIDs: context.unmanagedUIDs, controlUIDs: context.controlUIDs, sectionMap: context.sectionMap, uidWidths: context.uidWidths, availableWidth: budget, groups: groupPolicy)
         return (budget, result)

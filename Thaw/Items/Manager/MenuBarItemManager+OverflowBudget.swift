@@ -164,9 +164,14 @@ struct OverflowReservations {
     let bounds: [CGRect]
     let pillShortfall: CGFloat
 
-    /// Every budget a pass plans with leaves out the held room, or an app comes back into it.
+    /// What a shortfall is measured against. It outlives the held room, so measured without that room it comes out too small.
+    func measuredRoom(in capacity: MenuBarCapacitySnapshot) -> CGFloat? {
+        capacity.availableWidth(applicationMenus: .visible, reserving: bounds)
+    }
+
+    /// What a pass plans with leaves out the held room, or an app comes back into it.
     func room(in capacity: MenuBarCapacitySnapshot) -> CGFloat? {
-        capacity.availableWidth(applicationMenus: .visible, reserving: bounds).map { $0 - pillShortfall }
+        measuredRoom(in: capacity).map { $0 - pillShortfall }
     }
 }
 
