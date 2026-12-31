@@ -83,13 +83,17 @@ struct LeftClickTapTests {
     @Test("A press whose drags can't be filtered passes through to its release, even past a handler holding an older one")
     func pressNeedsItsDragFilter() throws {
         let gate = PressGate()
-        func passes(_ type: CGEventType, canHoldPress: Bool) throws -> Bool {
+        func passes(_ type: CGEventType, canHoldPress: Bool, isReplay: Bool = false) throws -> Bool {
             let event = try #require(CGEvent(source: nil))
             event.type = type
+            if isReplay { MenuBarEventReplay.mark(event) }
             return gate.filter(event, canHoldPress: canHoldPress) { _ in nil } === event
         }
         #expect(try passes(.leftMouseDown, canHoldPress: false))
         #expect(try passes(.leftMouseDragged, canHoldPress: true))
+        // Thaw's own replayed click must not end the physical one.
+        #expect(try passes(.leftMouseDown, canHoldPress: true, isReplay: true))
+        #expect(try passes(.leftMouseUp, canHoldPress: true, isReplay: true))
         #expect(try passes(.leftMouseUp, canHoldPress: true))
 
         #expect(try !passes(.leftMouseDown, canHoldPress: true))

@@ -25,6 +25,7 @@ final class PressGate {
     private var passesPress = false
 
     func filter(_ event: CGEvent, canHoldPress: @autoclosure () -> Bool, handler: (CGEvent) -> CGEvent?) -> CGEvent? {
+        guard !MenuBarEventReplay.isReplay(event) else { return event }
         if event.type == .leftMouseDown { passesPress = !canHoldPress() }
         guard passesPress else { return handler(event) }
         // Without this, a handler still holding an older press could swallow this one's release.
