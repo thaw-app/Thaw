@@ -56,7 +56,9 @@ public final class HookStore {
     /// Takes each global script when it becomes readable, and the scripts of every
     /// profile the module hasn't seen before. A profile imported from a file
     /// later still brings its scripts, which Thaw already switched off.
-    public func importFromThaw(hostDefaults: UserDefaults?, catalog: ProfileCatalog) {
+    /// Returns the same profiles for the Scripts window to display.
+    @discardableResult
+    public func importFromThaw(hostDefaults: UserDefaults?, catalog: ProfileCatalog) -> [ProfileSummary] {
         let decoder = JSONDecoder()
         func globalHook(_ key: String, unlessImported marker: String) -> HookScript? {
             guard !defaults.bool(forKey: marker) else { return nil }
@@ -64,7 +66,8 @@ public final class HookStore {
         }
         let importsGlobals = hostDefaults != nil && !defaults.bool(forKey: Key.importedGlobals)
         var known = Set(defaults.stringArray(forKey: Key.knownProfiles) ?? [])
-        let unseen = catalog.profiles().filter { !known.contains($0.id.uuidString) }
+        let profiles = catalog.profiles()
+        let unseen = profiles.filter { !known.contains($0.id.uuidString) }
 
         update { configuration in
             if importsGlobals {
@@ -79,5 +82,6 @@ public final class HookStore {
         }
         known.formUnion(unseen.map(\.id.uuidString))
         defaults.set(known.sorted(), forKey: Key.knownProfiles)
+        return profiles
     }
 }

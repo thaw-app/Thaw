@@ -171,6 +171,23 @@ struct HookStoreTests {
         #expect(store.configuration.globalPreHook == nil)
     }
 
+    @Test("Editing a new profile before its first switch keeps both scripts")
+    func editsBeforeFirstSwitch() throws {
+        let store = HookStore(defaults: freshDefaults())
+        let before = HookScript(path: "/tmp/before.sh", isEnabled: false)
+        let after = HookScript(path: "/tmp/after.sh")
+        let folder = try profilesFolder([(work, "Work", ProfileAutomation(preHook: before))])
+        let catalog = ProfileCatalog(directory: folder)
+        let profiles = store.importFromThaw(hostDefaults: nil, catalog: catalog)
+        let id = try #require(profiles.first?.id)
+        #expect(store.configuration.profileHooks[id]?.preHook == before)
+
+        store.update { $0.profileHooks[id, default: ProfileAutomation()].postHook = after }
+        store.importFromThaw(hostDefaults: nil, catalog: catalog)
+
+        #expect(store.configuration.profileHooks[id] == ProfileAutomation(preHook: before, postHook: after))
+    }
+
     @Test("A profile's hooks are taken when the module first sees it, and not again")
     func importsEachProfileOnce() throws {
         let folder = try profilesFolder([(work, "Work", nil)])

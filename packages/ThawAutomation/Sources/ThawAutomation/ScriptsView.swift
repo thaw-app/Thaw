@@ -53,7 +53,7 @@ struct ScriptsView: View {
         .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear {
-            profiles = catalog.profiles()
+            profiles = store.importFromThaw(hostDefaults: nil, catalog: catalog)
             selectedProfileID = selectedProfileID ?? profiles.first?.id
         }
     }
