@@ -128,7 +128,7 @@ private func readPair(_ arg: String, for command: Command, into values: inout [S
     guard pair.count == 2, !pair[0].isEmpty, !pair[1].isEmpty else {
         throw ParseError.invalidPair(arg)
     }
-    if command.valueParams.contains(pair[0]) {
+    if command.valueParams.contains(pair[0]), values[pair[0]] == nil {
         values[pair[0]] = pair[1]
     } else if command.valueParams == ["key", "value"], values["key"] == nil, values["value"] == nil {
         // The documented form: thawctl set showOnHover=true is set key=showOnHover value=true.

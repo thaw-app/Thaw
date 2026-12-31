@@ -40,6 +40,14 @@ struct ParsingTests {
         #expect(throws: ParseError.missingValue(command: "set", param: "value")) { try parse(["set", "key=showOnHover"]) }
     }
 
+    @Test("A second key or value cannot change the requested setting")
+    func duplicateParameters() {
+        #expect(throws: ParseError.invalidPair("key=other")) { try parse(["set", "showOnHover=true", "key=other"]) }
+        #expect(throws: ParseError.invalidPair("value=false")) { try parse(["set", "showOnHover=true", "value=false"]) }
+        #expect(throws: ParseError.invalidPair("key=other")) { try parse(["set", "key=showOnHover", "key=other", "value=true"]) }
+        #expect(throws: ParseError.invalidPair("key=other")) { try parse(["toggle-setting", "showOnHover", "key=other"]) }
+    }
+
     /// Malformed pairs must not be reinterpreted as a different setting assignment.
     @Test("set rejects empty names and values", arguments: [
         "=showOnHover=true", "==showOnHover=true", "=key=showOnHover", "showOnHover=", "=true", "=",
