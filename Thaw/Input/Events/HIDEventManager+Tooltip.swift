@@ -30,12 +30,7 @@ extension HIDEventManager {
 
         let hoveredID = hoveredEntry.windowID
 
-        if hoveredID == tooltipHoveredWindowID {
-            return
-        }
-
-        dismissMenuBarTooltip()
-        tooltipHoveredWindowID = hoveredID
+        guard beginTooltipHover(for: hoveredID) else { return }
 
         let delay = configuration.tooltipDelay
         tooltipTask = Task {
@@ -72,6 +67,13 @@ extension HIDEventManager {
                 owner: MenuBarItemHoverReadouts.nameTooltipOwner
             )
         }
+    }
+
+    func beginTooltipHover(for windowID: CGWindowID) -> Bool {
+        guard windowID != tooltipHoveredWindowID else { return false }
+        if tooltipHoveredWindowID != nil { dismissMenuBarTooltip() }
+        tooltipHoveredWindowID = windowID
+        return true
     }
 
     /// Menu tracking can take the pointer off the item without delivering a move to Thaw.

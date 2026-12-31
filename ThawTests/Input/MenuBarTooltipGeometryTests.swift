@@ -18,12 +18,23 @@ struct MenuBarTooltipGeometryTests {
     func staleHover() {
         let manager = HIDEventManager()
         let bounds = CGRect(x: 100, y: 0, width: 24, height: 24)
-        for currentID in [nil, CGWindowID(8), CGWindowID(7)] {
-            manager.tooltipHoveredWindowID = 7
-            let target = manager.confirmedTooltipBounds(at: currentID.map { ($0, bounds) })
-            #expect(target == (currentID == 7 ? bounds : nil))
-            #expect(manager.tooltipHoveredWindowID == (currentID == 7 ? 7 : nil))
-        }
+        #expect(manager.beginTooltipHover(for: 7))
+        #expect(!manager.beginTooltipHover(for: 7))
+        #expect(manager.confirmedTooltipBounds(at: nil) == nil)
+        #expect(manager.tooltipHoveredWindowID == nil)
+
+        #expect(manager.beginTooltipHover(for: 7))
+        #expect(manager.confirmedTooltipBounds(at: (7, bounds)) == bounds)
+        #expect(manager.tooltipHoveredWindowID == 7)
+    }
+
+    @MainActor
+    @Test("Moving to a different item during the delay drops the original hover", .scratchDefaults)
+    func changedHover() {
+        let manager = HIDEventManager()
+        #expect(manager.beginTooltipHover(for: 7))
+        #expect(manager.confirmedTooltipBounds(at: (8, .zero)) == nil)
+        #expect(manager.tooltipHoveredWindowID == nil)
     }
 
     @Test("Tooltip selection and a refreshed anchor follow the mirrored seat")
