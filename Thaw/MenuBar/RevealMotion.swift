@@ -92,7 +92,7 @@ extension MenuBarManager {
     /// Runs a change to which section is revealed, then lets the reveal motion follow it.
     func followingReveal(_ change: () -> Void) {
         let before = sectionController.revealedSection
-        change()
+        nativeAppHidingExperiment.hidingOrder.follow(change)
         revealMotion?.follow(from: before, to: sectionController.revealedSection)
     }
 }
