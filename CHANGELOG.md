@@ -32,6 +32,7 @@ the items under New and Fixed.
 - After a menu bar restriction change, a parked item is tried again when its drop loses its anchors, is waiting on system item hiding, or fails once for another reason, instead of being left alone until the app relaunches.
 - Triggers ignores duplicate replies when refreshing the list of menu bar items, so a late error can’t replace a successful result.
 - The "New" tags in Settings are readable in light mode.
+- Dragging windows and selecting text no longer waits for Thaw. Reported by @LoneFireBlossom in [#2108](https://github.com/thaw-app/Thaw/issues/2108).
 
 ## [3.1.0-rc.2] - 2026-12-30
 

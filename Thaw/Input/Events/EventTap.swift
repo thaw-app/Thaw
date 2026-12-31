@@ -23,7 +23,7 @@ import Synchronization
 final nonisolated class EventTap: @unchecked Sendable {
     /// Pool to limit concurrent EventTaps and prevent Mach port leaks
     private static let activeTaps = Mutex<Set<ObjectIdentifier>>([])
-    private static let maxConcurrentTaps = 10
+    private static let maxConcurrentTaps = 12
 
     private static func requestTapCreation() -> Bool {
         activeTaps.withLock { $0.count < maxConcurrentTaps }

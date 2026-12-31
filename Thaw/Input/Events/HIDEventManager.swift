@@ -201,7 +201,7 @@ final class HIDEventManager {
             for monitor in allMonitors {
                 monitor.start()
             }
-            showOnClickGuardTap.ensureRunning()
+            synchronizeShowOnClickTap()
             // The mouse-moved tap is the expensive one, so it only runs while
             // some setting actually wants a stream of pointer positions.
             if let appState, needsMouseMovedTap(appState: appState) {
@@ -407,13 +407,10 @@ final class HIDEventManager {
     /// Claims confirmed blank presses before macOS starts tracking them. It
     /// also protects the second click of the always-hidden double-click.
     @ObservationIgnored
-    private(set) lazy var showOnClickGuardTap = EventTap(
+    private(set) lazy var showOnClickGuardTap = LeftClickTap(
         label: "showOnClickGuardTap",
-        types: [.leftMouseDown, .leftMouseUp, .leftMouseDragged],
-        location: .sessionEventTap,
-        placement: .headInsertEventTap,
-        option: .defaultTap
-    ) { [weak self] _, event in
+        location: .sessionEventTap
+    ) { [weak self] event in
         guard let self else { return event }
         return handleShowOnClickGuard(event)
     }
@@ -572,7 +569,7 @@ final class HIDEventManager {
 
         // Restart any NSEvent monitors macOS silently invalidated, for example
         // after an accessibility permission change or under resource pressure.
-        showOnClickGuardTap.ensureRunning()
+        synchronizeShowOnClickTap()
         for monitor in allMonitors {
             monitor.ensureRunning()
         }
