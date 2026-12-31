@@ -46,6 +46,7 @@ final class ControlCenterPanel {
         guard !isShown, let window = button.window, let screen = window.screen else { return }
         let panel = Self.makePanel()
         let hosting = NSHostingView(rootView: content().fixedSize())
+        panel.appearance = MenuBarLook.appearance(on: screen)
         panel.contentView = Self.backdrop(around: hosting)
         panel.setContentSize(hosting.fittingSize)
         panel.setFrameOrigin(Self.origin(for: panel.frame.size, below: window.convertToScreen(button.frame), on: screen.visibleFrame))

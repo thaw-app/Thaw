@@ -127,6 +127,8 @@ struct VolumeSlider: View {
             } onEditingChanged: { onEditingChanged($0) }
                 .labelsHidden()
                 .tint(.white)
+                // The helper is never the active app, and an inactive slider is filled in grey.
+                .environment(\.controlActiveState, .key)
         }
         .frame(height: 20)
     }

@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import CoreAudio
 import CoreGraphics
 import Foundation
@@ -94,6 +95,13 @@ struct SoundPanelTests {
         #expect(middle == CGPoint(x: 350, y: 594))
         let edge = ControlCenterPanel.origin(for: size, below: CGRect(x: 970, y: 800, width: 20, height: 24), on: screen)
         #expect(edge.x == 694)
+    }
+
+    @Test("Panels take the menu bar's look, and are dark when macOS doesn't give one")
+    func menuBarLook() {
+        #expect(MenuBarLook.appearance(menuBarIsDark: false)?.name == .aqua)
+        #expect(MenuBarLook.appearance(menuBarIsDark: true)?.name == .darkAqua)
+        #expect(MenuBarLook.appearance(menuBarIsDark: nil)?.name == .darkAqua)
     }
 
     @MainActor
