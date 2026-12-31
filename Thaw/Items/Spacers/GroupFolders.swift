@@ -125,7 +125,7 @@ final class GroupFolders {
         guard let appState, remote == nil else { return [] }
         let groupManager = appState.itemGroupManager
         // macOS hides an app as a whole, so an app left partly outside the folder would show in two places.
-        let moving = isFolder ? AppSiblingSections.withAppSiblings(members, among: appState.itemManager.managedItems) : members
+        let moving = isFolder ? AppSiblingSections.withAppSiblings(members, among: appState.itemInventory.managedItems) : members
         guard let id = groupManager.userGroupID(for: origin, members: moving) else { return [] }
         if isFolder {
             folderIDs.insert(id)
@@ -218,7 +218,7 @@ final class GroupFolders {
         if let name = group.name {
             return name
         }
-        let items = appState?.itemManager.managedItems ?? []
+        let items = appState?.itemInventory.managedItems ?? []
         let names = group.memberIdentifiers.compactMap { identifier in
             items.first { $0.canonicalIdentifier == identifier }?.displayName
         }

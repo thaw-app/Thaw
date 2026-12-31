@@ -160,7 +160,7 @@ final class NotchPanelController {
     private func resolve(pointerAt location: CGPoint) -> NotchPresentation? {
         guard let appState else { return nil }
         guard
-            let item = appState.itemManager.onScreenItemSnapshot.items.first(where: {
+            let item = appState.itemInventory.onScreenItemSnapshot.items.first(where: {
                 $0.isOnScreen && $0.bounds.contains(location)
             })
         else {

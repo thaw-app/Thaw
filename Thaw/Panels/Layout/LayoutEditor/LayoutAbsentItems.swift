@@ -157,7 +157,7 @@ extension LayoutAbsentItems {
 
     @MainActor
     static func listedItem(withTag tag: MenuBarItemTag, appState: AppState) -> MenuBarItem? {
-        let cached = appState.itemManager.managedItem(withTag: tag)
+        let cached = appState.itemInventory.managedItem(withTag: tag)
         let layout = cached == nil ? MenuBarSection.Name.allCases.flatMap { LayoutItemMoves.layoutItems(in: $0, appState: appState) } : []
         return listed(tag, cached: cached, layout: layout)
     }

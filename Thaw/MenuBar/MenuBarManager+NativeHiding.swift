@@ -15,7 +15,7 @@ extension MenuBarManager {
     /// nothing happens when the icon is already there.
     func hideOverrideIndicator(force: Bool) {
         guard let appState else { return }
-        let strays = appState.itemManager.managedItems.filter {
+        let strays = appState.itemInventory.managedItems.filter {
             OverrideIndicatorQuiet.isIndicatorItem(namespace: $0.tag.namespace.description, bundleIdentifier: $0.sourceApplication?.bundleIdentifier)
                 && sectionController.section(for: $0) != .alwaysHidden
         }

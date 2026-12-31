@@ -73,8 +73,8 @@ struct PaletteCandidate: Searchable {
 @MainActor
 extension PaletteCandidate {
     /// Use the warm item cache, not an AX walk: application timeouts do not propagate to children, so hung publishers could stall hotkeys.
-    static func inventory(from itemManager: MenuBarItemManager) -> [PaletteCandidate] {
-        inventory(from: itemManager.itemCache)
+    static func inventory(from itemInventory: MenuBarItemInventory) -> [PaletteCandidate] {
+        inventory(from: itemInventory.itemCache)
     }
 
     static func inventory(from cache: MenuBarItemCache) -> [PaletteCandidate] {

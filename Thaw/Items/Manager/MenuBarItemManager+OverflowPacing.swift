@@ -206,7 +206,7 @@ extension MenuBarItemManager {
 
     /// A section the display's setting always shows is no reason to leave the arrow up.
     private var isSectionShownByUser: Bool {
-        sectionController?.revealedSection != nil && appState?.menuBarManager.alwaysShowHiddenItemsController?.isEnabled != true
+        sectionController?.revealedSection != nil && !host.alwaysShowsHiddenItems()
     }
 
     /// Arranging, a revealed section, or an item in use from the Thaw Bar.

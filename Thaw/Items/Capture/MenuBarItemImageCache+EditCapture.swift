@@ -17,7 +17,7 @@ extension MenuBarItemImageCache {
     func visibleItemsMissingPictures() -> [MenuBarItem] {
         guard let appState else { return [] }
         let controller = appState.menuBarManager.sectionController
-        return MenuBarSection.Name.allCases.flatMap { appState.itemManager.itemCache[$0] }.filter {
+        return MenuBarSection.Name.allCases.flatMap { appState.itemInventory.itemCache[$0] }.filter {
             controller.authoredSection(for: $0.uniqueIdentifier) == .visible && !$0.isControlItem
                 && !$0.tag.isSystemItem && !$0.tag.isTransientIndicator && image(for: $0.tag) == nil
         }

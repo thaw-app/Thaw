@@ -76,7 +76,7 @@ struct PaletteRankingTests {
         let right = LayoutEditorWorld.item("Right")
         let left = LayoutEditorWorld.item("Left")
         world.seat([right, left])
-        let candidates = PaletteCandidate.inventory(from: world.appState.itemManager)
+        let candidates = PaletteCandidate.inventory(from: world.appState.itemInventory)
         let names = candidates.map(\.item.tag.title)
         #expect(names == ["Right", "Left"].sorted { lhs, rhs in
             (lhs == "Right" ? right : left).bounds.minX < (rhs == "Right" ? right : left).bounds.minX

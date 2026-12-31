@@ -41,7 +41,7 @@ extension HIDEventManager {
 
             guard let bounds = confirmedTooltipBounds(at: hoveredTooltipTarget(on: screen)) else { return }
 
-            let allItems = appState.itemManager.managedItems
+            let allItems = appState.itemInventory.managedItems
             let item = allItems.first(where: { $0.windowID == hoveredID })
             // An item switched off shows nothing, and one with details under it leaves the room to them.
             guard MenuBarItemHoverReadouts.showsName(identifier: item?.tag.tagIdentifier, windowID: hoveredID) else { return }

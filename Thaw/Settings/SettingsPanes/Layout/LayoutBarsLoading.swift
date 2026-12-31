@@ -44,7 +44,7 @@ struct LayoutBarsLoading: ViewModifier {
         // hasNoManagedItems is a stored Bool maintained at the cache's
         // write site, so this both skips materializing managedItems and
         // narrows what the pane observes to the answer it actually asked for.
-        !itemManager.hasNoManagedItems && appState.mirroredLayout?.isReady != false
+        !itemManager.inventory.hasNoManagedItems && appState.mirroredLayout?.isReady != false
     }
 
     func body(content: Content) -> some View {

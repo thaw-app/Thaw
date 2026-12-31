@@ -20,7 +20,7 @@ extension MenuBarItemImageCache {
 
     /// The width of each item in Thaw's item list, by tag.
     func listedItemWidths() -> [MenuBarItemTag: CGFloat] {
-        let items = appState?.itemManager.managedItems ?? []
+        let items = appState?.itemInventory.managedItems ?? []
         return Dictionary(items.map { ($0.tag, $0.bounds.width) }, uniquingKeysWith: { first, _ in first })
     }
 

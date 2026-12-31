@@ -311,7 +311,7 @@ extension SettingsHotkeysMirror.Models {
             actions: appState.settings.hotkeys.hotkeys,
             presentItems: { [weak appState] in
                 // The items the app gives a hotkey; see MenuBarManager.rebuildItemHotkeys().
-                let items = appState?.itemManager.managedItems.filter { $0.isUserActionable && $0.sourcePID != nil }
+                let items = appState?.itemInventory.managedItems.filter { $0.isUserActionable && $0.sourcePID != nil }
                 return Set(items?.map(\.uniqueIdentifier) ?? [])
             },
             showItems: { [weak appState] in appState?.menuBarManager.itemHotkeys = $0 },
@@ -323,7 +323,7 @@ extension SettingsHotkeysMirror.Models {
 extension SettingsChildFeature {
     static func hotkeys(_ appState: AppState) -> SettingsChildFeature {
         let mirror = SettingsHotkeysMirror(models: .live(appState))
-        mirror.followItems { [weak appState] in appState?.itemManager.itemCache }
+        mirror.followItems { [weak appState] in appState?.itemInventory.itemCache }
         return hotkeys(mirror: mirror)
     }
 

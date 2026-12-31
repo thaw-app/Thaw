@@ -156,7 +156,7 @@ extension MenuBarItemImageCache {
         // hosting window or the display strip (Liquid Glass shreds under SCK).
         let displayID = await MainActor.run {
             Self.captureDisplayID(
-                itemCacheDisplayID: appState.itemManager.itemDisplayID,
+                itemCacheDisplayID: appState.itemInventory.itemDisplayID,
                 activeMenuBarDisplayID: Bridging.getActiveMenuBarDisplayID(),
                 mainDisplayID: CGMainDisplayID()
             )
@@ -224,7 +224,7 @@ extension MenuBarItemImageCache {
         appState: AppState
     ) async -> CapturePass {
         let items = Self.itemsNeedingCapture(
-            appState.itemManager.managedItems(for: section),
+            appState.itemInventory.managedItems(for: section),
             demand: captureDemand()
         )
         guard !items.isEmpty else {
@@ -243,8 +243,8 @@ extension MenuBarItemImageCache {
             : []
         let geometryOwners = Self.captureGeometryOwners(
             for: items,
-            knownItems: appState.itemManager.managedItems,
-            recentItems: appState.itemManager.onScreenItemSnapshot.items
+            knownItems: appState.itemInventory.managedItems,
+            recentItems: appState.itemInventory.onScreenItemSnapshot.items
         )
         // A pass the reflow is about to skip takes no picture, so it has nothing to wait for.
         let reflowSkipsPass = Self.skipsPassForReflow(

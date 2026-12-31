@@ -54,33 +54,20 @@ final class MenuBarItemManager {
         Constants.MenuBarTuning.startupMenuBarHostSettleDelay
     }
 
-    /// Backing storage for itemCache.
-    ///
-    /// Split from the facade so that every write runs through one place that
-    /// can maintain the narrowed properties below. @Observable rules out the
-    /// obvious didSet: its accessor macro has nowhere to expand to on a
-    /// property that already observes itself.
-    private var storedItemCache = ItemCache(displayID: nil)
+    /// The item list this manager keeps, which the rest of the app reads directly.
+    let inventory = MenuBarItemInventory()
 
-    /// The bar as Thaw last understood it: every managed item, filed under the
-    /// section it belongs to. The layout bars, the search panel, and the image
-    /// cache all read from this rather than enumerating for themselves.
+    /// The inventory's cache. Every write goes through here, so what is derived from it stays current.
     var itemCache: ItemCache {
-        get { storedItemCache }
+        get { inventory.itemCache }
         set {
-            storedItemCache = newValue
-            refreshCacheDerivedState()
+            inventory.replaceCache(newValue)
+            refreshItemsNotShownOnBar()
         }
     }
 
-    /// The items Thaw manages, across every section.
-    ///
-    /// Callers want the inventory, not the cache that holds it. Exposing the
-    /// slice here keeps itemCache an implementation detail of the manager
-    /// rather than something every consumer has to walk through, and leaves
-    /// one place to change if the inventory is ever stored differently.
     var managedItems: [MenuBarItem] {
-        itemCache.managedItems
+        inventory.managedItems
     }
 
     /// The dividers as the last cache walk found them, or nil when it found none.
@@ -103,24 +90,10 @@ final class MenuBarItemManager {
         barSettling.attach(makeSettlingHost())
     }
 
-    /// Whether Thaw manages no items at all.
-    ///
-    /// Stored rather than derived: a derived answer depends on the whole
-    /// cache, which every accessibility walk reassigns even when only an
-    /// item's bounds shifted by a fraction of a point, so any view asking this
-    /// yes-or-no question would rebuild on every walk.
-    private(set) var hasNoManagedItems = true
-
-    /// The managed items' tags, in bar order, across every section.
-    ///
-    /// Membership and order with the geometry left out. Views that care only
-    /// about which items exist, not where they sit, observe this instead of
-    /// the cache and so are not woken by jitter.
-    private(set) var managedItemTags: [MenuBarItemTag] = []
-
-    /// Visible items macOS is not drawing on the bar. See
-    /// refreshItemsNotShownOnBar().
-    var itemsNotShownOnBarTags: Set<MenuBarItemTag> = []
+    var itemsNotShownOnBarTags: Set<MenuBarItemTag> {
+        get { inventory.itemsNotShownOnBarTags }
+        set { inventory.itemsNotShownOnBarTags = newValue }
+    }
 
     /// Consecutive passes each visible item has looked unshown.
     @ObservationIgnored var notShownStreaks: [MenuBarItemTag: Int] = [:]
@@ -130,53 +103,25 @@ final class MenuBarItemManager {
     /// keeps on screen at menu level is never taken for an open menu.
     @ObservationIgnored var menusOpenedByClick = [String: Set<CGWindowID>]()
 
-    /// Recomputes the narrowed views of the cache after a write.
-    ///
-    /// Each assignment is guarded against writing an equal value back:
-    /// Observation notifies on write, not on change, so an unguarded
-    /// assignment would hand back exactly the invalidation this avoids.
-    private func refreshCacheDerivedState() {
-        let isEmpty = storedItemCache.isEmpty
-        if hasNoManagedItems != isEmpty {
-            hasNoManagedItems = isEmpty
-        }
-        let tags = storedItemCache.managedItems.map(\.tag)
-        if managedItemTags != tags {
-            managedItemTags = tags
-        }
-        refreshItemsNotShownOnBar()
-    }
-
-    /// The display the current inventory was enumerated on, or nil before
-    /// the first successful walk.
-    ///
-    /// Item bounds are only meaningful on the display they were read from, so
-    /// consumers that reason about geometry need this alongside the items.
     var itemDisplayID: CGDirectDisplayID? {
-        itemCache.displayID
+        inventory.itemDisplayID
     }
 
-    /// The items Thaw manages in section.
     func managedItems(for section: MenuBarSection.Name) -> [MenuBarItem] {
-        itemCache.managedItems(for: section)
+        inventory.managedItems(for: section)
     }
 
-    /// The managed item carrying tag, if Thaw still knows about it.
-    ///
-    /// A lookup, unlike a scan of managedItems, does not need the
-    /// inventory flattened first.
     func managedItem(withTag tag: MenuBarItemTag) -> MenuBarItem? {
-        itemCache.item(withTag: tag)
+        inventory.managedItem(withTag: tag)
     }
 
-    /// The managed item backed by windowID, if Thaw still knows about it.
     func managedItem(withWindowID windowID: CGWindowID) -> MenuBarItem? {
-        itemCache.item(withWindowID: windowID)
+        inventory.managedItem(withWindowID: windowID)
     }
 
-    /// On-screen items from the most recent cache refresh AX walk. Readers hold
-    /// the snapshot directly instead of reaching through this manager.
-    let onScreenItemSnapshot = OnScreenItemSnapshot()
+    var onScreenItemSnapshot: OnScreenItemSnapshot {
+        inventory.onScreenItemSnapshot
+    }
 
     /// Whether Thaw's own dividers went missing from the last enumeration.
     /// Surfaced to the UI, because without them the sections cannot be measured
@@ -1186,7 +1131,9 @@ final class MenuBarItemManager {
         }
     }
 
-    private(set) weak var appState: AppState?
+    /// Whether setup has run. The menu bar stack only starts once the required
+    /// permissions are granted, and until then the manager reads and writes nothing.
+    private(set) var isStarted = false
 
     /// Empty until setup.
     @ObservationIgnored var host = Host()
@@ -1200,10 +1147,14 @@ final class MenuBarItemManager {
     /// why the engine holds this rather than AppState.
     var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
 
-    func performSetup(with appState: AppState) async {
+    func performSetup(
+        configuration: any MenuBarEngineConfiguration,
+        itemGroupManager: MenuBarItemGroupManager,
+        navigationState: AppNavigationState
+    ) async {
         MenuBarItemManager.diagLog.debug("performSetup: starting MenuBarItemManager setup")
-        self.appState = appState
-        configuration = appState.settings
+        isStarted = true
+        self.configuration = configuration
         loadLearnedVolatileTitleOwners()
         loadKnownItemIdentifiers()
         loadPinnedBundleIDs()
@@ -1220,7 +1171,19 @@ final class MenuBarItemManager {
         // On first launch (no known identifiers), avoid auto-relocating the leftmost item
         // so everything remains in the hidden section until the user interacts.
         suppressNextNewLeftmostItemRelocation = knownItemIdentifiers.isEmpty
-        configureObservers(itemGroupManager: appState.itemGroupManager, navigationState: appState.navigationState)
+        configureObservers(itemGroupManager: itemGroupManager, navigationState: navigationState)
+        startInitialScan()
+        // Suppress restore and section-order saves for a settling period after launch.
+        // During login (system uptime < 60 s) many apps load over ~30 s, each triggering
+        // a cache cycle; without this guard every launch notification causes a restore
+        // that conflicts with the next, producing the "icon parade" effect.
+        // After the settling period ends, one final cacheItemsRegardless() enforces the
+        // user's saved layout against whatever macOS placed items.
+        barSettling.note(.thawLaunched)
+        MenuBarItemManager.diagLog.debug("performSetup: MenuBarItemManager setup complete")
+    }
+
+    private func startInitialScan() {
         initialCacheTask?.cancel()
         MenuBarItemManager.diagLog.debug("performSetup: scheduling initial cacheItemsRegardless off the startup critical path")
         self.initialCacheTask = Task { @MainActor [weak self] in
@@ -1271,14 +1234,6 @@ final class MenuBarItemManager {
             }
             MenuBarItemManager.diagLog.debug("performSetup: initial cache complete, items in cache: visible=\(itemCache[.visible].count), hidden=\(itemCache[.hidden].count), alwaysHidden=\(itemCache[.alwaysHidden].count), managedItems=\(itemCache.managedItems.count)")
         }
-        // Suppress restore and section-order saves for a settling period after launch.
-        // During login (system uptime < 60 s) many apps load over ~30 s, each triggering
-        // a cache cycle; without this guard every launch notification causes a restore
-        // that conflicts with the next, producing the "icon parade" effect.
-        // After the settling period ends, one final cacheItemsRegardless() enforces the
-        // user's saved layout against whatever macOS placed items.
-        barSettling.note(.thawLaunched)
-        MenuBarItemManager.diagLog.debug("performSetup: MenuBarItemManager setup complete")
     }
 
     /// Subscribes the manager to everything that can invalidate the cache:

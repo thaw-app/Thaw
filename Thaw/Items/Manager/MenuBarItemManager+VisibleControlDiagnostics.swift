@@ -32,13 +32,12 @@ extension MenuBarItemManager {
     }
 
     func recordVisibleControlHostState(reason: String) {
-        guard let appState,
-              let control = appState.menuBarManager.controlItem(withName: .visible),
+        guard let control = host.visibleControlState(),
               let controller = sectionController
         else { return }
         Self.diagLog.info(
             "VisibleControlLifecycle[\(reason)] revealed=\(String(describing: controller.revealedSection)) " +
-                "manual=\(arrangementIsManual) host={\(control.diagnosticStateDescription())}"
+                "manual=\(arrangementIsManual) host={\(control)}"
         )
     }
 }

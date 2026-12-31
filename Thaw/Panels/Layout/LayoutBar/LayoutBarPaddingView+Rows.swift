@@ -41,7 +41,7 @@ extension LayoutBarPaddingView {
         guard let appState else {
             return false
         }
-        if let displayID = appState.itemManager.itemDisplayID {
+        if let displayID = appState.itemInventory.itemDisplayID {
             return appState.settings.displaySettings.useThawBar(for: displayID)
         }
         return appState.settings.displaySettings.configurationForActiveDisplay().useThawBar

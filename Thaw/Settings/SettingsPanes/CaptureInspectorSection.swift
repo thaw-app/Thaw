@@ -301,7 +301,7 @@ struct CaptureInspectorSection: View {
             guard let section = manager.section(withName: name), section.isHidden else {
                 return total
             }
-            return total + appState.itemManager.itemCache[name].count
+            return total + appState.itemInventory.itemCache[name].count
         }
     }
 }

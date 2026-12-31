@@ -178,11 +178,11 @@ struct MenuBarItemHotkeyRow: Identifiable {
     }
 
     /// The items with a shortcut, by section with the rightmost first, then the ones whose app isn't running by name.
-    static func rows(itemManager: MenuBarItemManager, itemHotkeys: [String: Hotkey]) -> [MenuBarItemHotkeyRow] {
+    static func rows(itemInventory: MenuBarItemInventory, itemHotkeys: [String: Hotkey]) -> [MenuBarItemHotkeyRow] {
         let customNames = MenuBarItemDisplayName.customNames()
         // Reversed so the rightmost item (the clock) comes first.
         var rows = MenuBarSection.Name.allCases
-            .flatMap { itemManager.managedItems(for: $0).reversed() }
+            .flatMap { itemInventory.managedItems(for: $0).reversed() }
             .filter { !$0.isControlItem && $0.sourcePID != nil }
             .uniqued(on: \.uniqueIdentifier)
             .compactMap { item -> MenuBarItemHotkeyRow? in

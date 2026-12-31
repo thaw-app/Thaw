@@ -110,7 +110,7 @@ extension MenuBarItemManager {
     private func appsWithNothingFolded(among identifiers: [String], concealed: Set<String>) -> Set<String> {
         guard !identifiers.isEmpty, host.isNativeHidingActive() else { return [] }
         let owners = Set(identifiers.map(MenuBarItemTag.canonicalPersistentIdentifier).filter { !concealed.contains($0) }.map(FoldedAbsentees.namespace))
-        let switchedOff = appState?.menuBarManager.nativeAppHidingExperiment.userSwitchedOff(among: owners) ?? []
+        let switchedOff = host.appsUserSwitchedOff(owners)
         return switchedOff.union(overflowUnhideableApps())
     }
 
@@ -192,8 +192,8 @@ nonisolated enum OverflowLaneUnits {
 extension MenuBarItemManager {
     /// Apps Native hiding cannot switch off, or leaves alone, stay drawn whatever the plan says.
     func overflowUnhideableApps() -> Set<String> {
-        guard host.isNativeHidingActive(), let menuBarManager = appState?.menuBarManager else { return [] }
-        return menuBarManager.nativeUntrackedBundleIDs.union(menuBarManager.nativeLeftAloneBundleIDs)
+        guard host.isNativeHidingActive() else { return [] }
+        return host.appsNativeHidingLeavesShown()
     }
 
     /// By the owning app's bundle identifier, as Layout decides its limits.

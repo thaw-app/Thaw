@@ -75,7 +75,7 @@ enum LayoutItemMoves {
                         items: groupMembers,
                         atomically: true
                     ) {
-                        let sourceItems = appState.itemManager.managedItems(for: sourceSection)
+                        let sourceItems = appState.itemInventory.managedItems(for: sourceSection)
                         appState.layoutFeedback.post(
                             LayoutBarFeedbackCenter.blockedGroupMove(
                                 groupName: groupDisplayName(for: groupMembers, in: sourceItems, appState: appState),

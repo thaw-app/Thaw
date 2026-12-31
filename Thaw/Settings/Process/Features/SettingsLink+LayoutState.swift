@@ -142,7 +142,7 @@ extension LayoutState.Items {
         let controller = appState.menuBarManager.sectionController
         let experimental = appState.settings.layout.enableExperimentalSystemItemHiding
         let inventory = DisplayedItemInventory.cache(appState: appState)
-        let cached = Dictionary(appState.itemManager.managedItems.map { ($0.uniqueIdentifier, $0) }) { first, _ in first }
+        let cached = Dictionary(appState.itemInventory.managedItems.map { ($0.uniqueIdentifier, $0) }) { first, _ in first }
         for section in MenuBarSectionName.allCases {
             let items = LayoutDisplayedItems.items(in: section, from: inventory, appState: appState)
             rows[section.rawValue] = items.map(\.uniqueIdentifier)
@@ -154,7 +154,7 @@ extension LayoutState.Items {
                     allowed: MenuBarSectionName.allCases.filter {
                         MenuBarBackendProvider.current.canAssign(item, to: $0, experimentalSystemItemHiding: experimental)
                     },
-                    appWideOverride: appState.itemManager.appWideOverride(for: item, appState: appState),
+                    appWideOverride: appState.itemManager.appWideOverride(for: item, menuBarManager: appState.menuBarManager),
                     canBeForgotten: LayoutAbsentItems.isStandIn(item) && LayoutStandInForget.isOffered(for: item, appState: appState)
                 )
             }

@@ -155,7 +155,7 @@ extension LayoutEditRunner {
         // Dragging one member moves the whole group, so this must be
         // atomic and must explain itself when it cannot apply.
         guard let refusal = LayoutSectionMoveUndo.assignGroup(groupMembers, to: drop.section, from: drop.edit.source, appState: appState) else { return }
-        postGroupRefusal(refusal, of: groupMembers, in: appState.itemManager.itemCache.managedItems(for: drop.edit.source), to: drop.section)
+        postGroupRefusal(refusal, of: groupMembers, in: appState.itemInventory.itemCache.managedItems(for: drop.edit.source), to: drop.section)
     }
 
     private func dropWithinSection(
@@ -199,7 +199,7 @@ extension LayoutEditRunner {
         // A hidden Thaw icon has no tile, so it is absent from the
         // desired order; the planner refuses a live set it cannot order.
         let desiredIDs = drop.orderedItems.map(\.uniqueIdentifier)
-        let liveItems = appState.itemManager.managedItems(for: .visible)
+        let liveItems = appState.itemInventory.managedItems(for: .visible)
             .filter { $0.isOnScreen && !$0.bounds.isEmpty }
             .filter { !$0.tag.matchesVisibleControlItem || desiredIDs.contains($0.uniqueIdentifier) }
 
@@ -246,7 +246,7 @@ extension LayoutEditRunner {
         let committed = LayoutEditorOrder.itemsMergingAchievableOrder(
             isLive ? achievableItems.map(\.uniqueIdentifier) : desiredIDs,
             into: drop.controller.sectionItemOrder[.visible] ?? [],
-            candidates: appState.itemManager.managedItems(for: .visible)
+            candidates: appState.itemInventory.managedItems(for: .visible)
         )
         drop.controller.setLaneOrder(from: committed, for: .visible)
         Task { await engine.refresh() }

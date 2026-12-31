@@ -66,7 +66,7 @@ extension LayoutDropCommit {
         guard let refusal = appState.menuBarManager.setSection(drop.target, items: drop.items, atomically: true) else {
             return true
         }
-        let sourceItems = appState.itemManager.managedItems(for: drop.source)
+        let sourceItems = appState.itemInventory.managedItems(for: drop.source)
         appState.layoutFeedback.post(
             LayoutBarFeedbackCenter.blockedGroupMove(
                 groupName: LayoutItemMoves.groupDisplayName(for: drop.items, in: sourceItems, appState: appState),

@@ -58,7 +58,7 @@ struct ProfileChangesSection: View {
         .onChange(of: profile?.id, initial: true) {
             liveImages = ProfilePreviewModel.liveImages(in: appState)
         }
-        .onChange(of: appState.itemManager.itemCache) {
+        .onChange(of: appState.itemInventory.itemCache) {
             liveImages = ProfilePreviewModel.liveImages(in: appState)
         }
     }

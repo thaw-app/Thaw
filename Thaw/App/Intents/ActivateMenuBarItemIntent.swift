@@ -39,7 +39,7 @@ struct MenuBarItemEntityQuery: EntityQuery {
         // Shortcuts offers these for activation, so the question is the item
         // palette's: is there anything behind a click? A spacer or the
         // overflow chevron would be a shortcut that silently does nothing.
-        return appState.itemManager.managedItems
+        return appState.itemInventory.managedItems
             .filter(\.isUserActionable)
             .map { MenuBarItemEntity(id: $0.uniqueIdentifier, name: MenuBarItemDisplayName.displayName(for: $0)) }
     }

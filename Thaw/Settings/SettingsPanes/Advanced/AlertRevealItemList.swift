@@ -74,7 +74,7 @@ struct AlertRevealItemList: View {
     }
 
     private func rows() -> [Row] {
-        let cache = appState.itemManager.itemCache
+        let cache = appState.itemInventory.itemCache
         let concealable = cache[.hidden] + cache[.alwaysHidden]
 
         var rows = concealable.uniqued(on: \.tag.tagIdentifier).map { item in

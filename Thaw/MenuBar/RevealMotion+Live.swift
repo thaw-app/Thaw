@@ -52,7 +52,7 @@ extension RevealMotion {
                 ThawBarItems.items(in: name, itemManager: appState.itemManager, menuBarManager: manager).reversed().map(\.bounds.width)
             }
         }
-        let visibleItems = appState.itemManager.managedItems.filter { item in
+        let visibleItems = appState.itemInventory.managedItems.filter { item in
             MenuBarLeadingEdgeWatcher.anchorsEdge(
                 width: item.bounds.width,
                 isVisibleControlItem: item.tag.matchesVisibleControlItem,

@@ -101,7 +101,7 @@ extension MenuBarItemImageCache {
             isMenuBarHidden: { [weak appState] in appState?.menuBarManager.isMenuBarHiddenBySystem ?? false },
             isMenuBarFull: { [weak appState] in
                 guard let appState else { return false }
-                let displayID = appState.itemManager.itemDisplayID ?? Bridging.activeMenuBarDisplayID
+                let displayID = appState.itemInventory.itemDisplayID ?? Bridging.activeMenuBarDisplayID
                 return appState.menuBarManager.sectionController.isNativeOverflowActive(on: displayID)
             },
             secondsSinceInput: { Self.secondsSinceHardwareInput() },
@@ -110,7 +110,7 @@ extension MenuBarItemImageCache {
             loadSavedPictures: { [weak self, weak appState] in
                 // The Thaw Bar refreshes this list as it opens; a pass can come long before one does.
                 if let appState {
-                    appState.menuBarManager.nativeAppHidingExperiment.refreshUserSwitchedOffApps(among: appState.itemManager.managedItems)
+                    appState.menuBarManager.nativeAppHidingExperiment.refreshUserSwitchedOffApps(among: appState.itemInventory.managedItems)
                 }
                 self?.idleTrimTask?.cancel()
                 self?.idleTrimTask = nil
@@ -135,7 +135,7 @@ extension MenuBarItemImageCache {
     private static func switchedOffItemIdentifiers(in appState: AppState) -> Set<String> {
         let switchedOff = appState.menuBarManager.nativeAppHidingExperiment.userSwitchedOffBundleIDs
         guard !switchedOff.isEmpty else { return [] }
-        let hidden = [MenuBarSection.Name.hidden, .alwaysHidden].flatMap { appState.itemManager.itemCache[$0] }
+        let hidden = [MenuBarSection.Name.hidden, .alwaysHidden].flatMap { appState.itemInventory.itemCache[$0] }
         let drawn = UserSwitchedOffApps.excluding(hidden, switchedOff: switchedOff)
         return Set(hidden.map(\.tag.tagIdentifier)).subtracting(drawn.map(\.tag.tagIdentifier))
     }

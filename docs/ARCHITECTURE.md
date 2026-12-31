@@ -75,6 +75,8 @@ App and Features layers only.
 - Only the App layer knows `AppState`. Other code is given the values,
   closures or objects it needs, as `MenuBarItemManager.Host` and
   `LayoutEditEngine` are.
+- Code that only needs to know which items are on the bar reads
+  `MenuBarItemInventory`. `MenuBarItemManager` is for moving and refreshing them.
 - The engine doesn't know which screens exist. It reports what happened, and
   features decide what to show.
 - Features don't call each other. An action that several of them need, such as
@@ -203,7 +205,7 @@ CompactSlider is locked there too, as a dependency of ThawUI.
 | Concern | Entry points |
 | --- | --- |
 | Startup and subsystem lifetime | [`AppDelegate`](../Thaw/App/AppDelegate.swift), [`AppState`](../Thaw/App/AppState.swift) |
-| Item inventory and cache | [`Items/Manager`](../Thaw/Items/Manager), [`Items/Model`](../Thaw/Items/Model) |
+| Item inventory and cache | [`MenuBarItemInventory`](../Thaw/Items/MenuBarItemInventory.swift), [`Items/Manager`](../Thaw/Items/Manager), [`Items/Model`](../Thaw/Items/Model) |
 | Saved order and move planning | [`ThawLayout`](../packages/ThawLayout/Sources/ThawLayout), [`LayoutMoveSequencePlanner`](../packages/MenuBarModel/Sources/MenuBarModel/LayoutMoveSequencePlanner.swift) |
 | Layout writes and automatic repair | [`RepairOrchestrator`](../Thaw/Items/Manager/RepairOrchestrator.swift), [`MenuBarPositionStoreProvider`](../Thaw/MenuBar/Backends/MenuBarPositionStoreProvider.swift) |
 | Hide, reveal and section policy | [`MenuBarManager`](../Thaw/MenuBar/MenuBarManager.swift), [`RuntimeSectionContextAdapter`](../Thaw/MenuBar/RuntimeSectionContextAdapter.swift) |
