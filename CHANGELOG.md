@@ -36,6 +36,7 @@ The third release candidate for 3.1.0, with a Sound panel closer to Apple's and 
 
 ### Fixed
 
+- On a full menu bar with Native hiding, Thaw again measures how much room is missing correctly just after a Live Activity or the microphone indicator leaves.
 - Reset Triggers no longer brings back old rules on the next launch if Thaw’s settings were unavailable during the reset.
 - Scripts now imports global scripts on a later launch if it couldn’t read Thaw’s settings the first time.
 - Concealed menu bar snapshots no longer override live on-screen icons when Thaw determines position weight order, preventing repeated left-to-right flips after a divider repair.
