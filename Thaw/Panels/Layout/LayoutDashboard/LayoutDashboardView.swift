@@ -127,20 +127,12 @@ struct LayoutDashboardView: View {
             Divider()
             // The list and the editor stay readable while locked.
             HSplitView {
-                LayoutItemListPane(
-                    selection: model.selection,
-                    query: $model.filterText,
-                    scope: $model.scope,
-                    isEditable: canArrange,
-                    showEditor: { model.sidePane = .item },
-                    close: { NSApp.keyWindow?.performClose(nil) },
-                    filterAnchor: { model.filterAnchor = $0 }
-                )
-                .frame(
-                    minWidth: LayoutDashboardMetrics.listMinWidth,
-                    idealWidth: LayoutDashboardMetrics.listIdealWidth,
-                    maxWidth: LayoutDashboardMetrics.listMaxWidth
-                )
+                LayoutItemListPane(model: model, isEditable: canArrange)
+                    .frame(
+                        minWidth: LayoutDashboardMetrics.listMinWidth,
+                        idealWidth: LayoutDashboardMetrics.listIdealWidth,
+                        maxWidth: LayoutDashboardMetrics.listMaxWidth
+                    )
                 LayoutDashboardSidePane(selection: model.selection, pane: $model.sidePane, isEditable: canArrange)
                     .frame(minWidth: LayoutDashboardMetrics.editorMinWidth, maxWidth: .infinity)
             }

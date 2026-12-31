@@ -36,7 +36,7 @@ struct LayoutItemEditor: View {
             .id(item.uniqueIdentifier)
         case let .several(count, section):
             ThawForm(readingWidth: .full) {
-                let reveals = LayoutSelectionActions.alertRevealIdentifiers(selection.orderedItemIDs, items: appState.itemManager.managedItems)
+                let reveals = LayoutSelectionActions.alertRevealIdentifiers(selection.orderedItemIDs, items: appState.itemInventory.managedItems)
                 ThawSection("\(count) items selected") {
                     LayoutSectionPicker(section: section, selection: selection, isLocked: !isEditable)
                     LayoutSelectionAlertRevealToggle(identifiers: reveals)

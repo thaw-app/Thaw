@@ -141,6 +141,7 @@ struct LayoutItemListBehaviourTests {
     private final class MoveRecord {
         var moves = [LayoutBatchMove]()
         var landed = [[String]]()
+        var scrolledTo = [String]()
     }
 
     /// Three items in Visible and one in Hidden, and the moves the list asks for.
@@ -150,8 +151,12 @@ struct LayoutItemListBehaviourTests {
         let visible: [String]
         let hidden: String
         let rows: [LayoutItemListRow]
-        let selection: LayoutSelectionModel
+        let model: LayoutDashboardModel
         let record: MoveRecord
+
+        var selection: LayoutSelectionModel {
+            model.selection
+        }
 
         init() {
             let items = ["Alpha", "Beta", "Gamma"].map { World.item($0) }
@@ -163,7 +168,15 @@ struct LayoutItemListBehaviourTests {
             rows = items.map { LayoutItemListRow(id: $0.uniqueIdentifier, item: $0, name: $0.displayName, ownerName: nil, section: .visible) }
             let record = MoveRecord()
             self.record = record
-            selection = World.recordingSelection { record.moves.append($0) }
+            let target = LayoutEditTarget(displayUUID: "D1", displayID: 1, spaceKey: "S1", displayName: "Display", spaceName: "Desktop 1")
+            model = LayoutDashboardModel(undoManager: world.appState.layoutUndo, readTarget: { target })
+            model.selection.makeMover = World.recordingSelection { record.moves.append($0) }.makeMover
+        }
+
+        /// Sends a key's command to the model as the pane does. Returns whether it was taken.
+        @discardableResult
+        func press(_ command: LayoutItemListCommand, extends: Bool = false, isEditable: Bool = true) -> Bool {
+            model.perform(command, extends: extends, rows: rows, isEditable: isEditable, appState: world.appState) { record.scrolledTo.append($0) }
         }
 
         var actions: LayoutItemListActions {
@@ -189,6 +202,79 @@ struct LayoutItemListBehaviourTests {
             #expect(record.landed.count > landed, "the move is reported once it lands")
             return record.moves.last
         }
+    }
+
+    @Test("The keys walk, extend and page through the rows, and scroll to where they land")
+    func keysMoveTheSelection() {
+        let list = ListFixture()
+        let ids = list.visible
+        list.select([])
+        list.press(.step(1))
+        #expect(list.selection.orderedItemIDs == [ids[0]])
+        list.press(.step(1), extends: true)
+        list.press(.step(1), extends: true)
+        #expect(list.selection.orderedItemIDs == ids, "Shift keeps growing the range past its second row")
+        list.press(.edge(first: true))
+        #expect(list.selection.orderedItemIDs == [ids[0]])
+        list.model.pageSize = 2
+        list.press(.page(1))
+        #expect(list.selection.orderedItemIDs == [ids[2]])
+        #expect(list.record.scrolledTo == [ids[0], ids[1], ids[2], ids[0], ids[2]])
+
+        list.press(.selectAll)
+        #expect(list.selection.orderedItemIDs == ids, "the item the list doesn't show stays out")
+    }
+
+    @Test("Space brings the item's editor forward, Escape empties the filter, and a key with nothing to act on passes through")
+    func editorAndEscapeKeys() {
+        let list = ListFixture()
+        list.model.sidePane = .groups
+        list.select([])
+        #expect(!list.press(.showEditor))
+        #expect(!list.press(.menu))
+        #expect(list.model.sidePane == .groups)
+
+        list.select([list.visible[0]])
+        #expect(list.press(.showEditor))
+        #expect(list.model.sidePane == .item)
+
+        list.model.filterText = "al"
+        #expect(list.press(.escape))
+        #expect(list.model.filterText.isEmpty)
+    }
+
+    @Test("Away from the bar it edits, the list takes the keys that move items and moves nothing")
+    func lockedKeys() async {
+        let list = ListFixture()
+        let ids = list.visible
+        list.select([ids[1]])
+        #expect(list.press(.nudge(left: true), isEditable: false))
+        #expect(list.press(.sectionNumber(2), isEditable: false))
+        #expect(!list.press(.menu, isEditable: false))
+
+        #expect(list.press(.nudge(left: false)))
+        await waitUntil { !list.record.moves.isEmpty }
+        #expect(list.record.moves == [LayoutBatchMove(itemIDs: [ids[1]], section: .visible, placement: .after(ids[2]))])
+    }
+
+    @Test("A drag down the checkboxes moves the rows it passed in one batch, and none while the list is locked")
+    func sweepMovesOneBatch() async {
+        let list = ListFixture()
+        let ids = list.visible
+        let appState = list.world.appState
+        list.select([])
+        for (index, id) in ids.enumerated() {
+            list.model.motion.rowSpans[id] = CGFloat(index * 10) ... CGFloat(index * 10 + 10)
+        }
+        list.model.sweepChanged(from: ids[0], to: 25, rows: list.rows, isEditable: false, appState: appState)
+        #expect(list.model.motion.sweep == nil)
+
+        list.model.sweepChanged(from: ids[0], to: 25, rows: list.rows, isEditable: true, appState: appState)
+        #expect(list.model.motion.sweep?.covered == ids)
+        list.model.sweepEnded(rows: list.rows, isEditable: true, appState: appState)
+        #expect(list.model.motion.sweep == nil)
+        await waitUntil { !list.record.moves.isEmpty }
+        #expect(list.record.moves == [LayoutBatchMove(itemIDs: ids, section: .hidden, placement: .end)])
     }
 
     @Test("⌥-arrows move the selection one place, and ask for nothing at the left end or across sections")
