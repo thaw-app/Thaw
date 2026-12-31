@@ -322,7 +322,7 @@ final class MenuBarOverlayPanel: NSPanel {
         }
         updateWindowLevel(isFullscreenSpace: fullscreen)
         setFrame(newFrame, display: true)
-        orderFrontRegardless()
+        if !isVisible { orderFrontRegardless() }
 
         refreshApplicationMenuFrame()
         refreshSystemMenuBarPresence()
