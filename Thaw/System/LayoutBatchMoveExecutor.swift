@@ -86,10 +86,12 @@ extension LayoutBatchMoveExecutor {
         let controller = appState.menuBarManager.sectionController
         return await pollBarFollows(
             budget: barApplyBudget,
+            checkImmediately: !appState.itemManager.authoredVisibleOrderPendingPhysicalApply,
             sleep: { try? await Task.sleep(for: $0) },
             matches: {
                 let items = await MenuBarItem.getMenuBarItems()
-                return appState.itemManager.liveOrderMatches(
+                guard Set(plan.itemIDs).isSubset(of: items.map(\.uniqueIdentifier)) else { return false }
+                return appState.itemManager.liveOrderConfirmed(
                     plan.targetOrder,
                     section: .visible,
                     controller: controller,
@@ -99,23 +101,37 @@ extension LayoutBatchMoveExecutor {
         )
     }
 
-    /// Checks after the apply's debounce and then every interval; true on the first match, false once the budget is spent.
-    /// The sleep is injected so the elapsed time is counted, not measured.
+    /// Only pending edits need the debounce. Check completed moves immediately.
+    /// Include the time spent reading the bar and leave one final check at the deadline.
     static func pollBarFollows(
         budget: Duration,
+        checkImmediately: Bool = false,
         initialDelay: Duration = .milliseconds(400),
         interval: Duration = .seconds(1),
+        now: () -> ContinuousClock.Instant = { .now },
         sleep: (Duration) async -> Void,
         matches: () async -> Bool
     ) async -> Bool {
-        var elapsed = initialDelay
-        await sleep(initialDelay)
-        while true {
+        let start = now()
+        let deadline = start.advanced(by: budget)
+        var delay = min(initialDelay, budget)
+        // A speculative read must not push the first scheduled check back by a full interval.
+        if checkImmediately {
+            guard !Task.isCancelled else { return false }
             if await matches() { return true }
+            let elapsed = start.duration(to: now())
             guard elapsed < budget else { return false }
-            await sleep(interval)
-            elapsed += interval
+            delay -= elapsed
         }
+        while !Task.isCancelled {
+            if delay > .zero { await sleep(delay) }
+            guard !Task.isCancelled else { return false }
+            if await matches() { return true }
+            let remaining = now().duration(to: deadline)
+            guard remaining > .zero, interval > .zero else { return false }
+            delay = min(interval, remaining)
+        }
+        return false
     }
 
     /// Each enabled section's items as the Layout pane lists them, from one read of the bar.
