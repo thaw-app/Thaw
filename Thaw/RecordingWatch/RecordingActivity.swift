@@ -29,6 +29,12 @@ nonisolated struct MicrophoneUser: Equatable, Identifiable, Sendable {
     /// pid … stand-in.
     let name: String
 
+    /// Whether this is macOS listening for itself. Its speech service opens the microphone for a moment when a
+    /// notification plays a sound, and macOS shows no microphone indicator for it.
+    static func isSystemListener(bundleIdentifier: String?) -> Bool {
+        bundleIdentifier?.lowercased() == "com.apple.corespeech"
+    }
+
     /// The name of the outermost app bundle an executable sits in, or nil
     /// outside any app. macOS doesn't list the helpers many apps record
     /// through as running apps, so a helper takes its app's name. A folder

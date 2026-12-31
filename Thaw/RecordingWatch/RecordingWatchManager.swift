@@ -141,7 +141,7 @@ final class RecordingWatchManager {
         }.value
 
         return RecordingActivity(
-            microphoneUsers: reading.inputs.map(named),
+            microphoneUsers: reading.inputs.filter { !MicrophoneUser.isSystemListener(bundleIdentifier: $0.bundleIdentifier) }.map(named),
             isCameraInUse: reading.isCameraInUse
         )
     }

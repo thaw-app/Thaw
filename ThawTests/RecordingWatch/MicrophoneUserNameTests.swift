@@ -32,6 +32,13 @@ struct MicrophoneUserNameTests {
         #expect(MicrophoneUser.containingAppName(executablePath: path) == nil)
     }
 
+    @Test("Only macOS's own speech service is left out of the microphone's users")
+    func leavesOutTheSpeechService() {
+        #expect(MicrophoneUser.isSystemListener(bundleIdentifier: "com.apple.CoreSpeech"))
+        #expect(!MicrophoneUser.isSystemListener(bundleIdentifier: "com.apple.VoiceMemos"))
+        #expect(!MicrophoneUser.isSystemListener(bundleIdentifier: nil))
+    }
+
     @Test("A running process's executable is read, and a missing one's is not")
     func readsExecutablePath() throws {
         let own = try #require(RecordingDeviceProbe.executablePath(of: getpid()))
