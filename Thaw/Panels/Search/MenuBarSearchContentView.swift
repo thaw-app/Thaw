@@ -26,7 +26,7 @@ struct MenuBarSearchRootView: View {
     var body: some View {
         MenuBarSearchContentView(refusal: model.returnRefusal, panel: panel, presentation: presentation)
             .environment(appState)
-            .environment(appState.itemManager)
+            .environment(appState.itemInventory)
             .environment(model)
             .environment(\.menuBarSearchPanel, panel)
             .environment(\.pointerRest, model.pointerRest)
@@ -49,7 +49,7 @@ final class MenuBarSearchHostingView: NSHostingView<MenuBarSearchRootView> {
 private struct MenuBarSearchContentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppState.self) private var appState
-    @Environment(MenuBarItemManager.self) private var itemManager
+    @Environment(MenuBarItemInventory.self) private var itemInventory
     @Environment(MenuBarSearchModel.self) private var model
     @AppStorage(Defaults.Key.showSearchShortcutBar.rawValue) private var showsShortcutBar = Defaults.DefaultValue.showSearchShortcutBar
 
@@ -117,7 +117,7 @@ private struct MenuBarSearchContentView: View {
                 AccessibilityAnnouncements.post(MenuBarSearchAnnouncement.results(model.results))
             }
         }
-        .onChange(of: itemManager.itemCache, initial: true) {
+        .onChange(of: itemInventory.itemCache, initial: true) {
             // The inventory is derived from this cache, so it dies with it.
             model.candidates = []
             refresh()
@@ -194,7 +194,7 @@ private struct MenuBarSearchContentView: View {
                 action: { appState.permissions.accessibility.performRequest() }
             )
         }
-        if itemManager.hasNoManagedItems {
+        if itemInventory.hasNoManagedItems {
             return ThawEmptyState(
                 systemImage: "menubar.rectangle",
                 title: "Reading your menu bar…",

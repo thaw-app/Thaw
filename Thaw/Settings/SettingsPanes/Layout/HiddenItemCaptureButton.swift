@@ -86,7 +86,7 @@ struct HiddenItemCaptureButton: View {
                 }
             }
             .thawAnimation(ThawMotion.quick, value: needsPictures, reduced: .fade)
-            .onChange(of: appState.itemManager.itemCache, initial: true) { syncNeed() }
+            .onChange(of: appState.itemInventory.itemCache, initial: true) { syncNeed() }
             .onChange(of: appState.imageCache.capturesByTag.mapValues { ObjectIdentifier($0.cgImage) }) { syncNeed() }
             .onChange(of: appState.mirroredLayout?.conditions.hiddenItemsNeedPictures) { syncNeed() }
             .onModifierKeysChanged(mask: .option) { _, keys in

@@ -13,13 +13,13 @@ import ThawUI
 struct LayoutSuggestionCards: View {
     @Environment(AppState.self) private var appState
     @Environment(\.layoutEditPhase) private var editPhase
-    let itemManager: MenuBarItemManager
+    let itemInventory: MenuBarItemInventory
 
     /// Bumped on dismissal, so a card disappears at once.
     @State private var dismissals = 0
 
     private var visibleItems: [MenuBarItem] {
-        itemManager.managedItems(for: .visible)
+        itemInventory.managedItems(for: .visible)
     }
 
     /// Hints suggest improvements, not failures; closing means "Not now" and suppresses them for a month.
@@ -53,7 +53,7 @@ struct LayoutSuggestionCards: View {
     private var littleSnitchItemIsMissing: Bool {
         LayoutSuggestions.littleSnitchItemIsMissing(
             runningBundleIDs: RunningApplications.shared.current.bundleIdentifiers,
-            items: itemManager.managedItems
+            items: itemInventory.managedItems
         )
     }
 

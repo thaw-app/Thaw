@@ -82,7 +82,7 @@ final class LeadingBarManager {
                 Watched(
                     showsThawBar: appState?.navigationState.isThawBarPresented ?? false,
                     rows: NSScreen.screens.map { self?.wholeRow(on: $0) },
-                    itemEdges: appState?.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds.minX) ?? [],
+                    itemEdges: appState?.itemInventory.managedItems.filter(\.isOnScreen).map(\.bounds.minX) ?? [],
                     brightness: NSScreen.screens.map { self?.isBright($0) },
                     shapePanels: appState.map { Set($0.appearanceManager.overlayPanels.map(ObjectIdentifier.init)) } ?? []
                 )
@@ -179,7 +179,7 @@ final class LeadingBarManager {
         let placement = LeadingBarPlacement(
             room: room,
             display: CGDisplayBounds(displayID),
-            itemFrames: appState.itemManager.managedItems.filter(\.isOnScreen).map(\.bounds)
+            itemFrames: appState.itemInventory.managedItems.filter(\.isOnScreen).map(\.bounds)
         )
         guard let fit = ThawBarRow.widths(of: source, host: host, on: screen).fit(in: placement.room.width),
               let frame = NSScreen.cocoaRect(fromCG: placement.frame(width: fit.width))

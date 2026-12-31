@@ -70,7 +70,7 @@ struct MenuBarLayoutGroupsSection: View {
         .thawAnimation(ThawMotion.settle, value: groups.map(\.memberIdentifiers))
         // Keyed on tags, not the cache, so a quitting app still updates its
         // member but an AX walk nudging bounds does not rebuild the index.
-        .onChange(of: appState.itemManager.managedItemTags, initial: true) {
+        .onChange(of: appState.itemInventory.managedItemTags, initial: true) {
             rebuildLiveItems()
         }
     }
@@ -195,7 +195,7 @@ struct MenuBarLayoutGroupsSection: View {
 
     private func rebuildLiveItems() {
         let items = MenuBarSection.Name.allCases.flatMap {
-            appState.itemManager.managedItems(for: $0)
+            appState.itemInventory.managedItems(for: $0)
         }
         // First occurrence wins, matching a search over the flattened array.
         liveItemsByID = Dictionary(items.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { first, _ in first })

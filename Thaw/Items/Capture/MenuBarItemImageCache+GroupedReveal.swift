@@ -40,7 +40,7 @@ extension MenuBarItemImageCache {
 
         // Before the first await: the display the caller resolved these items
         // and displayID against. Every batch answers to this one.
-        let admittedDisplayID = appState.itemManager.itemDisplayID
+        let admittedDisplayID = appState.itemInventory.itemDisplayID
 
         // Hold the capture service open across every batch, the way the live
         // refresh loop holds it across every tick. Each batch takes a hosting
@@ -205,7 +205,7 @@ extension MenuBarItemImageCache {
                 self.appState.map { $0.itemManager.itemCache.leavingOut(retired: $0.itemManager.retiredItemNames)[section] }
             },
             displayID: {
-                self.appState?.itemManager.itemDisplayID ?? Bridging.activeMenuBarDisplayID
+                self.appState?.itemInventory.itemDisplayID ?? Bridging.activeMenuBarDisplayID
             },
             isNativeOverflowActive: { self.appState?.menuBarManager.sectionController.isNativeOverflowActive(on: $0) == true },
             cachedImage: { self.image(for: $0) },

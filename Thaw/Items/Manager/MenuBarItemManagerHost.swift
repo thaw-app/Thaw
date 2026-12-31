@@ -79,6 +79,38 @@ extension MenuBarItemManager {
         /// Applies the active profile once the bar has settled, when it is not the one in place.
         /// It waits for an apply it starts, so applying the saved layout can't race it.
         var settleActiveProfile: (_ reason: String) async -> Void = { _ in /* Nothing until the app sets it. */ }
+
+        /// The item pictures, nil once the app is gone.
+        var imageCache: () -> MenuBarItemImageCache? = { nil }
+
+        /// Whether concealed items may be shown to photograph them.
+        var mayPhotographConcealedItems: () -> Bool = { false }
+
+        /// Photographs these items while the bar draws them, answering with a log line and how many it got.
+        var photographDrawnItems: (Set<String>) async -> (line: String, captured: Int) = { _ in ("", 0) }
+
+        /// Drops the layout edits that could be undone, once they would write an old layout back.
+        var forgetLayoutHistory: () -> Void = { /* Nothing until the app sets it. */ }
+
+        /// Drops the running swap, once a reset has reassigned every item.
+        var clearSwapState: () -> Void = { /* Nothing until the app sets it. */ }
+
+        /// The items Layout lists for a section, counting stand-ins and items overflow conceals.
+        var itemsShownInLayout: (MenuBarSection.Name) -> [MenuBarItem] = { _ in [] }
+
+        var hasAccessibilityPermission: () -> Bool = { false }
+
+        /// The apps among these that the user switched off in System Settings.
+        var appsUserSwitchedOff: (Set<String>) -> Set<String> = { _ in [] }
+
+        /// The apps Native hiding can't switch off, or leaves alone.
+        var appsNativeHidingLeavesShown: () -> Set<String> = { [] }
+
+        /// Whether a setting keeps the hidden items shown on this display.
+        var alwaysShowsHiddenItems: () -> Bool = { false }
+
+        /// The Visible control item's state, for the log.
+        var visibleControlState: () -> String? = { nil }
     }
 
     var sectionController: (any MenuBarSectionControlling)? { host.sectionController() }

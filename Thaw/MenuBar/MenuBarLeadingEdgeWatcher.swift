@@ -237,7 +237,7 @@ final class MenuBarLeadingEdgeWatcher {
         }
         guard let appState else { return }
         let controller = appState.menuBarManager.sectionController
-        let visible = appState.itemManager.managedItems.filter { item in
+        let visible = appState.itemInventory.managedItems.filter { item in
             Self.anchorsEdge(
                 width: item.bounds.width,
                 isVisibleControlItem: item.tag.matchesVisibleControlItem,

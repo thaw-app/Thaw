@@ -123,7 +123,7 @@ extension HIDEventManager {
 
         if let appState {
             rebuildWindowBoundsLookup(
-                from: appState.itemManager.itemCache,
+                from: appState.itemInventory.itemCache,
                 including: onScreenItems?.items ?? []
             )
         }

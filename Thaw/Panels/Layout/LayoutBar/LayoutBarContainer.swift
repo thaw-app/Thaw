@@ -529,7 +529,7 @@ extension LayoutBarContainer {
         // off the bar is dimmed so Layout does not claim otherwise.
         for view in newViews {
             guard let itemView = view as? LayoutBarItemView else { continue }
-            let override = appState.itemManager.appWideOverride(for: itemView.item, appState: appState)
+            let override = appState.itemManager.appWideOverride(for: itemView.item, menuBarManager: appState.menuBarManager)
             itemView.alphaValue = override?.isOffTheBar == true ? 0.4 : 1
             itemView.appWideOverride = override
         }

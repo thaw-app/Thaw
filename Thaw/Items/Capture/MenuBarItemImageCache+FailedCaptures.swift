@@ -287,7 +287,7 @@ extension MenuBarItemImageCache {
         guard let appState, appState.menuBarManager.sectionController.isOperational else {
             return []
         }
-        let itemCache = appState.itemManager.itemCache
+        let itemCache = appState.itemInventory.itemCache
         let nativeHiding = appState.itemManager.host.isNativeHidingActive()
         let listed = Self.protectedFromTrim(
             hidden: [MenuBarSection.Name.hidden, .alwaysHidden].flatMap { itemCache[$0].map(\.tag) },

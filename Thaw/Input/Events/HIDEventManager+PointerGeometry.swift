@@ -76,7 +76,7 @@ extension HIDEventManager {
     /// fallback when the bounds lookup table is empty or stale.
     func managedItem(appState: AppState, at mouseLocation: CGPoint?) -> MenuBarItem? {
         guard let mouseLocation else { return nil }
-        return drawnItem(in: appState.itemManager.managedItems, at: mouseLocation, appState: appState)
+        return drawnItem(in: appState.itemInventory.managedItems, at: mouseLocation, appState: appState)
     }
 
     /// The first candidate drawn under location that show-on and tooltip hit-testing count.
@@ -179,8 +179,8 @@ extension HIDEventManager {
     /// Whether location is inside any on-screen item's bounds, using the
     /// same live snapshot and concealment filter the reveal hit-tests read.
     private func isMouseInsideOnScreenItemBounds(appState: AppState, at location: CGPoint) -> Bool {
-        let candidates = appState.itemManager.onScreenItemSnapshot.items
-            + appState.itemManager.managedItems
+        let candidates = appState.itemInventory.onScreenItemSnapshot.items
+            + appState.itemInventory.managedItems
         return drawnItem(in: candidates, at: location, appState: appState) != nil
     }
 

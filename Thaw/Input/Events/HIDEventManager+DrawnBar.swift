@@ -69,7 +69,7 @@ extension HIDEventManager {
     ) {
         guard pointerAXCache.unreadableOwnersComparedAt != readAt else { return }
         pointerAXCache.unreadableOwnersComparedAt = readAt
-        let items = appState.itemManager.onScreenItemSnapshot.items + appState.itemManager.managedItems
+        let items = appState.itemInventory.onScreenItemSnapshot.items + appState.itemInventory.managedItems
         let read = Set(items.flatMap { [$0.ownerPID, $0.sourcePID].compactMap(\.self) })
         let drawn = Set(entries.map(\.ownerPID)).subtracting([getpid()])
         let change = pointerAXCache.unreadableOwners.note(drawn: drawn, read: read)

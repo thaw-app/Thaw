@@ -71,7 +71,7 @@ extension MenuBarItemImageCache {
         CapturePublicationPolicy.rejection(
             of: admission,
             layout: appState.itemManager.layoutPublication,
-            displayID: appState.itemManager.itemDisplayID,
+            displayID: appState.itemInventory.itemDisplayID,
             isResettingLayout: isRecapturePass && appState.itemManager.isResettingLayout,
             moveWithinCooldown: isRecapturePass && moveActivity?.occurred(within: .seconds(2)) == true,
             ignoreRecentMove: ignoreRecentMove
@@ -100,7 +100,7 @@ extension MenuBarItemImageCache {
             return false
         }
 
-        guard let displayID = appState.itemManager.itemDisplayID else {
+        guard let displayID = appState.itemInventory.itemDisplayID else {
             // Debug, not warning: at startup the live refresh loop ticks
             // before the first cache pass has assigned the item cache a
             // display, so this fires a handful of times and then never again
@@ -180,7 +180,7 @@ extension MenuBarItemImageCache {
                 return false
             }
 
-            guard !appState.itemManager.itemCache[section].isEmpty else {
+            guard !appState.itemInventory.itemCache[section].isEmpty else {
                 continue
             }
 

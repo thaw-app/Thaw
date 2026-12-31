@@ -46,7 +46,7 @@ extension MenuBarItemImageCache {
 
         // Get the set of valid item tags from all sections to clean up stale entries
         let allValidTags = Set(
-            appState.itemManager.managedItems.map(\.tag)
+            appState.itemInventory.managedItems.map(\.tag)
         )
 
         // Plus the tags of items the section controller has assigned (their snapshots). A
@@ -72,7 +72,7 @@ extension MenuBarItemImageCache {
         // included), NOT capturesByTag.keys: at cold start the image cache is
         // near-empty (30 s disk TTL), and pruning on it destroyed most
         // freshly-loaded persisted records.
-        volatilityIndex.prune(keeping: Set(appState.itemManager.managedItems.map(\.tag)))
+        volatilityIndex.prune(keeping: Set(appState.itemInventory.managedItems.map(\.tag)))
         volatilityIndex.logDistributionIfChanged()
 
         evictLeastRecentlyUsed(protecting: allValidTags)

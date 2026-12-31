@@ -58,7 +58,7 @@ extension GroupFolders {
             moveFolder(with: Self.entryItem(for: id), to: .visible, appState: appState)
         })
         menu.addItem(ClosureMenuItem(title: String(localized: "Stop Showing “\(name)” as a Folder")) { [self] in
-            let members = appState.itemManager.managedItems.filter { group.contains($0.canonicalIdentifier) }
+            let members = appState.itemInventory.managedItems.filter { group.contains($0.canonicalIdentifier) }
             LayoutEditUndo.setFolder(false, for: .user(id), members: members, name: name, manager: appState.itemGroupManager, folders: self, undoManager: appState.layoutUndo)
         })
         menu.addItem(.separator())
@@ -77,7 +77,7 @@ extension GroupFolders {
         guard let appState, isFolder(.user(id)), let first = joined.first else { return }
         let controller = appState.menuBarManager.sectionController
         let section = controller.section(for: first)
-        let batch = AppSiblingSections.withAppSiblings(joined, among: appState.itemManager.managedItems)
+        let batch = AppSiblingSections.withAppSiblings(joined, among: appState.itemInventory.managedItems)
         addMissing(batch, to: id, groupManager: appState.itemGroupManager)
         let outside = batch.filter { controller.section(for: $0) != section }
         guard !outside.isEmpty else { return }
@@ -102,7 +102,7 @@ extension GroupFolders {
     func misplacedMembers(of id: UUID, for section: MenuBarSection.Name, appState: AppState) -> [MenuBarItem] {
         guard let group = appState.itemGroupManager.groupSet.groups.first(where: { $0.id == id }) else { return [] }
         let controller = appState.menuBarManager.sectionController
-        return appState.itemManager.managedItems.filter {
+        return appState.itemInventory.managedItems.filter {
             group.contains($0.canonicalIdentifier) && controller.section(for: $0) != section
         }
     }

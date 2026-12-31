@@ -20,7 +20,7 @@ extension GroupFolders {
         @MainActor
         init(appState: AppState) {
             groups = appState.itemGroupManager.groupSet.groups
-            allItems = appState.itemManager.managedItems
+            allItems = appState.itemInventory.managedItems
         }
     }
 
@@ -132,7 +132,7 @@ extension GroupFolders {
     /// The badge on a kept folder's entry, for the apps of its members.
     func badge(for id: UUID, from badges: HiddenAppBadges, appState: AppState) -> String? {
         guard let group = appState.itemGroupManager.groupSet.groups.first(where: { $0.id == id }) else { return nil }
-        return badges.label(forAppsOf: appState.itemManager.managedItems.filter { group.contains($0.canonicalIdentifier) })
+        return badges.label(forAppsOf: appState.itemInventory.managedItems.filter { group.contains($0.canonicalIdentifier) })
     }
 
     /// The folder a tag names, for a folder icon in the menu bar or an entry in Hidden.

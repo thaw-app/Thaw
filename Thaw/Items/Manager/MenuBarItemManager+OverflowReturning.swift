@@ -220,7 +220,7 @@ extension MenuBarItemManager {
         state.returning.note(before: before, after: after, at: .now)
         if before != after { state.areDrawn = false }
         // Only Native hiding measures the bar's free room.
-        let alwaysShown = controller.revealedSection != nil && appState?.menuBarManager.shouldAlwaysShowHiddenItems == true
+        let alwaysShown = controller.revealedSection != nil && host.alwaysShowsHiddenItems()
         guard OverflowReturningState.measuresRoom(nativeHiding: host.isNativeHidingActive(), sectionAlwaysShown: alwaysShown), !before.isSubset(of: after) else { return result }
         // The cache can still hold the frames the items had while they were off, so the bar is read first.
         state.ask(after: OverflowReturning.readAfter) { [weak self, weak state] in

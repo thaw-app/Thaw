@@ -46,10 +46,10 @@ extension MenuBarItemManager {
         withIdentifier identifier: String,
         on displayID: CGDirectDisplayID? = nil
     ) async -> MenuBarItemActivationOutcome {
-        guard let appState else { return .activationFailed }
+        guard isStarted else { return .activationFailed }
         return await activateItem(
             withIdentifier: identifier,
-            hasAccessibilityPermission: appState.permissions.accessibility.hasPermission
+            hasAccessibilityPermission: host.hasAccessibilityPermission()
         ) { item in
             await self.activate(item: item, on: displayID ?? NSScreen.screenWithActiveMenuBar?.displayID)
         }

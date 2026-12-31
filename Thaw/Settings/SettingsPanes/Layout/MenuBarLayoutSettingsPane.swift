@@ -91,7 +91,7 @@ struct MenuBarLayoutSettingsPane: View {
                 LayoutWarningView(banner: banner, state: $warnings, itemManager: itemManager)
                 if LayoutBanner.allowsTips(beside: banner) {
                     LayoutMultiSelectTipView()
-                    LayoutSuggestionCards(itemManager: itemManager)
+                    LayoutSuggestionCards(itemInventory: itemManager.inventory)
                     if showsHideByDragHint {
                         ThawFirstRunHint(systemImage: "hand.draw", hideByDragHint) {
                             FirstRunHintStore.shared.dismiss(.hideByDrag)
@@ -160,7 +160,7 @@ private struct HiddenSectionOccupancySync: ViewModifier {
     let sync: () -> Void
 
     func body(content: Content) -> some View {
-        content.onChange(of: itemManager.managedItemTags, initial: true) {
+        content.onChange(of: itemManager.inventory.managedItemTags, initial: true) {
             sync()
         }
     }

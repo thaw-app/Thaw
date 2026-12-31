@@ -237,7 +237,7 @@ extension SettingsURIHandler.LauncherEnvironment {
             hasAccessibilityPermission: { appState.permissions.accessibility.hasPermission },
             items: {
                 let controller = appState.menuBarManager.sectionController
-                return SettingsURIHandler.launcherItems(from: appState.itemManager.managedItems) {
+                return SettingsURIHandler.launcherItems(from: appState.itemInventory.managedItems) {
                     controller.section(for: $0)
                 }
             },

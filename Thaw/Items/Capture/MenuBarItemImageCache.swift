@@ -540,7 +540,7 @@ extension MenuBarItemImageCache {
 
             let nav = makeNavigationStateSnapshot()
 
-            let displayID = appState.itemManager.itemDisplayID
+            let displayID = appState.itemInventory.itemDisplayID
                 ?? Bridging.getActiveMenuBarDisplayID()
                 ?? CGMainDisplayID()
             guard NSScreen.screens.contains(where: { $0.displayID == displayID }) else {
@@ -615,7 +615,7 @@ extension MenuBarItemImageCache {
             MenuBarItemImageCache.diagLog.debug("hasNoRenderableItems(\(section.logString)): no screen recording permission (hasCachedScreenRecordingPermission=false)")
             return true
         }
-        let items = appState?.itemManager.itemCache[section] ?? []
+        let items = appState?.itemInventory.itemCache[section] ?? []
         guard !items.isEmpty else {
             // An empty section has nothing to fail at.
             return false
@@ -717,7 +717,7 @@ extension MenuBarItemImageCache {
 
         var removedCount = 0
         let allValidTags = Set(
-            appState.itemManager.managedItems.map(\.tag)
+            appState.itemInventory.managedItems.map(\.tag)
         )
 
         let validity = CapturedTagValidity(keeping: allValidTags.union(preservedTags))

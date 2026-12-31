@@ -83,7 +83,7 @@ final class MenuBarSection {
         guard let appState else { return false }
         let capacity = MenuBarCapacitySnapshot.capture(
             on: screen,
-            items: appState.itemManager.managedItems,
+            items: appState.itemInventory.managedItems,
             overflowControlBounds: appState.menuBarManager.sectionController
                 .nativeOverflowControlBounds(on: screen.displayID)
         )
@@ -97,8 +97,8 @@ final class MenuBarSection {
     private func totalItemsWidthToShow() -> CGFloat {
         guard let appState else { return 0 }
 
-        let hiddenItems = appState.itemManager.itemCache[Name.hidden]
-        let visibleItems = appState.itemManager.itemCache[Name.visible]
+        let hiddenItems = appState.itemInventory.itemCache[Name.hidden]
+        let visibleItems = appState.itemInventory.itemCache[Name.visible]
             .filter { $0.tag != .controlCenter }
         let hiddenWidth = hiddenItems.reduce(0) { acc, item in acc + item.bounds.width }
         let visibleWidth = visibleItems.reduce(0) { acc, item in acc + item.bounds.width }
@@ -107,7 +107,7 @@ final class MenuBarSection {
         case .visible, .hidden:
             return hiddenWidth + visibleWidth
         case .alwaysHidden:
-            let alwaysHiddenItems = appState.itemManager.itemCache[Name.alwaysHidden]
+            let alwaysHiddenItems = appState.itemInventory.itemCache[Name.alwaysHidden]
             let alwaysHiddenWidth = alwaysHiddenItems.reduce(0) { acc, item in acc + item.bounds.width }
             return alwaysHiddenWidth + hiddenWidth + visibleWidth
         }
@@ -115,7 +115,7 @@ final class MenuBarSection {
 
     func presentationMode(on screen: NSScreen) -> PresentationMode {
         guard let appState else { return .thawBar }
-        let items = appState.itemManager.managedItems
+        let items = appState.itemInventory.managedItems
         let overflowBounds = appState.menuBarManager.sectionController
             .nativeOverflowControlBounds(on: screen.displayID)
         let capacity = MenuBarCapacitySnapshot.capture(

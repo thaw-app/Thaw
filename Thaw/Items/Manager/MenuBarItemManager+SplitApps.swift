@@ -12,8 +12,7 @@ import MenuBarModel
 extension MenuBarItemManager {
     /// Where macOS puts an item of a split app under the hiding that is
     /// running, or nil when its section in Layout holds.
-    func appWideOverride(for item: MenuBarItem, appState: AppState) -> AppWideOverride? {
-        let menuBarManager = appState.menuBarManager
+    func appWideOverride(for item: MenuBarItem, menuBarManager: MenuBarManager) -> AppWideOverride? {
         let controller = menuBarManager.sectionController
         return AppSiblingSections.appWideOverride(
             of: item,

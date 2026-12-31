@@ -28,7 +28,7 @@ extension MenuBarItemImageCache {
 
     /// The saved order counts items macOS folded out of the inventory. Apple's and Thaw's items are left out.
     func lookAlikeIdentifiers(in appState: AppState) -> Set<String> {
-        let cached = MenuBarSection.Name.allCases.flatMap { appState.itemManager.itemCache[$0] }.map(\.tag.tagIdentifier)
+        let cached = MenuBarSection.Name.allCases.flatMap { appState.itemInventory.itemCache[$0] }.map(\.tag.tagIdentifier)
         let retired = appState.itemManager.retiredItemNames
         let recorded = appState.itemManager.savedSectionOrder.values.joined().map(MenuBarItemTag.canonicalPersistentIdentifier).filter { !retired.contains($0) }
         let byApp = Dictionary(grouping: Set(cached + recorded)) { FoldedAbsentees.namespace(of: $0) }
@@ -84,7 +84,7 @@ extension MenuBarItemImageCache {
     ) -> Set<String> {
         let controller = appState.menuBarManager.sectionController
         let membership = ConcealedCapturePersistence.SectionMembership(
-            itemCache: appState.itemManager.itemCache,
+            itemCache: appState.itemInventory.itemCache,
             usesSectionController: controller.isOperational,
             sectionItemOrder: controller.sectionItemOrder,
             assignedSnapshotTags: controller.assignedSnapshotTags,

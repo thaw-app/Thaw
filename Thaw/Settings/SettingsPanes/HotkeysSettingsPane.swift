@@ -88,7 +88,7 @@ struct HotkeysSettingsPane: View {
         } message: { message in
             Text(message)
         }
-        .onChange(of: appState.itemManager.itemCache, initial: true) { rebuildItemRows() }
+        .onChange(of: appState.itemInventory.itemCache, initial: true) { rebuildItemRows() }
         .onChange(of: appState.menuBarManager.itemHotkeys) { rebuildItemRows() }
         // The image cache runs live capture only while item rows show.
         .onChange(of: needsItemPictures, initial: true) { _, needed in
@@ -133,7 +133,7 @@ struct HotkeysSettingsPane: View {
     }
 
     private func rebuildItemRows() {
-        itemRows = MenuBarItemHotkeyRow.rows(itemManager: appState.itemManager, itemHotkeys: appState.menuBarManager.itemHotkeys)
+        itemRows = MenuBarItemHotkeyRow.rows(itemInventory: appState.itemInventory, itemHotkeys: appState.menuBarManager.itemHotkeys)
     }
 }
 

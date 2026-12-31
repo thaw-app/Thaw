@@ -330,7 +330,7 @@ struct LayoutAppWideMoves {
 
     /// Nil when macOS puts the item where Layout shows it.
     static func make(for item: MenuBarItem, appState: AppState) -> Self? {
-        appState.itemManager.appWideOverride(for: item, appState: appState).map {
+        appState.itemManager.appWideOverride(for: item, menuBarManager: appState.menuBarManager).map {
             Self(override: $0, item: item, appState: appState)
         }
     }

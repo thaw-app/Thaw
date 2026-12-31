@@ -128,7 +128,7 @@ final class ThawBarAppHost: ThawBarHost {
 
     /// The Thaw icon, as the item cache last saw it.
     var anchorIcon: ThawBarAnchorIcon? {
-        appState?.itemManager.coveredBar?.anchorIcon ?? appState?.itemManager.managedItems.first(matching: .visibleControlItem).map {
+        appState?.itemManager.coveredBar?.anchorIcon ?? appState?.itemInventory.managedItems.first(matching: .visibleControlItem).map {
             ThawBarAnchorIcon(windowID: $0.windowID, cachedBounds: $0.bounds)
         }
     }
@@ -166,7 +166,7 @@ final class ThawBarAppHost: ThawBarHost {
     func barWillOpen(section _: MenuBarSectionName) {
         opening = ResponseSignposts.begin(.thawBarOpen)
         guard let appState else { return }
-        appState.menuBarManager.nativeAppHidingExperiment.refreshUserSwitchedOffApps(among: appState.itemManager.managedItems)
+        appState.menuBarManager.nativeAppHidingExperiment.refreshUserSwitchedOffApps(among: appState.itemInventory.managedItems)
     }
 
     /// The item image cache reads the bar's section while this is set, so the bar sets it first and clears it last.
