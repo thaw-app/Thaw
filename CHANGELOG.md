@@ -28,7 +28,7 @@ the items under New and Fixed.
 
 **macOS 27 only · Build 145**
 
-The third release candidate for 3.1.0, with a Sound panel closer to Apple's and eleven fixes.
+The third release candidate for 3.1.0, with a Sound panel closer to Apple's and thirteen fixes.
 
 ### Changed
 
@@ -47,6 +47,8 @@ The third release candidate for 3.1.0, with a Sound panel closer to Apple's and 
 - `thawctl` rejects a second setting key or value so it can’t silently change the wrong setting.
 - The Sound item and its panel show the right icon for each AirPods model.
 - The Sound panel no longer lists devices that macOS can't play sound through by default.
+- The volume slider in the Sound panel no longer lags with Bluetooth headphones.
+- The Sound, Wi-Fi and Bluetooth panels no longer show dark square edges behind their rounded corners.
 
 ## [3.1.0-rc.2] - 2026-12-30
 

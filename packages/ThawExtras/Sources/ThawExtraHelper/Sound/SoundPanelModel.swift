@@ -37,7 +37,16 @@ final class SoundPanelModel {
     /// Called when the volume or mute changes, for the menu bar icon.
     @ObservationIgnored var onLevelChange: (() -> Void)?
 
+    /// True while the slider is held, so readings of older levels don't pull it back.
+    @ObservationIgnored var isAdjusting = false {
+        didSet { refreshLevel() }
+    }
+
     @ObservationIgnored private var monitor: MonitorSpeakers?
+    @ObservationIgnored private var pendingWrite: (level: Float, output: AudioObjectID)?
+    @ObservationIgnored private var isWriting = false
+    @ObservationIgnored private var isReadingBatteries = false
+    @ObservationIgnored private var needsBatteryReading = false
 
     func refresh() {
         let devices = AudioDevices.all()
@@ -65,6 +74,14 @@ final class SoundPanelModel {
         }
     }
 
+    /// Reads only the output's volume and mute, since macOS reports each step of a change.
+    func refreshLevel() {
+        guard !isAdjusting, !isWriting, monitor == nil, let output = currentOutput,
+              let volume = AudioDevices.volume(of: output)
+        else { return }
+        setLevel(volume, muted: AudioDevices.isMuted(output))
+    }
+
     func setVolume(_ level: Float) {
         let level = min(max(level, 0), 1)
         // Dragging the slider up unmutes, as Apple's does.
@@ -74,7 +91,7 @@ final class SoundPanelModel {
             monitor.setLevel(level)
         } else if let output = currentOutput {
             if unmutes { AudioDevices.setMuted(false, of: output) }
-            AudioDevices.setVolume(level, of: output)
+            write(level, to: output)
         }
         setLevel(level, muted: isMuted && !unmutes)
     }
@@ -115,7 +132,20 @@ final class SoundPanelModel {
 
     func refreshBatteries() async {
         guard (outputs + inputs).contains(where: { $0.bluetoothAddress != nil }) else { return }
-        batteries = await HeadphoneBattery.connected()
+        await updateBatteries(from: HeadphoneBattery.connected)
+    }
+
+    /// One reading at a time. A request made meanwhile reads again afterwards, since a device may have
+    /// connected, and a failed reading keeps the last values.
+    func updateBatteries(from read: () async -> [String: HeadphoneBattery]?) async {
+        needsBatteryReading = true
+        guard !isReadingBatteries else { return }
+        isReadingBatteries = true
+        while needsBatteryReading {
+            needsBatteryReading = false
+            if let reading = await read() { batteries = reading }
+        }
+        isReadingBatteries = false
     }
 
     func openAirPodsSettings() {
@@ -124,6 +154,22 @@ final class SoundPanelModel {
 
     func openSettings() {
         SystemSettings.open("com.apple.Sound-Settings.extension")
+    }
+
+    /// Bluetooth takes over 10 ms to accept a level, so the write leaves the main thread and
+    /// only the latest level is sent.
+    private func write(_ level: Float, to output: AudioObjectID) {
+        pendingWrite = (level, output)
+        guard !isWriting else { return }
+        isWriting = true
+        Task {
+            while let write = pendingWrite {
+                pendingWrite = nil
+                await Task.detached { AudioDevices.setVolume(write.level, of: write.output) }.value
+            }
+            isWriting = false
+            refreshLevel()
+        }
     }
 
     private func setLevel(_ volume: Float?, muted: Bool) {

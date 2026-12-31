@@ -20,8 +20,9 @@ struct HeadphoneBattery: Equatable {
         return left ?? right ?? main
     }
 
-    /// By Bluetooth address. System Information reports the case too, and needs no Bluetooth permission.
-    static func connected() async -> [String: HeadphoneBattery] {
+    /// By Bluetooth address, or nil when the report can't be read. System Information reports the case too,
+    /// and needs no Bluetooth permission.
+    static func connected() async -> [String: HeadphoneBattery]? {
         let report = await CommandOutput.output(
             of: URL(filePath: "/usr/sbin/system_profiler"),
             arguments: ["SPBluetoothDataType", "-json"],
@@ -30,10 +31,10 @@ struct HeadphoneBattery: Equatable {
         return parse(Data(report.utf8))
     }
 
-    static func parse(_ report: Data) -> [String: HeadphoneBattery] {
+    static func parse(_ report: Data) -> [String: HeadphoneBattery]? {
         guard let root = try? JSONSerialization.jsonObject(with: report) as? [String: Any],
               let controllers = root["SPBluetoothDataType"] as? [[String: Any]]
-        else { return [:] }
+        else { return nil }
         let devices = controllers
             .flatMap { $0["device_connected"] as? [[String: Any]] ?? [] }
             .flatMap(\.values)

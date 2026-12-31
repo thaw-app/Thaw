@@ -32,6 +32,7 @@ struct SoundPanelView: View {
                     isMuted: model.isMuted,
                     headphones: model.currentHeadphones,
                     onChange: model.setVolume,
+                    onEditingChanged: { model.isAdjusting = $0 },
                     onToggleMute: model.toggleMute
                 )
                 .padding(.top, 5.5)
@@ -100,66 +101,34 @@ struct VolumeSlider: View {
     let isMuted: Bool
     let headphones: String?
     let onChange: (Float) -> Void
+    let onEditingChanged: (Bool) -> Void
     let onToggleMute: () -> Void
-    @State private var dragLevel: Float?
     @Environment(\.colorScheme) private var colorScheme
 
-    private static let knob = CGSize(width: 20, height: 16)
-
     private var shown: Float {
-        isMuted ? 0 : dragLevel ?? level
+        isMuted ? 0 : level
     }
 
     var body: some View {
         HStack(spacing: 9) {
-            Image(systemName: AudioDevices.symbolName(muted: isMuted, volume: shown, headphones: headphones), variableValue: Double(shown))
-                .symbolRenderingMode(headphones == nil ? .monochrome : .hierarchical)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(colorScheme == .dark ? Color.white : Color.primary)
-                .frame(width: 20, height: 20)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: onToggleMute)
-            track
+            Button(action: onToggleMute) {
+                Image(systemName: AudioDevices.symbolName(muted: isMuted, volume: shown, headphones: headphones), variableValue: Double(shown))
+                    .symbolRenderingMode(headphones == nil ? .monochrome : .hierarchical)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(colorScheme == .dark ? Color.white : Color.primary)
+                    .frame(width: 20, height: 20)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Mute"))
+            .accessibilityAddTraits(isMuted ? .isSelected : [])
+            Slider(value: Binding(get: { shown }, set: onChange), in: 0 ... 1) {
+                Text("Output Volume")
+            } onEditingChanged: { onEditingChanged($0) }
+                .labelsHidden()
+                .tint(.white)
         }
         .frame(height: 20)
-        .accessibilityElement()
-        .accessibilityLabel(Text("Output Volume"))
-        .accessibilityValue(Text(Double(shown), format: .percent.precision(.fractionLength(0))))
-        .accessibilityAdjustableAction { direction in
-            let step: Float = direction == .increment ? 0.0625 : -0.0625
-            onChange(min(max(shown + step, 0), 1))
-        }
-    }
-
-    private var track: some View {
-        GeometryReader { geometry in
-            let travel = geometry.size.width - Self.knob.width
-            let offset = travel * CGFloat(shown)
-            ZStack(alignment: .leading) {
-                Capsule()
-                    .fill(.quaternary)
-                    .frame(height: 6)
-                Capsule()
-                    .fill(.white)
-                    .frame(width: offset + Self.knob.width / 2, height: 6)
-                Capsule()
-                    .fill(.white)
-                    .shadow(color: .black.opacity(0.2), radius: 1, y: 0.5)
-                    .frame(width: Self.knob.width, height: Self.knob.height)
-                    .offset(x: offset)
-            }
-            .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
-                        let level = Float(min(max((drag.location.x - Self.knob.width / 2) / travel, 0), 1))
-                        dragLevel = level
-                        onChange(level)
-                    }
-                    .onEnded { _ in dragLevel = nil }
-            )
-        }
     }
 }
 

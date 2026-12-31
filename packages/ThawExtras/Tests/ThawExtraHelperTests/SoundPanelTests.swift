@@ -50,13 +50,32 @@ struct SoundPanelTests {
             {"Keyboard": {"device_address": "AA:BB:CC:DD:EE:02"}}
         ]}]}
         """.utf8)
-        let batteries = HeadphoneBattery.parse(report)
+        let batteries = try #require(HeadphoneBattery.parse(report))
         let airPods = try #require(batteries[AudioDevices.bluetoothAddress(deviceUID: "AA-BB-CC-DD-EE-0f:output")])
         #expect(airPods.headphones == 77)
         #expect(airPods.chargingCase == 85)
         #expect(batteries["AA:BB:CC:DD:EE:01"]?.headphones == 40)
         #expect(batteries["AA:BB:CC:DD:EE:02"] == nil)
-        #expect(HeadphoneBattery.parse(Data()).isEmpty)
+        #expect(HeadphoneBattery.parse(Data()) == nil)
+    }
+
+    @MainActor
+    @Test("Battery readings never overlap, and a failed one keeps the last values")
+    func batteryReadings() async {
+        let model = SoundPanelModel()
+        let charged = ["AA": HeadphoneBattery(main: 80)]
+        var readings: [[String: HeadphoneBattery]?] = [["AA": HeadphoneBattery(main: 90)], charged]
+        await model.updateBatteries {
+            // Asked for during a reading: it must wait for this one instead of starting another.
+            if readings.count == 2 {
+                await model.updateBatteries { Issue.record("Two readings at once"); return nil }
+            }
+            return readings.removeFirst()
+        }
+        #expect(readings.isEmpty)
+        #expect(model.batteries == charged)
+        await model.updateBatteries { nil }
+        #expect(model.batteries == charged)
     }
 
     @Test("Only AirPods that come with a charging case show one")
