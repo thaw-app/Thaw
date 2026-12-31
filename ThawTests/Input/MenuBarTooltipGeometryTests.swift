@@ -13,6 +13,19 @@ struct MenuBarTooltipGeometryTests {
     private let main = CGRect(x: 0, y: 0, width: 2560, height: 1440)
     private let lower = CGRect(x: 2560, y: 290, width: 1710, height: 1107)
 
+    @MainActor
+    @Test("Leaving the item during the delay clears the hover so the same item can be entered again", .scratchDefaults)
+    func staleHover() {
+        let manager = HIDEventManager()
+        let bounds = CGRect(x: 100, y: 0, width: 24, height: 24)
+        for currentID in [nil, CGWindowID(8), CGWindowID(7)] {
+            manager.tooltipHoveredWindowID = 7
+            let target = manager.confirmedTooltipBounds(at: currentID.map { ($0, bounds) })
+            #expect(target == (currentID == 7 ? bounds : nil))
+            #expect(manager.tooltipHoveredWindowID == (currentID == 7 ? 7 : nil))
+        }
+    }
+
     @Test("Tooltip selection and a refreshed anchor follow the mirrored seat")
     func mirroredTargetAndFreshAnchor() throws {
         let pointer = CGPoint(x: 4122, y: 307)

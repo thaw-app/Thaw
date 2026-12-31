@@ -44,10 +44,7 @@ extension HIDEventManager {
             }
             try Task.checkCancellation()
 
-            guard let target = hoveredTooltipTarget(on: screen), target.windowID == hoveredID else {
-                dismissMenuBarTooltip()
-                return
-            }
+            guard let bounds = confirmedTooltipBounds(at: hoveredTooltipTarget(on: screen)) else { return }
 
             let allItems = appState.itemManager.managedItems
             let item = allItems.first(where: { $0.windowID == hoveredID })
@@ -65,7 +62,7 @@ extension HIDEventManager {
             }
 
             // Convert top-left Core Graphics bounds to bottom-left AppKit coordinates for the panel.
-            guard let appKitBounds = NSScreen.cocoaRect(fromCG: target.bounds) else { return }
+            guard let appKitBounds = NSScreen.cocoaRect(fromCG: bounds) else { return }
             let appKitOrigin = CGPoint(x: appKitBounds.midX, y: appKitBounds.minY)
 
             CustomTooltipPanel.shared.show(
@@ -75,6 +72,16 @@ extension HIDEventManager {
                 owner: MenuBarItemHoverReadouts.nameTooltipOwner
             )
         }
+    }
+
+    /// Menu tracking can take the pointer off the item without delivering a move to Thaw.
+    func confirmedTooltipBounds(at target: (windowID: CGWindowID, bounds: CGRect)?) -> CGRect? {
+        guard let target, target.windowID == tooltipHoveredWindowID else {
+            tooltipHoveredWindowID = nil
+            tooltipTask = nil
+            return nil
+        }
+        return target.bounds
     }
 
     /// Only dismisses panels owned by the menu bar tooltip handler.
