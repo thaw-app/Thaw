@@ -90,7 +90,6 @@ extension LayoutBatchMoveExecutor {
             sleep: { try? await Task.sleep(for: $0) },
             matches: {
                 let items = await MenuBarItem.getMenuBarItems()
-                guard Set(plan.itemIDs).isSubset(of: items.map(\.uniqueIdentifier)) else { return false }
                 return appState.itemManager.liveOrderConfirmed(
                     plan.targetOrder,
                     section: .visible,
