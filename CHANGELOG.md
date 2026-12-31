@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - **Opening or quitting an app no longer lights the screen recording dot** when Thaw isn't showing any menu bar item pictures. Reported by @AaronKelley in [#1338](https://github.com/thaw-app/Thaw/issues/1338).
+- **Thaw no longer closes the menu of a hidden item it just showed** by moving the item back while its menu is open. Reported by @konser80 in [#1938](https://github.com/thaw-app/Thaw/issues/1938).
 
 ## [2.2.0-rc.2] - 2026-12-30
 

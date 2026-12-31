@@ -246,4 +246,24 @@ struct MenuOpenProbePersistenceTests {
             )
         )
     }
+
+    @Test("An item waiting to go back is probed even while the cache has it hidden (#1938)")
+    func pendingRelocationIsProbed() {
+        func item(_ title: String, windowID: CGWindowID, isOnScreen: Bool) -> MenuBarItem {
+            .fixture(
+                tag: .appItem(bundleID: "com.example.Fixture", title: title),
+                windowID: windowID,
+                isOnScreen: isOnScreen
+            )
+        }
+        let visible = item("visible", windowID: 1, isOnScreen: true)
+        let shown = item("shown", windowID: 2, isOnScreen: false)
+        let hidden = item("hidden", windowID: 3, isOnScreen: false)
+
+        let probed = MenuBarItemManager.itemsThatCanHaveOpenMenu(
+            in: [visible, shown, hidden],
+            pendingRelocations: [shown.tag.tagIdentifier: "hidden"]
+        )
+        #expect(probed.map(\.windowID) == [1, 2])
+    }
 }
