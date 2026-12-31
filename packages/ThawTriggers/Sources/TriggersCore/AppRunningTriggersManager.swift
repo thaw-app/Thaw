@@ -15,7 +15,7 @@ public final class AppRunningTriggersManager {
     /// The key the rules are stored under, in the module's defaults and in
     /// Thaw's, where they lived before triggers became a module.
     public static let storageKey = "AppRunningTriggersV1"
-    /// Set once Thaw's own triggers were looked at, so a reset, which removes storageKey, isn't undone.
+    /// Importing or resetting the rules ends the one-time migration from Thaw.
     static let importedFromThawKey = "AppRunningTriggersImportedFromThaw"
 
     private struct SavedRules: Codable {
@@ -135,6 +135,7 @@ public final class AppRunningTriggersManager {
     }
 
     public func reset() {
+        store.set(true, forKey: Self.importedFromThawKey)
         store.removeObject(forKey: Self.storageKey)
         rules = []
         canEdit = true
