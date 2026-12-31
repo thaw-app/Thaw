@@ -177,6 +177,7 @@ struct HookStoreTests {
         let before = HookScript(path: "/tmp/before.sh", isEnabled: false)
         let after = HookScript(path: "/tmp/after.sh")
         let folder = try profilesFolder([(work, "Work", ProfileAutomation(preHook: before))])
+        defer { try? FileManager.default.removeItem(at: folder) }
         let catalog = ProfileCatalog(directory: folder)
         let profiles = store.importFromThaw(hostDefaults: nil, catalog: catalog)
         let id = try #require(profiles.first?.id)

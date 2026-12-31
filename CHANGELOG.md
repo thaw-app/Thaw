@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes.
 - Reset Triggers no longer brings back old rules on the next launch if Thaw’s settings were unavailable during the reset.
 - Scripts now imports global scripts on a later launch if it couldn’t read Thaw’s settings the first time.
 - Concealed menu bar snapshots no longer override live on-screen icons when Thaw determines position weight order, preventing repeated left-to-right flips after a divider repair.

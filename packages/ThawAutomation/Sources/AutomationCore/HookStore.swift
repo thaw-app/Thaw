@@ -68,6 +68,7 @@ public final class HookStore {
         var known = Set(defaults.stringArray(forKey: Key.knownProfiles) ?? [])
         let profiles = catalog.profiles()
         let unseen = profiles.filter { !known.contains($0.id.uuidString) }
+        guard importsGlobals || !unseen.isEmpty else { return profiles }
 
         update { configuration in
             if importsGlobals {
