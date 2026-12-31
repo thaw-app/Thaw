@@ -42,10 +42,10 @@ struct ParsingTests {
 
     @Test("A second key or value cannot change the requested setting")
     func duplicateParameters() {
-        #expect(throws: ParseError.invalidPair("key=other")) { try parse(["set", "showOnHover=true", "key=other"]) }
-        #expect(throws: ParseError.invalidPair("value=false")) { try parse(["set", "showOnHover=true", "value=false"]) }
-        #expect(throws: ParseError.invalidPair("key=other")) { try parse(["set", "key=showOnHover", "key=other", "value=true"]) }
-        #expect(throws: ParseError.invalidPair("key=other")) { try parse(["toggle-setting", "showOnHover", "key=other"]) }
+        #expect(throws: ParseError.duplicateParameter("key")) { try parse(["set", "showOnHover=true", "key=other"]) }
+        #expect(throws: ParseError.duplicateParameter("value")) { try parse(["set", "showOnHover=true", "value=false"]) }
+        #expect(throws: ParseError.duplicateParameter("key")) { try parse(["set", "key=showOnHover", "key=other", "value=true"]) }
+        #expect(throws: ParseError.duplicateParameter("key")) { try parse(["toggle-setting", "showOnHover", "key=other"]) }
     }
 
     /// Malformed pairs must not be reinterpreted as a different setting assignment.
@@ -127,6 +127,13 @@ struct InvocationTests {
     }
 
     /// Missing or invalid commands remain usage errors on standard error.
+    @Test("The usage error names the repeated parameter", arguments: ["key", "value"])
+    func duplicateParameterError(parameter: String) throws {
+        let result = try run(["set", "showOnHover=true", "\(parameter)=other"])
+        #expect(result.status == 64)
+        #expect(result.error.hasPrefix("thawctl: duplicate parameter: \(parameter)\n"))
+    }
+
     @Test("Invalid invocations fail", arguments: [[], ["--unknown"], ["frobnicate"]])
     func invalidInvocations(arguments: [String]) throws {
         let result = try run(arguments)
