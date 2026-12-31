@@ -34,6 +34,18 @@ struct ThawItemSourceTests {
         #expect(source.problem == nil)
     }
 
+    @Test("Only the first reply to a request counts")
+    func ignoresDuplicateReplies() throws {
+        let (source, lastRequest) = makeSource()
+        source.refresh()
+        let requestID = try #require(lastRequest())
+        source.receive(ThawItemList.Reply(requestID: requestID, items: .success([item])))
+        source.receive(ThawItemList.Reply(requestID: requestID, items: .failure(.thaw(code: "unavailable", details: "Late error"))))
+
+        #expect(source.items == [item])
+        #expect(source.problem == nil)
+    }
+
     @Test("A reply to an older or unknown request is ignored")
     func ignoresStaleReplies() throws {
         let (source, lastRequest) = makeSource()
@@ -65,7 +77,9 @@ struct ThawItemSourceTests {
         try source.receive(ThawItemList.Reply(requestID: #require(lastRequest()), items: .success([item])))
         source.refresh()
 
-        try source.receive(ThawItemList.Reply(requestID: #require(lastRequest()), items: .failure(.thaw(code: "unavailable", details: "Thaw isn't ready"))))
+        let requestID = try #require(lastRequest())
+        source.receive(ThawItemList.Reply(requestID: requestID, items: .failure(.thaw(code: "unavailable", details: "Thaw isn't ready"))))
+        source.receive(ThawItemList.Reply(requestID: requestID, items: .success([])))
 
         #expect(source.items == [item])
         #expect(source.problem == "Thaw isn't ready")

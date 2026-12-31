@@ -29,6 +29,7 @@ public final class ThawItemSource {
     /// scheme, so a reply with no request ID never matches, even before the first request.
     public func receive(_ reply: ThawItemList.Reply) {
         guard let pendingRequestID, reply.requestID == pendingRequestID else { return }
+        self.pendingRequestID = nil
         switch reply.items {
         case let .success(items):
             self.items = items
