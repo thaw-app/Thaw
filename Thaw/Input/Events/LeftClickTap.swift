@@ -35,12 +35,22 @@ final class LeftClickTap {
     }
 
     convenience init(label: String, location: EventTap.Location, handler: @escaping @MainActor (CGEvent) -> CGEvent?) {
-        func makeTap(_ label: String, _ types: [CGEventType]) -> EventTap {
+        func makeTap(_ label: String, _ types: [CGEventType], _ handler: @escaping @MainActor (CGEvent) -> CGEvent?) -> EventTap {
             EventTap(
                 label: label, types: types, location: location, placement: .headInsertEventTap, option: .defaultTap
             ) { _, event in handler(event) }
         }
-        self.init(clicks: makeTap(label, Self.clickTypes), drags: makeTap(label + "Drags", Self.heldTypes))
+        let drags = makeTap(label + "Drags", Self.heldTypes, handler)
+        let clicks = makeTap(label, Self.clickTypes) { event in
+            Self.filter(event, canHoldPress: drags.ensureValid(), handler: handler)
+        }
+        self.init(clicks: clicks, drags: drags)
+    }
+
+    /// A press goes straight to macOS while its drags could not be held back with it.
+    static func filter(_ event: CGEvent, canHoldPress: @autoclosure () -> Bool, handler: (CGEvent) -> CGEvent?) -> CGEvent? {
+        guard event.type != .leftMouseDown || canHoldPress() else { return event }
+        return handler(event)
     }
 
     var isEnabled: Bool {
@@ -61,12 +71,8 @@ final class LeftClickTap {
 
     @discardableResult
     func ensureRunning() -> Bool {
-        if holdsPress {
-            drags.ensureRunning()
-        } else {
-            drags.ensureValid()
-        }
-        return clicks.ensureRunning()
+        let canHoldPress = holdsPress ? drags.ensureRunning() : drags.ensureValid()
+        return clicks.ensureRunning() && canHoldPress
     }
 
     func stop() {

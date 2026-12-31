@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import CoreGraphics
 import Darwin
 import Testing
 @testable import Thaw
@@ -77,6 +78,21 @@ struct LeftClickTapTests {
         tap.invalidate()
         #expect(!tap.ensureRunning())
         #expect(!drags.isValid)
+    }
+
+    @Test("A press passes through while its drags can't be filtered, and its release is still handled")
+    func pressNeedsItsDragFilter() throws {
+        let press = try #require(CGEvent(source: nil))
+        press.type = .leftMouseDown
+        #expect(LeftClickTap.filter(press, canHoldPress: false) { _ in nil } === press)
+        #expect(LeftClickTap.filter(press, canHoldPress: true) { _ in nil } == nil)
+
+        let release = try #require(CGEvent(source: nil))
+        release.type = .leftMouseUp
+        #expect(LeftClickTap.filter(release, canHoldPress: false) { _ in nil } == nil)
+
+        drags.invalidate()
+        #expect(!LeftClickTap(clicks: clicks, drags: drags).ensureRunning())
     }
 
     @Test("Real taps start switched off")

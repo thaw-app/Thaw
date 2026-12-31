@@ -417,7 +417,7 @@ final class HIDEventManager {
 
     /// Opened on first need, so a Native setup never opens a Clock tap.
     @ObservationIgnored
-    var openedClockActivationTap: EventTap?
+    var openedClockActivationTap: LeftClickTap?
 
     /// Watches the system's "Show Notification Center" keyboard shortcut.
     ///
@@ -502,9 +502,7 @@ final class HIDEventManager {
     /// a physical Clock press it swallowed before the pause began.
     func synchronizeClockActivationTap() {
         if canBridgeClockActivation || notificationCenterInput.hasClockPress {
-            if clockActivationTap.ensureValid(), !clockActivationTap.isEnabled {
-                clockActivationTap.start()
-            }
+            clockActivationTap.ensureRunning()
         } else if let openedClockActivationTap, openedClockActivationTap.isEnabled {
             openedClockActivationTap.stop()
         }

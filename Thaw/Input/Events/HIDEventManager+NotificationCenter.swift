@@ -90,15 +90,9 @@ extension HIDEventManager {
     /// is held. The native click cannot open Notification Center in that state,
     /// so the tap consumes the physical pair and replays the activation after
     /// the section controller has temporarily released only the assertion.
-    var clockActivationTap: EventTap {
+    var clockActivationTap: LeftClickTap {
         if let openedClockActivationTap { return openedClockActivationTap }
-        let tap = EventTap(
-            label: "clockActivationTap",
-            types: [.leftMouseDown, .leftMouseUp, .leftMouseDragged],
-            location: .sessionEventTap,
-            placement: .headInsertEventTap,
-            option: .defaultTap
-        ) { [weak self] _, event in
+        let tap = LeftClickTap(label: "clockActivationTap", location: .sessionEventTap) { [weak self] event in
             guard let self else { return event }
             return handleClockActivation(event)
         }
@@ -120,6 +114,7 @@ extension HIDEventManager {
     /// consumed here and the activation replayed once concealment is released.
     func handleClockActivation(_ event: CGEvent) -> CGEvent? {
         guard !MenuBarEventReplay.isReplay(event) else { return event }
+        defer { openedClockActivationTap?.holdsPress = notificationCenterInput.hasClockPress }
 
         if event.type == .leftMouseDragged, notificationCenterInput.hasClockPress {
             notificationCenterInput.dragClockPress(to: event.location)
