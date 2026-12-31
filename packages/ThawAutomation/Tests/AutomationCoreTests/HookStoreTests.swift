@@ -85,6 +85,78 @@ struct HookStoreTests {
         #expect(store.configuration.profileHooks == [work: workHooks])
     }
 
+    @Test("Global hooks import on the first launch that can read Thaw's settings")
+    func waitsForHostDefaults() throws {
+        let defaults = freshDefaults()
+        let catalog = ProfileCatalog(directory: URL(filePath: "/nonexistent"))
+        HookStore(defaults: defaults).importFromThaw(hostDefaults: nil, catalog: catalog)
+
+        let host = freshDefaults()
+        let hook = HookScript(path: "/tmp/global-post.sh")
+        try host.set(JSONEncoder().encode(hook), forKey: HookStore.thawGlobalPostKey)
+        let store = HookStore(defaults: defaults)
+        store.importFromThaw(hostDefaults: host, catalog: catalog)
+
+        #expect(store.configuration.globalPostHook == hook)
+    }
+
+    @Test("Removing a local script before import leaves the other script available")
+    func respectsRemovalBeforeImport() throws {
+        let defaults = freshDefaults()
+        let catalog = ProfileCatalog(directory: URL(filePath: "/nonexistent"))
+        let store = HookStore(defaults: defaults)
+        store.importFromThaw(hostDefaults: nil, catalog: catalog)
+        store.update { $0.globalPreHook = HookScript(path: "/tmp/local.sh") }
+        store.update { $0.globalPreHook = nil }
+
+        let host = freshDefaults()
+        let hook = HookScript(path: "/tmp/old.sh")
+        try host.set(JSONEncoder().encode(hook), forKey: HookStore.thawGlobalPreKey)
+        try host.set(JSONEncoder().encode(hook), forKey: HookStore.thawGlobalPostKey)
+        let reloaded = HookStore(defaults: defaults)
+        reloaded.importFromThaw(hostDefaults: host, catalog: catalog)
+
+        #expect(reloaded.configuration.globalPreHook == nil)
+        #expect(reloaded.configuration.globalPostHook == hook)
+    }
+
+    @Test("Missing and unreadable global scripts can arrive on separate launches")
+    func retriesEachGlobalHook() throws {
+        let defaults = freshDefaults()
+        let host = freshDefaults()
+        let catalog = ProfileCatalog(directory: URL(filePath: "/nonexistent"))
+        HookStore(defaults: defaults).importFromThaw(hostDefaults: host, catalog: catalog)
+
+        let hook = HookScript(path: "/tmp/global.sh")
+        try host.set(JSONEncoder().encode(hook), forKey: HookStore.thawGlobalPreKey)
+        host.set(Data("invalid".utf8), forKey: HookStore.thawGlobalPostKey)
+        let store = HookStore(defaults: defaults)
+        store.importFromThaw(hostDefaults: host, catalog: catalog)
+        #expect(store.configuration.globalPreHook == hook)
+        #expect(store.configuration.globalPostHook == nil)
+        store.update { $0.globalPreHook = nil }
+
+        try host.set(JSONEncoder().encode(hook), forKey: HookStore.thawGlobalPostKey)
+        let reloaded = HookStore(defaults: defaults)
+        reloaded.importFromThaw(hostDefaults: host, catalog: catalog)
+        #expect(reloaded.configuration.globalPreHook == nil)
+        #expect(reloaded.configuration.globalPostHook == hook)
+    }
+
+    @Test("A completed import from an earlier version still covers both scripts")
+    func honorsPreviousImport() throws {
+        let defaults = freshDefaults()
+        defaults.set(true, forKey: "ImportedThawGlobalHooks")
+        let host = freshDefaults()
+        let data = try JSONEncoder().encode(HookScript(path: "/tmp/old.sh"))
+        host.set(data, forKey: HookStore.thawGlobalPreKey)
+        host.set(data, forKey: HookStore.thawGlobalPostKey)
+        let store = HookStore(defaults: defaults)
+        store.importFromThaw(hostDefaults: host, catalog: ProfileCatalog(directory: URL(filePath: "/nonexistent")))
+
+        #expect(store.configuration == HookConfiguration())
+    }
+
     @Test("Thaw's global hooks are taken once and never overwrite later edits")
     func importsGlobalsOnce() throws {
         let host = freshDefaults()

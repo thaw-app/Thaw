@@ -20,7 +20,10 @@ public final class HookStore {
 
     private enum Key {
         static let configuration = SavedScripts.configurationKey
+        // Earlier versions marked both scripts imported together.
         static let importedGlobals = "ImportedThawGlobalHooks"
+        static let importedPre = "ImportedThawGlobalPreHook"
+        static let importedPost = "ImportedThawGlobalPostHook"
         static let knownProfiles = SavedScripts.knownProfilesKey
     }
 
@@ -35,28 +38,38 @@ public final class HookStore {
     }
 
     public func update(_ change: (inout HookConfiguration) -> Void) {
+        let pre = configuration.globalPreHook
+        let post = configuration.globalPostHook
         change(&configuration)
         if let data = try? JSONEncoder().encode(configuration) {
             defaults.set(data, forKey: Key.configuration)
+            // A local edit, including removal, settles that script just like an import.
+            if configuration.globalPreHook != pre {
+                defaults.set(true, forKey: Key.importedPre)
+            }
+            if configuration.globalPostHook != post {
+                defaults.set(true, forKey: Key.importedPost)
+            }
         }
     }
 
-    /// Takes Thaw's global scripts the first time, and the scripts of every
+    /// Takes each global script when it becomes readable, and the scripts of every
     /// profile the module hasn't seen before. A profile imported from a file
     /// later still brings its scripts, which Thaw already switched off.
     public func importFromThaw(hostDefaults: UserDefaults?, catalog: ProfileCatalog) {
         let decoder = JSONDecoder()
-        let globalHook: (String) -> HookScript? = { key in
-            hostDefaults?.data(forKey: key).flatMap { try? decoder.decode(HookScript.self, from: $0) }
+        func globalHook(_ key: String, unlessImported marker: String) -> HookScript? {
+            guard !defaults.bool(forKey: marker) else { return nil }
+            return hostDefaults?.data(forKey: key).flatMap { try? decoder.decode(HookScript.self, from: $0) }
         }
-        let importsGlobals = !defaults.bool(forKey: Key.importedGlobals)
+        let importsGlobals = hostDefaults != nil && !defaults.bool(forKey: Key.importedGlobals)
         var known = Set(defaults.stringArray(forKey: Key.knownProfiles) ?? [])
         let unseen = catalog.profiles().filter { !known.contains($0.id.uuidString) }
 
         update { configuration in
             if importsGlobals {
-                configuration.globalPreHook = configuration.globalPreHook ?? globalHook(Self.thawGlobalPreKey)
-                configuration.globalPostHook = configuration.globalPostHook ?? globalHook(Self.thawGlobalPostKey)
+                configuration.globalPreHook = configuration.globalPreHook ?? globalHook(Self.thawGlobalPreKey, unlessImported: Key.importedPre)
+                configuration.globalPostHook = configuration.globalPostHook ?? globalHook(Self.thawGlobalPostKey, unlessImported: Key.importedPost)
             }
             for profile in unseen {
                 if let automation = catalog.automation(forProfileID: profile.id) {
@@ -64,7 +77,6 @@ public final class HookStore {
                 }
             }
         }
-        defaults.set(true, forKey: Key.importedGlobals)
         known.formUnion(unseen.map(\.id.uuidString))
         defaults.set(known.sorted(), forKey: Key.knownProfiles)
     }
