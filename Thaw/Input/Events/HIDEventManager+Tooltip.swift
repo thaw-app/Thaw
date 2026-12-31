@@ -13,16 +13,17 @@ import ThawCapture
 extension HIDEventManager {
     // MARK: Menu Bar Tooltips
 
+    private func hoveredTooltipTarget(on screen: NSScreen) -> (windowID: CGWindowID, bounds: CGRect)? {
+        guard isMouseInsideMenuBar(screen: screen), let pointer = MouseHelpers.locationCoreGraphics else { return nil }
+        return drawnSeat(at: pointer)
+    }
+
     func handleMenuBarTooltip(appState: AppState, screen: NSScreen) {
         guard ScreenCapture.hasCachedScreenRecordingPermission, configuration.showMenuBarTooltips else {
             return
         }
 
-        guard
-            isMouseInsideMenuBar(screen: screen),
-            let mouseLocation = MouseHelpers.locationCoreGraphics,
-            let hoveredEntry = drawnSeat(at: mouseLocation)
-        else {
+        guard let hoveredEntry = hoveredTooltipTarget(on: screen) else {
             dismissMenuBarTooltip()
             return
         }
@@ -43,8 +44,10 @@ extension HIDEventManager {
             }
             try Task.checkCancellation()
 
-            // Re-read the cached bounds to pick up any cache rebuilds during the delay.
-            guard let target = drawnSeat(at: mouseLocation), target.windowID == hoveredID else { return }
+            guard let target = hoveredTooltipTarget(on: screen), target.windowID == hoveredID else {
+                dismissMenuBarTooltip()
+                return
+            }
 
             let allItems = appState.itemManager.managedItems
             let item = allItems.first(where: { $0.windowID == hoveredID })

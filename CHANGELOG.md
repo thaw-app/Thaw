@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Menu bar item names no longer appear if the pointer leaves the item during the tooltip delay.
+
 ## [3.1.0-rc.3] - 2026-12-31
 
 **macOS 27 only · Build 145**
