@@ -234,7 +234,7 @@ final class MenuBarOverlayPanel: NSPanel {
             let changes = Observations { appearanceManager.effectiveConfiguration }
             for await _ in changes {
                 guard let self else { return }
-                updateWindowLevel()
+                updateWindowLevel(isFullscreenSpace: OverlaySpaceLookup.isFullscreenSpace(on: owningScreen))
             }
         }
         return AnyCancellable { task.cancel() }
@@ -273,8 +273,8 @@ final class MenuBarOverlayPanel: NSPanel {
 
     private func refreshSystemMenuBarPresence() {
         // A fullscreen Space shifts its content, this panel included, below a bar that stays shown, so the overlay steps aside there.
-        updateWindowLevel()
         let fullscreen = OverlaySpaceLookup.isFullscreenSpace(on: owningScreen)
+        updateWindowLevel(isFullscreenSpace: fullscreen)
         guard fullscreen != showsFullscreenSpace else { return }
         showsFullscreenSpace = fullscreen
         diagLog.debug("Overlay: display \(owningScreen.displayID) shows a \(fullscreen ? "fullscreen" : "desktop") Space")
@@ -296,10 +296,11 @@ final class MenuBarOverlayPanel: NSPanel {
             scheduleShowRetry()
             return
         }
+        let fullscreen = OverlaySpaceLookup.isFullscreenSpace(on: owningScreen)
         let menuBarHeight = Self.overlayBarHeight(
             windowHeight: windowHeight,
             applicationMenuHeight: owningScreen.getApplicationMenuFrame()?.height,
-            isFullscreenSpace: OverlaySpaceLookup.isFullscreenSpace(on: owningScreen),
+            isFullscreenSpace: fullscreen,
             readsOwnMenuFrame: owningScreen == NSScreen.main
         )
         if menuBarHeight != windowHeight {
@@ -316,8 +317,10 @@ final class MenuBarOverlayPanel: NSPanel {
             height: menuBarHeight + 5
         )
 
-        updateWindowLevel()
-        if !isVisible { alphaValue = 0 }
+        if Self.shouldStartTransparent(isVisible: isVisible, isFullscreenSpace: fullscreen) {
+            alphaValue = 0
+        }
+        updateWindowLevel(isFullscreenSpace: fullscreen)
         setFrame(newFrame, display: true)
         orderFrontRegardless()
 
@@ -353,16 +356,13 @@ final class MenuBarOverlayPanel: NSPanel {
 
     /// Moves the panel behind the menu bar whenever a tint or shape is active
     /// so the menu bar's own blur blends the content and items stay crisp.
-    private func updateWindowLevel() {
+    private func updateWindowLevel(isFullscreenSpace: Bool) {
         guard let appState else { return }
         let config = appState.appearanceManager.effectiveConfiguration
         let hasAppearance = config.current.tintKind != .noTint
             || config.shapeKind != .noShape
             || config.current.backgroundKind != .none
-        let newLevel = Self.overlayLevel(
-            hasAppearance: hasAppearance,
-            isFullscreenSpace: OverlaySpaceLookup.isFullscreenSpace(on: owningScreen)
-        )
+        let newLevel = Self.overlayLevel(hasAppearance: hasAppearance, isFullscreenSpace: isFullscreenSpace)
         guard level != newLevel else { return }
         level = newLevel
         tintRecovery.follow(self)
