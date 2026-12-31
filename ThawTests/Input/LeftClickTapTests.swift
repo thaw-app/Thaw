@@ -80,19 +80,35 @@ struct LeftClickTapTests {
         #expect(!drags.isValid)
     }
 
-    @Test("A press passes through while its drags can't be filtered, and its release is still handled")
+    @Test("A press whose drags can't be filtered passes through to its release, even past a handler holding an older one")
     func pressNeedsItsDragFilter() throws {
-        let press = try #require(CGEvent(source: nil))
-        press.type = .leftMouseDown
-        #expect(LeftClickTap.filter(press, canHoldPress: false) { _ in nil } === press)
-        #expect(LeftClickTap.filter(press, canHoldPress: true) { _ in nil } == nil)
+        let gate = PressGate()
+        func passes(_ type: CGEventType, canHoldPress: Bool) throws -> Bool {
+            let event = try #require(CGEvent(source: nil))
+            event.type = type
+            return gate.filter(event, canHoldPress: canHoldPress) { _ in nil } === event
+        }
+        #expect(try passes(.leftMouseDown, canHoldPress: false))
+        #expect(try passes(.leftMouseDragged, canHoldPress: true))
+        #expect(try passes(.leftMouseUp, canHoldPress: true))
 
-        let release = try #require(CGEvent(source: nil))
-        release.type = .leftMouseUp
-        #expect(LeftClickTap.filter(release, canHoldPress: false) { _ in nil } == nil)
+        #expect(try !passes(.leftMouseDown, canHoldPress: true))
+        #expect(try !passes(.leftMouseUp, canHoldPress: false))
+    }
 
+    @Test("A tap without its drag filter says it isn't running")
+    func reportsLostDragFilter() {
         drags.invalidate()
         #expect(!LeftClickTap(clicks: clicks, drags: drags).ensureRunning())
+    }
+
+    @Test("A press that follows a held one brings a lost drag filter back")
+    func nextPressRestoresDrags() {
+        let tap = LeftClickTap(clicks: clicks, drags: drags)
+        tap.holdsPress = true
+        drags.stop()
+        tap.holdsPress = true
+        #expect(drags.isEnabled)
     }
 
     @Test("Real taps start switched off")

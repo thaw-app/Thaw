@@ -18,6 +18,21 @@ protocol EventFilter: EventMonitorProtocol {
 
 extension EventTap: EventFilter {}
 
+/// Hands a press to a handler from start to end, or not at all. A press goes straight
+/// to macOS when its drags could not be held back with it.
+@MainActor
+final class PressGate {
+    private var passesPress = false
+
+    func filter(_ event: CGEvent, canHoldPress: @autoclosure () -> Bool, handler: (CGEvent) -> CGEvent?) -> CGEvent? {
+        if event.type == .leftMouseDown { passesPress = !canHoldPress() }
+        guard passesPress else { return handler(event) }
+        // Without this, a handler still holding an older press could swallow this one's release.
+        if event.type == .leftMouseUp { passesPress = false }
+        return event
+    }
+}
+
 /// Filters left clicks, and drags only while a click is held back. Every event a
 /// filter sees waits for Thaw's main thread, so an idle filter leaves drags alone.
 @MainActor
@@ -35,22 +50,14 @@ final class LeftClickTap {
     }
 
     convenience init(label: String, location: EventTap.Location, handler: @escaping @MainActor (CGEvent) -> CGEvent?) {
-        func makeTap(_ label: String, _ types: [CGEventType], _ handler: @escaping @MainActor (CGEvent) -> CGEvent?) -> EventTap {
+        let gate = PressGate()
+        func makeTap(_ label: String, _ types: [CGEventType], canHoldPress: @escaping @MainActor () -> Bool) -> EventTap {
             EventTap(
                 label: label, types: types, location: location, placement: .headInsertEventTap, option: .defaultTap
-            ) { _, event in handler(event) }
+            ) { _, event in gate.filter(event, canHoldPress: canHoldPress(), handler: handler) }
         }
-        let drags = makeTap(label + "Drags", Self.heldTypes, handler)
-        let clicks = makeTap(label, Self.clickTypes) { event in
-            Self.filter(event, canHoldPress: drags.ensureValid(), handler: handler)
-        }
-        self.init(clicks: clicks, drags: drags)
-    }
-
-    /// A press goes straight to macOS while its drags could not be held back with it.
-    static func filter(_ event: CGEvent, canHoldPress: @autoclosure () -> Bool, handler: (CGEvent) -> CGEvent?) -> CGEvent? {
-        guard event.type != .leftMouseDown || canHoldPress() else { return event }
-        return handler(event)
+        let drags = makeTap(label + "Drags", Self.heldTypes) { true }
+        self.init(clicks: makeTap(label, Self.clickTypes) { drags.ensureValid() }, drags: drags)
     }
 
     var isEnabled: Bool {
@@ -60,10 +67,9 @@ final class LeftClickTap {
     /// Whether a press is being held back, so its drags have to be too.
     var holdsPress = false {
         didSet {
-            guard holdsPress != oldValue else { return }
             if holdsPress {
                 drags.ensureRunning()
-            } else {
+            } else if oldValue {
                 drags.stop()
             }
         }
