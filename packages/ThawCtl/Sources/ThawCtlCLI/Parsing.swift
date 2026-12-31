@@ -49,6 +49,7 @@ enum ParseError: Error, CustomStringConvertible, Equatable {
     case missingValue(command: String, param: String)
     case unexpectedArgument(String)
     case invalidPair(String)
+    case duplicateParameter(String)
     case needsExactlyOne(command: String, params: [String])
     case noReplyChannel
 
@@ -58,6 +59,7 @@ enum ParseError: Error, CustomStringConvertible, Equatable {
         case let .missingValue(command, param): "\(command): missing value for \(param)"
         case let .unexpectedArgument(a): "unexpected argument: \(a)"
         case let .invalidPair(a): "expected key=value, got: \(a)"
+        case let .duplicateParameter(name): "duplicate parameter: \(name)"
         case let .needsExactlyOne(command, params): "\(command): give exactly one of \(params.map { "--" + $0 }.joined(separator: " or "))"
         case .noReplyChannel:
             "get: thawctl can't receive the reply. Thaw sends setting values only to a callback URL that the approved app handles itself, so read settings from the ThawCtl app or your own app's callback."
@@ -129,6 +131,7 @@ private func readPair(_ arg: String, for command: Command, into values: inout [S
         throw ParseError.invalidPair(arg)
     }
     if command.valueParams.contains(pair[0]) {
+        guard values[pair[0]] == nil else { throw ParseError.duplicateParameter(pair[0]) }
         values[pair[0]] = pair[1]
     } else if command.valueParams == ["key", "value"], values["key"] == nil, values["value"] == nil {
         // The documented form: thawctl set showOnHover=true is set key=showOnHover value=true.

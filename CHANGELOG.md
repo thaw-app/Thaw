@@ -28,10 +28,11 @@ the items under New and Fixed.
 
 **macOS 27 only · Build 145**
 
-The third release candidate for 3.1.0, with seven fixes and nothing new.
+The third release candidate for 3.1.0, with nine fixes and nothing new.
 
 ### Fixed
 
+- Reset Triggers no longer brings back old rules on the next launch if Thaw’s settings were unavailable during the reset.
 - Scripts now imports global scripts on a later launch if it couldn’t read Thaw’s settings the first time.
 - Concealed menu bar snapshots no longer override live on-screen icons when Thaw determines position weight order, preventing repeated left-to-right flips after a divider repair.
 - Raycast's weather item keeps one place when the temperature changes, and temperatures already saved as separate items collapse back to that one item.
@@ -39,6 +40,7 @@ The third release candidate for 3.1.0, with seven fixes and nothing new.
 - Triggers ignores duplicate replies when refreshing the list of menu bar items, so a late error can’t replace a successful result.
 - The "New" tags in Settings are readable in light mode.
 - Dragging windows and selecting text no longer waits for Thaw. Reported by @LoneFireBlossom in [#2108](https://github.com/thaw-app/Thaw/issues/2108).
+- `thawctl` rejects a second setting key or value so it can’t silently change the wrong setting.
 
 ## [3.1.0-rc.2] - 2026-12-30
 

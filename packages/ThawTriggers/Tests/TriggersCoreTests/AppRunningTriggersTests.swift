@@ -176,17 +176,20 @@ struct AppRunningTriggersTests {
         }
     }
 
-    @Test("A reset after importing Thaw's old triggers stays reset after a relaunch")
-    func resetSurvivesRelaunch() throws {
+    @Test("A reset survives relaunch whether or not Thaw was available", arguments: [true, false])
+    func resetSurvivesRelaunch(hostAvailable: Bool) throws {
         let hostSuite = ScratchSuites.name("AppRunningTriggersTests.host")
         let host = try #require(UserDefaults(suiteName: hostSuite))
         defer { ScratchSuites.remove(hostSuite) }
         host.set(Data("not json".utf8), forKey: AppRunningTriggersManager.storageKey)
         try withManager { _, store in
-            AppRunningTriggersManager.importFromThaw(into: store, hostDefaults: host)
-            let imported = AppRunningTriggersManager(store: store)
-            #expect(!imported.canEdit)
-            imported.reset()
+            if !hostAvailable {
+                store.set(Data("not json".utf8), forKey: AppRunningTriggersManager.storageKey)
+            }
+            AppRunningTriggersManager.importFromThaw(into: store, hostDefaults: hostAvailable ? host : nil)
+            let manager = AppRunningTriggersManager(store: store)
+            #expect(!manager.canEdit)
+            manager.reset()
 
             AppRunningTriggersManager.importFromThaw(into: store, hostDefaults: host)
             #expect(store.object(forKey: AppRunningTriggersManager.storageKey) == nil)
