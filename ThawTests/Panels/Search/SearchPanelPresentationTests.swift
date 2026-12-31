@@ -253,6 +253,21 @@ struct MenuBarSearchAnnouncementTests {
 @MainActor
 @Suite("Search empty states")
 struct SearchEmptyStatesTests {
+    @Test("Missing Accessibility explains an empty list before a bar still being read, and that before no matches")
+    func emptyStateOrder() {
+        let model = MenuBarSearchModel()
+        model.searchText = "zzzz"
+        #expect(model.emptyState(isAccessibilityTrusted: false, hasNoManagedItems: true) == .accessibilityOff)
+        #expect(model.emptyState(isAccessibilityTrusted: true, hasNoManagedItems: true) == .readingItems)
+        #expect(model.emptyState(isAccessibilityTrusted: true, hasNoManagedItems: false) == .noMatches)
+
+        model.searchText = " "
+        #expect(model.emptyState(isAccessibilityTrusted: true, hasNoManagedItems: false) == nil, "nothing was searched for")
+        model.searchText = "Alpha"
+        model.results = [MenuBarSearchResult(item: LayoutEditorWorld.item("Alpha"), ownerName: nil, section: nil)]
+        #expect(model.emptyState(isAccessibilityTrusted: true, hasNoManagedItems: false) == nil)
+    }
+
     @Test("No matches draws taller with its Clear Search button than without one")
     func noMatchesOffersClearSearch() {
         let withAction = NSHostingView(rootView: ThawEmptyState.noSearchMatches {}.frame(width: 320))

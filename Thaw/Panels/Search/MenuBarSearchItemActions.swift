@@ -90,7 +90,7 @@ enum MenuBarSearchItemActions {
         in section: MenuBarSection.Name,
         appState: AppState
     ) -> [MenuBarItem] {
-        let managed = appState.itemManager.managedItems(for: section)
+        let managed = appState.itemInventory.managedItems(for: section)
         return appState.menuBarManager.sectionController.displayOrdered(managed, in: section)
     }
 }
