@@ -76,6 +76,14 @@ struct ParsingTests {
         #expect(!Command.all.contains { $0.name == "get" })
     }
 
+    @Test("Unknown flags and missing flag values keep their own errors")
+    func invalidFlags() {
+        #expect(throws: ParseError.unexpectedArgument("--other")) { try parse(["reveal-item", "--other", "first"]) }
+        #expect(throws: ParseError.missingValue(command: "reveal-item", param: "bundle")) {
+            try parse(["reveal-item", "--bundle", "--item-id", "first"])
+        }
+    }
+
     @Test("A repeated flag cannot redirect a command")
     func repeatedFlags() {
         #expect(throws: ParseError.duplicateParameter("--display")) {
