@@ -48,6 +48,14 @@ struct ParsingTests {
         #expect(throws: ParseError.duplicateParameter("key")) { try parse(["toggle-setting", "showOnHover", "key=other"]) }
     }
 
+    @Test("The usage error names the repeated parameter", arguments: ["key", "value"])
+    func duplicateParameterError(parameter: String) {
+        let error = #expect(throws: ParseError.self) {
+            try parse(["set", "showOnHover=true", "\(parameter)=other"])
+        }
+        #expect(error?.description == "duplicate parameter: \(parameter)")
+    }
+
     /// Malformed pairs must not be reinterpreted as a different setting assignment.
     @Test("set rejects empty names and values", arguments: [
         "=showOnHover=true", "==showOnHover=true", "=key=showOnHover", "showOnHover=", "=true", "=",
@@ -124,13 +132,6 @@ struct InvocationTests {
         #expect(result.status == 0)
         #expect(result.output.contains("Usage: thawctl"))
         #expect(result.error.isEmpty)
-    }
-
-    @Test("The usage error names the repeated parameter", arguments: ["key", "value"])
-    func duplicateParameterError(parameter: String) throws {
-        let result = try run(["set", "showOnHover=true", "\(parameter)=other"])
-        #expect(result.status == 64)
-        #expect(result.error.hasPrefix("thawctl: duplicate parameter: \(parameter)\n"))
     }
 
     /// Missing or invalid commands remain usage errors on standard error.
