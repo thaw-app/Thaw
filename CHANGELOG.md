@@ -24,11 +24,11 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-## [3.1.0-rc.3] - 2026-12-30
+## [3.1.0-rc.3] - 2026-12-31
 
 **macOS 27 only · Build 145**
 
-The third release candidate for 3.1.0, with a Sound panel closer to Apple's and thirteen fixes.
+The third release candidate for 3.1.0, with a Sound panel closer to Apple's and seventeen fixes.
 
 ### Changed
 
@@ -50,6 +50,9 @@ The third release candidate for 3.1.0, with a Sound panel closer to Apple's and 
 - The Sound panel no longer lists devices that macOS can't play sound through by default.
 - The volume slider in the Sound panel no longer lags with Bluetooth headphones.
 - The Sound, Wi-Fi and Bluetooth panels no longer show dark square edges behind their rounded corners.
+- The Sound, Wi-Fi and Bluetooth panels follow the menu bar's light or dark look, like Apple's.
+- Showing or hiding items no longer flashes a frosted shape over them.
+- Thaw's own items, such as Desktop and Sound, hide together with the other hidden items instead of just before them.
 
 ## [3.1.0-rc.2] - 2026-12-30
 
@@ -371,7 +374,6 @@ Translated on [Crowdin](https://crowdin.com/project/thaw) by shiQi (smile7pc) in
 #### Menu bar
 
 - When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on Thaw's icon, and the Thaw Bar and the pane show the badge on that app's items.
-- Hidden items thaw in under a quick frost when you show them, and frost over when you hide them.
 - Thaw's icon animates when you show or hide items.
 - The menu bar look can add a beam of light that circles the Thaw Bar and the search field while they're open, and runs along the menu bar while hidden items show.
 - The Thaw Bar's Item size goes up to 200%, for large displays. Suggested by @Ofenbank in [#1887](https://github.com/thaw-app/Thaw/issues/1887).
