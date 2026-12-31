@@ -24,6 +24,12 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.1.0-rc.3] - 2026-12-30
+
+**macOS 27 only · Build 145**
+
+The third release candidate for 3.1.0, with seven fixes and nothing new.
+
 ### Fixed
 
 - Scripts now imports global scripts on a later launch if it couldn’t read Thaw’s settings the first time.
