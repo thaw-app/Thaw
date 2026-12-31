@@ -57,7 +57,7 @@ extension LayoutItemEditorContent {
         let listed = Dictionary(uniqueKeysWithValues: MenuBarSectionName.allCases.map { section in
             (section, LayoutDisplayedItems.items(in: section, from: inventory, appState: appState))
         })
-        return make(selectedIDs: selectedIDs, listed: listed, itemCache: appState.itemManager.itemCache)
+        return make(selectedIDs: selectedIDs, listed: listed, itemCache: appState.itemInventory.itemCache)
     }
 }
 

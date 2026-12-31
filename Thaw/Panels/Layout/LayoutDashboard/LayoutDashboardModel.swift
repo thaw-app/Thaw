@@ -42,6 +42,21 @@ final class LayoutDashboardModel {
 
     let nativeEdit = NativeLayoutEdit()
 
+    /// The list's flashes, scrolling and checkbox sweep. Only the rows observe it, so a sweep redraws them and not the list.
+    let motion = LayoutListMotion()
+
+    let anchors = LayoutItemListAnchors()
+
+    /// Bumped when an item changes section, which the item cache doesn't always reflect.
+    var membershipRevision = 0
+
+    /// The row the list's keys last landed on, and the selection's change count then.
+    /// Lets Shift+arrow keep growing the range; see LayoutItemList.stepStart.
+    @ObservationIgnored var keyboardHead: (id: String, atChangeCount: Int)?
+
+    /// How many rows Page Up and Page Down move by, from the list's height.
+    @ObservationIgnored var pageSize = 10
+
     @ObservationIgnored private let readTarget: @MainActor () -> LayoutEditTarget
     @ObservationIgnored private let readProfileName: @MainActor () -> String?
     @ObservationIgnored private var cancellable: AnyCancellable?
