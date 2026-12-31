@@ -31,6 +31,7 @@ the items under New and Fixed.
 - Raycast's weather item keeps one place when the temperature changes, and temperatures already saved as separate items collapse back to that one item.
 - After a menu bar restriction change, a parked item is tried again when its drop loses its anchors, is waiting on system item hiding, or fails once for another reason, instead of being left alone until the app relaunches.
 - Triggers ignores duplicate replies when refreshing the list of menu bar items, so a late error can’t replace a successful result.
+- `thawctl` rejects a second setting key or value so it can’t silently change the wrong setting.
 
 ## [3.1.0-rc.2] - 2026-12-30
 
