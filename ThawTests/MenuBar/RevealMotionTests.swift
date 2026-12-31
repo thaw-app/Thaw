@@ -133,6 +133,17 @@ struct RevealMotionPlanTests {
         #expect(divider?.screen == builtIn)
     }
 
+    @Test("The watched edge is the divider, unless a Live Activity pill sits left of the hidden items")
+    func dividerBesidePill() {
+        let wifi = (frame: CGRect(x: 1300, y: 4, width: 24, height: 24), isTransient: false)
+        let pill = (frame: CGRect(x: 1200, y: 4, width: 60, height: 24), isTransient: true)
+        let screens = [builtIn, external]
+
+        #expect(Plan.divider(watched: (x: 1290, screen: builtIn), visible: [wifi], screens: screens)?.x == 1290)
+        #expect(Plan.divider(watched: (x: 1200, screen: builtIn), visible: [pill, wifi], screens: screens)?.x == 1300)
+        #expect(Plan.divider(watched: nil, visible: [pill, wifi], screens: screens)?.x == 1300)
+    }
+
     @Test("The mask runs left to right with the nearest slot at the band's right end")
     func maskStops() {
         let slots: [ClosedRange<CGFloat>] = [-28 ... 0, -66 ... -28]

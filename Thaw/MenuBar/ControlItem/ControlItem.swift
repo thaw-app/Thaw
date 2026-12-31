@@ -852,8 +852,8 @@ extension ControlItem {
     private func updateStatusItem(stateChangeOnly: Bool = false) {
         appearanceUpdates.apply(state: state, stateChangeOnly: stateChangeOnly) {
             guard
-                let appState,
-                let button = statusItem.button
+                let appState, let button = statusItem.button,
+                !isSectionDivider || !appState.menuBarManager.nativeAppHidingExperiment.hidingOrder.holdsDividers
             else {
                 return false
             }

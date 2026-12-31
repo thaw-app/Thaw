@@ -63,6 +63,19 @@ struct ShowOnClickGuardTests {
         ))
     }
 
+    @Test("The guard tap runs for Click, an armed double-click or a press it still holds", arguments: [
+        (true, false, false, false, false),
+        (true, true, false, false, true),
+        (true, false, true, false, true),
+        (false, true, true, false, false),
+        (false, false, false, true, true),
+    ])
+    func guardTapRunsOnlyWhenNeeded(isEnabled: Bool, showOnClick: Bool, isGuarding: Bool, holdsPress: Bool, runs: Bool) {
+        #expect(HIDEventManager.needsShowOnClickTap(
+            isEnabled: isEnabled, showOnClick: showOnClick, isGuarding: isGuarding, holdsPress: holdsPress
+        ) == runs)
+    }
+
     @MainActor
     @Test("A failed guard cannot pair a second click on either display", .scratchDefaults)
     func failedClickGuardDiscardsPendingClick() {

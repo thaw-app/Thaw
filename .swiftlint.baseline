@@ -52,11 +52,11 @@
     "file": "Thaw/Input/Events/HIDEventManager.swift",
     "line": 26
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 351 lines",
+   "reason": "Class body should span 250 lines or less excluding comments and whitespace: currently spans 346 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
-   "severity": "error"
+   "severity": "warning"
   }
  },
  {
@@ -65,9 +65,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/Input/Events/HIDEventManager.swift",
-    "line": 668
+    "line": 663
    },
-   "reason": "File should contain 400 lines or less: currently contains 668",
+   "reason": "File should contain 400 lines or less: currently contains 663",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

@@ -47,9 +47,9 @@ enum NewFeatures {
         var parts = LocalizedStringKey.StringInterpolation(literalCapacity: 2, interpolationCount: 3)
         parts.appendInterpolation(title)
         parts.appendLiteral("  ")
-        parts.appendInterpolation(Text(Image(systemName: "sparkles")).foregroundStyle(.tint))
+        parts.appendInterpolation(Text(Image(systemName: "sparkles")).foregroundStyle(ThawInk.supporting))
         parts.appendLiteral(" ")
-        parts.appendInterpolation(tag.foregroundStyle(.tint))
+        parts.appendInterpolation(tag.foregroundStyle(ThawInk.supporting))
         return Text(LocalizedStringKey(stringInterpolation: parts))
     }
 }
@@ -73,6 +73,8 @@ struct NewFeatureLabel: View {
 }
 
 private struct NewFeatureTag: View {
+    @Environment(\.self) private var environment
+
     var body: some View {
         HStack(spacing: ThawSpacing.hairline) {
             Image(systemName: "sparkles")
@@ -80,10 +82,10 @@ private struct NewFeatureTag: View {
             Text("New", comment: "A tag beside a setting or page that the latest release added.")
         }
         .font(ThawType.caption.weight(.medium))
-        .foregroundStyle(.tint)
+        .foregroundStyle(ThawAccentInk.color(on: .accentColor, in: environment))
         .padding(.horizontal, ThawSpacing.compact)
         .padding(.vertical, ThawSpacing.hairline)
-        .background(.tint.opacity(0.16), in: Capsule(style: .continuous))
+        .background(Color.accentColor, in: Capsule(style: .continuous))
         .fixedSize()
     }
 }

@@ -295,13 +295,7 @@ extension HIDEventManager {
         showOnClickGuardRegion = nil
         guardMouseUpState = .idle
         guardedMouseNumber = nil
-        stopShowOnClickTapIfIdle()
-    }
-
-    func stopShowOnClickTapIfIdle() {
-        if !isEnabled, capturedBlankMenuBarPress == nil, guardedMouseNumber == nil {
-            showOnClickGuardTap.stop()
-        }
+        synchronizeShowOnClickTap()
     }
 
     private func scheduleDeferredShowOnClickGuardDisarm() {

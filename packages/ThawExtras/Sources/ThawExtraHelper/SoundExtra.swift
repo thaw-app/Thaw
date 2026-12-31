@@ -35,7 +35,9 @@ final class SoundExtra: NSObject {
         button.action = #selector(togglePanel)
         model.onLevelChange = { [weak self] in self?.refreshIcon() }
         for selector in [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices] {
-            listen(AudioObjectID(kAudioObjectSystemObject), selector, scope: kAudioObjectPropertyScopeGlobal)
+            listen(AudioObjectID(kAudioObjectSystemObject), selector, scope: kAudioObjectPropertyScopeGlobal) { [weak self] in
+                self?.audioChanged()
+            }
         }
         audioChanged()
     }
@@ -53,6 +55,9 @@ final class SoundExtra: NSObject {
         model.showsInputs = NSEvent.modifierFlags.contains(.option)
         model.refresh()
         panel?.toggle()
+        if panel?.isShown == true {
+            Task { await model.refreshBatteries() }
+        }
     }
 
     // MARK: Icon
@@ -79,6 +84,7 @@ final class SoundExtra: NSObject {
         refreshIcon()
         if panel?.isShown == true {
             panel?.resizeToFit()
+            Task { await model.refreshBatteries() }
         }
     }
 
@@ -94,14 +100,20 @@ final class SoundExtra: NSObject {
         }
         watchedOutput = output
         guard output != kAudioObjectUnknown else { return }
-        listen(output, kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope: kAudioDevicePropertyScopeOutput)
-        listen(output, kAudioDevicePropertyMute, scope: kAudioDevicePropertyScopeOutput)
+        for selector in [kAudioHardwareServiceDeviceProperty_VirtualMainVolume, kAudioDevicePropertyMute] {
+            listen(output, selector, scope: kAudioDevicePropertyScopeOutput) { [model] in model.refreshLevel() }
+        }
     }
 
-    private func listen(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope) {
+    private func listen(
+        _ object: AudioObjectID,
+        _ selector: AudioObjectPropertySelector,
+        scope: AudioObjectPropertyScope,
+        onChange: @escaping @MainActor () -> Void
+    ) {
         var address = AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
-        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.audioChanged() }
+        let block: AudioObjectPropertyListenerBlock = { _, _ in
+            MainActor.assumeIsolated { onChange() }
         }
         if AudioObjectAddPropertyListenerBlock(object, &address, .main, block) == noErr {
             listeners.append((object, address, block))

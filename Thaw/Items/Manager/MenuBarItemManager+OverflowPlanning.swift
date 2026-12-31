@@ -31,14 +31,15 @@ extension MenuBarItemManager {
         let uidWidths: [String: CGFloat]
         let trailingLaneItemWidth: CGFloat
         let collapsedWidthCount: Int
+        /// Room held for a pill that just left. `referenceBudget` still has it; the available widths do not.
+        var pillShortfall: CGFloat = 0
     }
 
     func planMacOS27Overflow(
         context: OverflowPlanContext,
         controller: any MenuBarSectionControlling,
         screens: [CGRect] = BarAxis.liveDisplayBounds(),
-        lastRead: BarReadRecord? = nil,
-        pillShortfall: CGFloat = 0
+        lastRead: BarReadRecord? = nil
     ) -> LayoutSolver.NotchOverflowResult {
         let readRecord = lastRead ?? cacheCycleState.lastRead
         let occludedWidth = context.items
@@ -52,12 +53,12 @@ extension MenuBarItemManager {
         let competingUIDs = Set(context.visibleLive.map { MenuBarItemTag.canonicalPersistentIdentifier($0.uniqueIdentifier) }).union(foldedAbsenteeWidths().keys)
         let reassignedOutOfVisible = OverflowDeficits.reassignedOutOfVisibleUIDs(from: controller.sectionAssignment, competingUIDs: competingUIDs)
         overflowDeficits.pruneParkedLane(for: context.display, competingUIDs: competingUIDs, isCompleteRead: isCompleteRead, reassignedOutOfVisibleUIDs: reassignedOutOfVisible)
-        let returnReading = prepareNativeReturn(context, controller: controller, mayObserve: isBarSettled && hasFreshRead, pillShortfall: pillShortfall)
+        let returnReading = prepareNativeReturn(context, controller: controller, mayObserve: isBarSettled && hasFreshRead, pillShortfall: context.pillShortfall)
         let prePlanTrusted = prePlanTrustedWidths(context: context, readGeneration: readGeneration, allowPending: hasFreshRead)
         var candidate = overflowDeficits
         let occlusion = updateNotchOcclusion(&candidate, occludedWidth: occludedWidth, context: context, controller: controller)
         let partition = partitionVisibleLane(context: context, controller: controller, screens: screens, lastRead: readRecord, isBarSettled: isBarSettled)
-        let parked = candidate.updateParkedLane(parkedItems: partition.parkedItems, isNativeOverflowActive: context.isNativeOverflowActive, referenceBudget: context.referenceBudget, seatedWidth: partition.seatedWidth, competingUIDs: competingUIDs, reassignedOutOfVisibleUIDs: reassignedOutOfVisible, display: context.display, isBarSettled: isBarSettled, isCompleteRead: isCompleteRead, hasFreshRead: hasFreshRead, readGeneration: readGeneration, lastUnfreshGeneration: context.usesCacheInventory && host.isNativeHidingActive() ? readRecord.lastUnfreshGeneration : nil, requiredConfirmations: NotShownOnBar.notShownStreakThreshold)
+        let parked = candidate.updateParkedLane(parkedItems: partition.parkedItems, isNativeOverflowActive: context.isNativeOverflowActive, referenceBudget: context.referenceBudget, seatedWidth: partition.seatedWidth, competingUIDs: competingUIDs, reassignedOutOfVisibleUIDs: reassignedOutOfVisible, display: context.display, isBarSettled: isBarSettled, isCompleteRead: isCompleteRead, hasFreshRead: hasFreshRead, readGeneration: readGeneration, lastUnfreshGeneration: context.usesCacheInventory && host.isNativeHidingActive() ? readRecord.lastUnfreshGeneration : nil, requiredConfirmations: NotShownOnBar.notShownStreakThreshold, heldRoom: context.pillShortfall)
         let groupPolicy = overflowGroups(context.visibleLive)
         let resolutionInput = OverflowResolutionInput(
             context: context,
@@ -163,7 +164,7 @@ extension MenuBarItemManager {
         let parkedUIDs = Set(input.partition.parkedItems.map(\.canonicalUID))
         let concealedCanonical = Set(controller.overflowHiddenIdentifiers.map(MenuBarItemTag.canonicalPersistentIdentifier))
         let candidateFailed = input.candidate.parkedLanes[context.display.id]?.failedUIDs ?? []
-        let rawInitial = runNotchOverflowPlan(context: context, parkedDeficit: input.parked.width, notchDeficit: input.occlusion.width, confirmedSeatedWidth: input.confirmedSeatedWidth, useReferenceBudget: input.parked.isPendingConfirmation, groupPolicy: input.groupPolicy)
+        let rawInitial = runNotchOverflowPlan(context: context, parkedDeficit: input.parked.width, learned: input.candidate, notchDeficit: input.occlusion.width, confirmedSeatedWidth: input.confirmedSeatedWidth, useReferenceBudget: input.parked.isPendingConfirmation, groupPolicy: input.groupPolicy)
         let initial = (rawInitial.0, Self.reservingConcealedFailedItems(in: rawInitial.1, context: context, using: .init(budget: rawInitial.0, seatedCanonicalUIDs: seatedUIDs, concealedFailedCanonicalUIDs: Self.reserveFailedAndConcealedUIDs(rawOverflow: rawInitial.1.overflowUIDs, failedUIDs: candidateFailed, concealedCanonical: concealedCanonical, parkedUIDs: parkedUIDs, seatedUIDs: seatedUIDs), groups: input.groupPolicy)))
         let ejectedSeated = Self.seatedItemsEjectedAlone(initial.1.overflowUIDs, seated: seatedUIDs, parked: parkedUIDs, groups: host.isNativeHidingActive() ? input.groupPolicy : .init(groups: []))
         let resolved: (CGFloat, LayoutSolver.NotchOverflowResult)
@@ -172,13 +173,13 @@ extension MenuBarItemManager {
         let newlyIncreased = (input.parked.width ?? 0) > (input.carriedAfterPrune ?? 0)
         if newlyIncreased, let deferred = deferredUnconfirmedParked(initial: initial.1, input: input, seatedUIDs: seatedUIDs, parkedUIDs: parkedUIDs, concealedCanonical: concealedCanonical) {
             MenuBarItemManager.diagLog.warning("macOS 27 overflow: deferring newly learned parked deficit \(input.parked.width ?? 0) pt because it would conceal unconfirmed parked item(s): \(deferred.joined(separator: ", "))")
-            overflowDeficits.deferConfirmation(for: context.display, parkedItems: input.partition.parkedItems, referenceBudget: context.referenceBudget, seatedWidth: input.partition.seatedWidth, readGeneration: input.readGeneration)
+            overflowDeficits.deferConfirmation(for: context.display, parkedItems: input.partition.parkedItems, referenceBudget: context.referenceBudget, seatedWidth: input.partition.seatedWidth, readGeneration: input.readGeneration, heldRoom: context.pillShortfall)
             resolved = fallbackPlan(input, isPendingConfirmation: true, useReferenceBudget: true, controller: controller)
             accepted = false; isPending = true
         } else if newlyIncreased, !ejectedSeated.isEmpty {
             MenuBarItemManager.diagLog.warning("macOS 27 overflow: rejecting newly learned parked deficit \(input.parked.width ?? 0) pt because saved order would eject seated item(s): \(ejectedSeated.joined(separator: ", "))")
             let keepPending = input.wasPendingOnDisplay && !parkedUIDs.subtracting(candidateFailed).isEmpty
-            if keepPending { overflowDeficits.deferConfirmation(for: context.display, parkedItems: input.partition.parkedItems, referenceBudget: context.referenceBudget, seatedWidth: input.partition.seatedWidth, readGeneration: input.readGeneration) }
+            if keepPending { overflowDeficits.deferConfirmation(for: context.display, parkedItems: input.partition.parkedItems, referenceBudget: context.referenceBudget, seatedWidth: input.partition.seatedWidth, readGeneration: input.readGeneration, heldRoom: context.pillShortfall) }
             resolved = fallbackPlan(input, isPendingConfirmation: keepPending, useReferenceBudget: true, controller: controller)
             accepted = false; isPending = keepPending
         } else {
@@ -221,7 +222,7 @@ extension MenuBarItemManager {
         let context = input.context
         let confirmedFailedUIDs = input.candidate.parkedLanes[context.display.id]?.failedUIDs ?? []
         guard !parkedUIDs.subtracting(confirmedFailedUIDs).isEmpty else { return nil }
-        let rawBaseline = runNotchOverflowPlan(context: context, parkedDeficit: input.carriedAfterPrune, notchDeficit: input.occlusion.width, confirmedSeatedWidth: input.confirmedSeatedWidth, useReferenceBudget: input.wasPendingOnDisplay, groupPolicy: input.groupPolicy)
+        let rawBaseline = runNotchOverflowPlan(context: context, parkedDeficit: input.carriedAfterPrune, learned: overflowDeficits, notchDeficit: input.occlusion.width, confirmedSeatedWidth: input.confirmedSeatedWidth, useReferenceBudget: input.wasPendingOnDisplay, groupPolicy: input.groupPolicy)
         let activeFailed = overflowDeficits.parkedLanes[context.display.id]?.failedUIDs ?? []
         let baselineResult = Self.reservingConcealedFailedItems(in: rawBaseline.1, context: context, using: .init(budget: rawBaseline.0, seatedCanonicalUIDs: seatedUIDs, concealedFailedCanonicalUIDs: Self.reserveFailedAndConcealedUIDs(rawOverflow: rawBaseline.1.overflowUIDs, failedUIDs: activeFailed, concealedCanonical: concealedCanonical, parkedUIDs: [], seatedUIDs: seatedUIDs), groups: input.groupPolicy))
         let concealed = Self.newlyConcealedUnconfirmedParked(in: initial.overflowUIDs, baselineOverflowUIDs: baselineResult.overflowUIDs, parkedCanonicalUIDs: parkedUIDs, confirmedFailedUIDs: confirmedFailedUIDs)
@@ -231,7 +232,7 @@ extension MenuBarItemManager {
     private func fallbackPlan(_ input: OverflowResolutionInput, isPendingConfirmation: Bool, useReferenceBudget: Bool, controller: any MenuBarSectionControlling) -> (CGFloat, LayoutSolver.NotchOverflowResult) {
         if !isPendingConfirmation { overflowDeficits.clearPendingObservation(for: input.context.display.id) }
         _ = overflowDeficits.updateNotchOcclusion(occludedControlWidth: input.occludedWidth, visibleUIDs: Set(input.context.visibleLive.map(\.uniqueIdentifier)), overflowUIDs: controller.overflowHiddenIdentifiers)
-        return runNotchOverflowPlan(context: input.context, parkedDeficit: input.carriedAfterPrune, notchDeficit: input.occlusion.width, confirmedSeatedWidth: input.confirmedSeatedWidth, useReferenceBudget: useReferenceBudget, groupPolicy: input.groupPolicy)
+        return runNotchOverflowPlan(context: input.context, parkedDeficit: input.carriedAfterPrune, learned: overflowDeficits, notchDeficit: input.occlusion.width, confirmedSeatedWidth: input.confirmedSeatedWidth, useReferenceBudget: useReferenceBudget, groupPolicy: input.groupPolicy)
     }
 
     /// Unconfirmed parked items that a newly increased deficit would conceal even though the
@@ -251,12 +252,14 @@ extension MenuBarItemManager {
         }
     }
 
-    private func runNotchOverflowPlan(context: OverflowPlanContext, parkedDeficit: CGFloat?, notchDeficit: CGFloat?, confirmedSeatedWidth: CGFloat?, useReferenceBudget: Bool, groupPolicy: MenuBarItemGroupPolicy.GroupSet) -> (CGFloat, LayoutSolver.NotchOverflowResult) {
+    private func runNotchOverflowPlan(context: OverflowPlanContext, parkedDeficit: CGFloat?, learned: OverflowDeficits, notchDeficit: CGFloat?, confirmedSeatedWidth: CGFloat?, useReferenceBudget: Bool, groupPolicy: MenuBarItemGroupPolicy.GroupSet) -> (CGFloat, LayoutSolver.NotchOverflowResult) {
         // While waiting for 3-read parked confirmation or rejecting a newly learned deficit,
         // use referenceBudget instead of the transient arrow-reduced geometric width so
         // borderline items do not conceal early, clear the arrow, and oscillate back in.
-        let geometricAvailable = useReferenceBudget ? context.referenceBudget : context.geometricAvailableWidth
-        let budget = OverflowDeficits.effectiveBudget(geometricAvailable: geometricAvailable, referenceBudget: context.referenceBudget, parkedDeficit: parkedDeficit, notchDeficit: notchDeficit, confirmedSeatedWidth: confirmedSeatedWidth)
+        let geometricAvailable = useReferenceBudget ? context.referenceBudget - context.pillShortfall : context.geometricAvailableWidth
+        // Held room the deficit does not count yet stays out, or an app comes back into it.
+        let uncountedRoom = max(0, context.pillShortfall - (learned.parkedLanes[context.display.id]?.heldRoom ?? 0))
+        let budget = OverflowDeficits.effectiveBudget(geometricAvailable: geometricAvailable, referenceBudget: context.referenceBudget - uncountedRoom, parkedDeficit: parkedDeficit, notchDeficit: notchDeficit, confirmedSeatedWidth: confirmedSeatedWidth)
         let result = LayoutSolver.planNotchOverflow(desiredFiltered: context.desiredFiltered, unmanagedUIDs: context.unmanagedUIDs, controlUIDs: context.controlUIDs, sectionMap: context.sectionMap, uidWidths: context.uidWidths, availableWidth: budget, groups: groupPolicy)
         return (budget, result)
     }
