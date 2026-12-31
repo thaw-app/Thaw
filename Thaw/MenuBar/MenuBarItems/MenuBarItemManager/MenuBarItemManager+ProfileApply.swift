@@ -319,7 +319,12 @@ extension MenuBarItemManager {
             )
             guard let appState = self.appState else { return }
             appState.imageCache.performCacheCleanup()
-            await appState.imageCache.updateCacheWithoutChecks(sections: MenuBarSection.Name.allCases)
+            // Apps opening and quitting land here, so capturing with no icons
+            // on show would light the screen recording indicator each time (#1338).
+            await appState.imageCache.updateCache(
+                sections: MenuBarSection.Name.allCases,
+                skipRecentMoveCheck: true
+            )
         }
     }
 
