@@ -21,7 +21,7 @@ import ThawConcurrency
 final class RevealMotion {
     /// What the motion reads and draws with, so tests can run it without a menu bar.
     struct Environment {
-        /// False while the hidden flag or Reduce Motion turns the motion off.
+        /// True only with the hidden flag on and Reduce Motion off.
         var isAllowed: @MainActor () -> Bool
         /// Where the items a change shows or hides would sit, or nil when Thaw doesn't know.
         var layout: @MainActor (RevealMotionPlan.Change) -> RevealMotionPlan.Layout?

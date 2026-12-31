@@ -18,7 +18,7 @@ extension RevealMotion {
         let panels = RevealVeilPanels()
         let environment = Environment(
             isAllowed: {
-                !Defaults.bool(forKey: .disableRevealMotion) && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                Defaults.bool(forKey: .enableRevealMotion) && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             },
             layout: { [weak appState] change in
                 appState.flatMap { liveLayout(for: change, appState: $0) }
@@ -52,19 +52,21 @@ extension RevealMotion {
                 ThawBarItems.items(in: name, itemManager: appState.itemManager, menuBarManager: manager).reversed().map(\.bounds.width)
             }
         }
-        let visibleFrames = appState.itemManager.managedItems.filter { item in
+        let visibleItems = appState.itemManager.managedItems.filter { item in
             MenuBarLeadingEdgeWatcher.anchorsEdge(
                 width: item.bounds.width,
                 isVisibleControlItem: item.tag.matchesVisibleControlItem,
                 isOnScreen: item.isOnScreen,
                 isInVisibleSection: manager.sectionController.section(for: item) == .visible
             )
-        }.map(\.bounds)
+        }
         let screens = NSScreen.screens
-        guard let divider = manager.leadingEdgeWatcher.leadingEdge.map({ (x: $0.x, screen: $0.screenFrame) })
-            ?? RevealMotionPlan.divider(among: visibleFrames, screens: screens.map(\.cgFrame))
-        else {
-            diagLog.debug("reveal motion: no veil, the visible run's edge is unknown (\(visibleFrames.count) visible frames)")
+        guard let divider = RevealMotionPlan.divider(
+            watched: manager.leadingEdgeWatcher.leadingEdge.map { (x: $0.x, screen: $0.screenFrame) },
+            visible: visibleItems.map { (frame: $0.bounds, isTransient: $0.tag.isTransientIndicator) },
+            screens: screens.map(\.cgFrame)
+        ) else {
+            diagLog.debug("reveal motion: no veil, the visible run's edge is unknown (\(visibleItems.count) visible items)")
             return nil
         }
         let bars = screens.filter { $0.isSystemMenuBarVisible() }.map { screen in
@@ -103,8 +105,11 @@ private final class RevealVeilPanels {
         for band in layout.bands {
             guard let frame = NSScreen.cocoaRect(fromCG: band.rect) else { continue }
             let view = RevealVeilView(slots: layout.slots, motion: motion, start: start)
+            // In the system's light mode the glass would flash white over a menu bar that is dark.
+            let appearance = MenuBarPanelWindow.appearance(menuBarIsDark: Bridging.isMenuBarDark(on: band.displayID))
             if let entry = panels[band.displayID] {
                 entry.host.rootView = view
+                entry.panel.appearance = appearance
                 entry.panel.setFrame(frame, display: false)
                 continue
             }
@@ -112,6 +117,7 @@ private final class RevealVeilPanels {
             // The panel's frame is the band's; the view must not resize it to fit.
             host.sizingOptions = []
             let panel = NSPanel.menuBarOverlay(opaque: false, absorbsClicks: false)
+            panel.appearance = appearance
             panel.contentView = host
             panel.setFrame(frame, display: false)
             panel.orderFrontRegardless()
