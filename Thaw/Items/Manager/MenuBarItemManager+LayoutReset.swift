@@ -159,7 +159,7 @@ extension MenuBarItemManager {
             items: items,
             overflowControlBounds: []
         )
-        let referenceBudget = reservations.room(in: arrowFreeCapacity)
+        let referenceBudget = reservations.measuredRoom(in: arrowFreeCapacity)
         let capacity = MenuBarCapacitySnapshot.capture(
             on: screen,
             items: items,
@@ -304,10 +304,10 @@ extension MenuBarItemManager {
                 sectionMap: sectionMap,
                 uidWidths: uidWidths,
                 trailingLaneItemWidth: trailingLaneItemWidth,
-                collapsedWidthCount: collapsedWidthCount
+                collapsedWidthCount: collapsedWidthCount,
+                pillShortfall: reservations.pillShortfall
             ),
-            controller: controller,
-            pillShortfall: reservations.pillShortfall
+            controller: controller
         )
         Self.logOverflowDiagnostics(overflowResult)
 

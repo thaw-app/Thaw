@@ -113,9 +113,10 @@ struct OverflowPillReservationsTests {
         let start = ContinuousClock.now
         let before = manager.overflowReservations([Self.pill], on: display, isProfileItem: { _ in false }, now: start)
         let after = manager.overflowReservations([], on: display, isProfileItem: { _ in false }, now: start.advanced(by: .seconds(2)))
-        let reference = try #require(after.room(in: capacity([])))
+        let reference = try #require(after.measuredRoom(in: capacity([])))
         let available = try #require(after.room(in: capacity([arrow])))
-        #expect(reference == before.room(in: capacity([])))
+        #expect(reference == 400)
+        #expect(after.room(in: capacity([])) == before.room(in: capacity([])))
         #expect(available == before.room(in: capacity([arrow])))
 
         // 336 points with the pill's room held, 400 without it.
@@ -141,12 +142,61 @@ struct OverflowPillReservationsTests {
                 desiredFiltered: ([thaw] + lane).map(\.uniqueIdentifier) + ["H"], unmanagedUIDs: [],
                 controlUIDs: ControlUIDs(visible: thaw.uniqueIdentifier, hidden: "H", alwaysHidden: nil),
                 sectionMap: widths.mapValues { _ in MenuBarSection.Name.visible.rawValue }, uidWidths: widths,
-                trailingLaneItemWidth: 360, collapsedWidthCount: 0
+                trailingLaneItemWidth: 360, collapsedWidthCount: 0, pillShortfall: after.pillShortfall
             ),
-            controller: controller, screens: [bounds], lastRead: read, pillShortfall: after.pillShortfall
+            controller: controller, screens: [bounds], lastRead: read
         )
         #expect(manager.overflowDeficits.hasPendingConfirmation)
         #expect(result.overflowUIDs == [concealed.uniqueIdentifier])
+    }
+
+    /// Three of three runs on a full 27.3 bar: 94.5 points were learned instead of 140.5, with 46 held for the microphone.
+    @Test("A shortfall measured while a pill's room is held does not come out smaller by that room")
+    func shortfallIsMeasuredAgainstTheWholeRoom() throws {
+        let display = CGMainDisplayID()
+        let bounds = CGDisplayBounds(display)
+        let arrow = CGRect(x: 100, y: 1, width: 18, height: 30)
+        func capacity(_ overflowControls: [CGRect]) -> MenuBarCapacitySnapshot {
+            MenuBarCapacitySnapshot(
+                displayID: display, displayBounds: bounds, notchFrame: nil,
+                applicationMenuFrame: CGRect(x: 0, y: 0, width: 100, height: 30), trailingBoundary: 500, overflowControlBounds: overflowControls
+            )
+        }
+        let manager = Self.nativeManager()
+        let start = ContinuousClock.now
+        _ = manager.overflowReservations([Self.pill], on: display, isProfileItem: { _ in false }, now: start)
+        let held = manager.overflowReservations([], on: display, isProfileItem: { _ in false }, now: start.advanced(by: .seconds(2)))
+        #expect(held.pillShortfall == 64)
+
+        // macOS fits 260 of 400 points.
+        let thaw = ItemsFixture.item("Thaw.ControlItem.Visible", bundle: "com.stonerl.Thaw", x: 120, width: 30, windowID: 1)
+        let folded = ItemsFixture.item("held-p", x: -1, width: 30, windowID: 2)
+        let seated = ItemsFixture.item("held-s", x: 150, width: 230, windowID: 3)
+        let lane = [folded, seated]
+        let controller = RecordingSectionController()
+        for item in [thaw] + lane {
+            controller.authoredSections[item.uniqueIdentifier] = .visible
+        }
+        let widths = Dictionary(uniqueKeysWithValues: ([thaw] + lane).map { ($0.uniqueIdentifier, $0.bounds.width) })
+        let reference = try #require(held.measuredRoom(in: capacity([])))
+        let available = try #require(held.room(in: capacity([arrow])))
+        var read = BarReadRecord()
+        for _ in 0 ..< NotShownOnBar.notShownStreakThreshold {
+            read.note(.init(hasFreshKnownInventory: true))
+            _ = manager.planMacOS27Overflow(
+                context: .init(
+                    display: .init(id: display, width: bounds.width), capacity: capacity([arrow]), referenceBudget: reference,
+                    availableWidth: available, geometricAvailableWidth: available, overflowControlBounds: [arrow],
+                    isNativeOverflowActive: true, usesCacheInventory: true, items: [thaw] + lane, visibleLive: lane, visibleControlWidth: 30,
+                    desiredFiltered: ([thaw] + lane).map(\.uniqueIdentifier) + ["H"], unmanagedUIDs: [],
+                    controlUIDs: ControlUIDs(visible: thaw.uniqueIdentifier, hidden: "H", alwaysHidden: nil),
+                    sectionMap: widths.mapValues { _ in MenuBarSection.Name.visible.rawValue }, uidWidths: widths,
+                    trailingLaneItemWidth: 290, collapsedWidthCount: 0, pillShortfall: held.pillShortfall
+                ),
+                controller: controller, screens: [bounds], lastRead: read
+            )
+        }
+        #expect(manager.overflowDeficits.parkedLanes[display]?.width == CGFloat(140))
     }
 
     @Test("Room held under Native hiding is forgotten once it goes off")
