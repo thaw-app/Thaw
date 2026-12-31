@@ -126,7 +126,6 @@ struct InvocationTests {
         #expect(result.error.isEmpty)
     }
 
-    /// Missing or invalid commands remain usage errors on standard error.
     @Test("The usage error names the repeated parameter", arguments: ["key", "value"])
     func duplicateParameterError(parameter: String) throws {
         let result = try run(["set", "showOnHover=true", "\(parameter)=other"])
@@ -134,6 +133,7 @@ struct InvocationTests {
         #expect(result.error.hasPrefix("thawctl: duplicate parameter: \(parameter)\n"))
     }
 
+    /// Missing or invalid commands remain usage errors on standard error.
     @Test("Invalid invocations fail", arguments: [[], ["--unknown"], ["frobnicate"]])
     func invalidInvocations(arguments: [String]) throws {
         let result = try run(arguments)
