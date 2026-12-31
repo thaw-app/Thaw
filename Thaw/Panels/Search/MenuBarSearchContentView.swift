@@ -62,14 +62,8 @@ private struct MenuBarSearchContentView: View {
     let panel: MenuBarSearchPanel
     let presentation: SearchPresentation
 
-    /// Collapsed to the field alone: Compact with nothing typed. A rename
-    /// keeps its row on screen.
-    private var isCollapsed: Bool {
-        presentation.isCollapsed(query: model.searchText) && model.renameSession == nil
-    }
-
     var body: some View {
-        let isCollapsed = isCollapsed
+        let isCollapsed = model.isCollapsed(in: presentation)
         let look = appState.searchLauncherLook
         let pieces = PanelPieces(
             look: look,
@@ -100,7 +94,7 @@ private struct MenuBarSearchContentView: View {
         .onChange(of: appState.navigationState.isSearchPresented, initial: true) { _, isPresented in
             // The panel keeps this view between showings, so onAppear runs once.
             guard isPresented else { return }
-            refresh()
+            model.refresh(from: inventory, sections: appState.searchSections)
             model.selectFirstRow()
             focusQueryField()
         }
@@ -111,16 +105,10 @@ private struct MenuBarSearchContentView: View {
             focusQueryField(caretAtEnd: true)
         }
         .onChange(of: model.searchText) {
-            refresh()
-            model.selectFirstRow()
-            if NSWorkspace.shared.isVoiceOverEnabled, !model.searchText.isEmpty {
-                AccessibilityAnnouncements.post(MenuBarSearchAnnouncement.results(model.results))
-            }
+            model.queryChanged(in: inventory, sections: appState.searchSections)
         }
         .onChange(of: itemInventory.itemCache, initial: true) {
-            // The inventory is derived from this cache, so it dies with it.
-            model.candidates = []
-            refresh()
+            model.itemCacheChanged(to: inventory, sections: appState.searchSections)
         }
         .onChange(of: isCollapsed) { _, isCollapsed in
             panel.fitFrame(isCollapsed: isCollapsed)
@@ -130,8 +118,8 @@ private struct MenuBarSearchContentView: View {
         }
     }
 
-    private func refresh() {
-        model.refresh(from: DisplayedItemInventory.cache(appState: appState), sections: appState.searchSections)
+    private var inventory: MenuBarItemCache {
+        DisplayedItemInventory.cache(appState: appState)
     }
 
     // MARK: Search field
@@ -180,30 +168,29 @@ private struct MenuBarSearchContentView: View {
             }
     }
 
-    /// What covers the results, or nil while they show. Screen Recording is
-    /// not needed: rows fall back to app icons.
     private var emptyState: ThawEmptyState? {
-        if !AXHelpers.isProcessTrusted() {
-            // Distinct from "nothing matched": without Accessibility the item
-            // walk returns an empty list, which would read as an empty menu bar.
-            return ThawEmptyState(
+        switch model.emptyState(
+            isAccessibilityTrusted: AXHelpers.isProcessTrusted(),
+            hasNoManagedItems: itemInventory.hasNoManagedItems
+        ) {
+        case .accessibilityOff:
+            ThawEmptyState(
                 systemImage: "hand.raised",
                 title: "Accessibility is off",
                 caption: "\(Constants.displayName) needs Accessibility to list your menu bar items.",
                 actionTitle: "Grant Access",
                 action: { appState.permissions.accessibility.performRequest() }
             )
-        }
-        if itemInventory.hasNoManagedItems {
-            return ThawEmptyState(
+        case .readingItems:
+            ThawEmptyState(
                 systemImage: "menubar.rectangle",
                 title: "Reading your menu bar…",
                 isLoading: true
             )
+        case .noMatches:
+            ThawEmptyState.noSearchMatches { model.searchText = "" }
+        case nil:
+            nil
         }
-        if !model.searchText.trimmingCharacters(in: .whitespaces).isEmpty, model.results.isEmpty {
-            return .noSearchMatches { model.searchText = "" }
-        }
-        return nil
     }
 }

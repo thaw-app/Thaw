@@ -12,7 +12,7 @@ extension MenuBarSearchPanel {
     /// Whether a result row shows. Compact collapsed to its field shows none, so keys that act on the
     /// highlighted row pass through.
     var showsAResultRow: Bool {
-        !(presentation.isCollapsed(query: model.searchText) && model.renameSession == nil)
+        !model.isCollapsed(in: presentation)
     }
 
     /// Whether an input method, such as Japanese or Chinese, is composing in the field. Its composition
@@ -94,6 +94,13 @@ extension MenuBarSearchPanel {
         return true
     }
 
+    /// Closes the panel and opens Settings, for ⌘, and the shortcut bar's button.
+    func openSettings() {
+        close()
+        appState?.activate(withPolicy: appState?.userWindowActivationPolicy)
+        appState?.openWindow(.settings)
+    }
+
     /// ⌘, opens Settings, ⌘E renames, ⌘K opens the actions menu, ⌘1 to ⌘3
     /// move the item between sections, ⌘L opens its layout pane, ⌘Z undoes
     /// a layout edit made in the panel.
@@ -103,9 +110,7 @@ extension MenuBarSearchPanel {
         }
         let keyCode = KeyCode(rawValue: Int(event.keyCode))
         if keyCode == .comma {
-            close()
-            appState?.activate(withPolicy: appState?.userWindowActivationPolicy)
-            appState?.openWindow(.settings)
+            openSettings()
             return nil
         }
         if keyCode == .z, model.renameSession == nil {

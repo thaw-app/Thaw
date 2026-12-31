@@ -131,7 +131,54 @@ final class MenuBarSearchModel {
         self.recents = recents
     }
 
+    // MARK: Layout
+
+    /// Collapsed to the field alone: Compact with nothing typed. A rename
+    /// keeps its row on screen.
+    func isCollapsed(in presentation: SearchPresentation) -> Bool {
+        presentation.isCollapsed(query: searchText) && renameSession == nil
+    }
+
+    /// Why no results show.
+    enum EmptyState {
+        case accessibilityOff
+        case readingItems
+        case noMatches
+    }
+
+    /// What covers the results, or nil while they show. Screen Recording is
+    /// not needed: rows fall back to app icons.
+    func emptyState(isAccessibilityTrusted: Bool, hasNoManagedItems: Bool) -> EmptyState? {
+        if !isAccessibilityTrusted {
+            // Distinct from "nothing matched": without Accessibility the item
+            // walk returns an empty list, which would read as an empty menu bar.
+            return .accessibilityOff
+        }
+        if hasNoManagedItems {
+            return .readingItems
+        }
+        if !query.isEmpty, results.isEmpty {
+            return .noMatches
+        }
+        return nil
+    }
+
     // MARK: Results
+
+    /// Lists what a changed query matches, highlights the first row and reads the count to VoiceOver.
+    func queryChanged(in inventory: MenuBarItemCache, sections: [MenuBarSection.Name]) {
+        refresh(from: inventory, sections: sections)
+        selectFirstRow()
+        if NSWorkspace.shared.isVoiceOverEnabled, !searchText.isEmpty {
+            AccessibilityAnnouncements.post(MenuBarSearchAnnouncement.results(results))
+        }
+    }
+
+    /// The candidates are derived from the item cache, so they die with it.
+    func itemCacheChanged(to inventory: MenuBarItemCache, sections: [MenuBarSection.Name]) {
+        candidates = []
+        refresh(from: inventory, sections: sections)
+    }
 
     /// With nothing typed: recents, then each section's items in menu bar order.
     /// With a query: the ranked matches. The highlight stays while its row is listed.
@@ -276,9 +323,14 @@ final class MenuBarSearchModel {
         results.indices.filter { $0 == 0 || results[$0].section != results[$0 - 1].section }
     }
 
+    /// Whether the results are listed under section headings.
+    var hasSections: Bool {
+        results.first?.section != nil
+    }
+
     /// Whether the results have more than one titled section to jump between.
     var canJumpBetweenSections: Bool {
-        results.first?.section != nil && sectionStarts.count > 1
+        hasSections && sectionStarts.count > 1
     }
 
     /// Moves the highlight by delta rows, held to the rows there are. With no

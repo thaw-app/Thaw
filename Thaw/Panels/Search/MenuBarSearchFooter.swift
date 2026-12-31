@@ -12,7 +12,6 @@ import ThawUI
 /// The shortcut bar under the list, when it is on, and the refusal notice
 /// either way: a refused move from search has nowhere else to show.
 struct MenuBarSearchFooter: View {
-    @Environment(AppState.self) private var appState
     @Environment(MenuBarSearchModel.self) private var model
     @AppStorage(Defaults.Key.rememberSearchQuery.rawValue) private var rememberSearchQuery = Defaults.DefaultValue.rememberSearchQuery
     @AppStorage(Defaults.Key.showSearchShortcutBar.rawValue) private var showsShortcutBar = Defaults.DefaultValue.showSearchShortcutBar
@@ -35,9 +34,7 @@ struct MenuBarSearchFooter: View {
     @ViewBuilder
     private var actionRow: some View {
         Button {
-            panel.close()
-            appState.activate(withPolicy: appState.userWindowActivationPolicy)
-            appState.openWindow(.settings)
+            panel.openSettings()
         } label: {
             Image(systemName: "gearshape")
                 .resizable()
@@ -68,7 +65,7 @@ struct MenuBarSearchFooter: View {
     @ViewBuilder
     private func browsingButtons(for item: MenuBarItem) -> some View {
         // Tab only means something while the list has sections.
-        if model.results.first?.section != nil {
+        if model.hasSections {
             ShortcutHintButton(title: String(localized: "Next Section")) {
                 model.moveSelection(toSectionFromCurrentBy: 1)
             } hint: {
