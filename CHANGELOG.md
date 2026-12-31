@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Siri can see the app you're using again while Thaw runs, instead of only Thaw. Reported by @Mudflapper in [#1434](https://github.com/thaw-app/Thaw/issues/1434).
+
 ## [3.1.0-rc.3] - 2026-12-31
 
 **macOS 27 only · Build 145**

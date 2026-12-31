@@ -45,6 +45,28 @@ struct MenuBarOverlayPanelTests {
         #expect(!panel.ignoresMouseEvents)
     }
 
+    /// By selector, so a name AppKit stops asking for fails here instead of going unnoticed.
+    @Test("AppKit leaves the panel out of what it describes to Siri, unlike an ordinary panel")
+    func leftOutOfScreenContext() throws {
+        let selector = NSSelectorFromString("_ignoreForIntelligence")
+        let overlay = NSPanel.menuBarOverlay(opaque: false, absorbsClicks: false)
+        let ordinary = NSPanel(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
+        for panel in [overlay, ordinary] {
+            panel.isReleasedWhenClosed = false
+        }
+        defer {
+            overlay.close()
+            ordinary.close()
+        }
+        typealias Answer = @convention(c) (NSPanel, Selector) -> Bool
+        func isIgnored(_ panel: NSPanel) throws -> Bool {
+            let method = try #require(class_getInstanceMethod(type(of: panel), selector))
+            return unsafeBitCast(method_getImplementation(method), to: Answer.self)(panel, selector)
+        }
+        #expect(try isIgnored(overlay))
+        #expect(try !isIgnored(ordinary))
+    }
+
     @Test("Registering adds the panel's window ID to the overlay set and unregistering removes it")
     func registration() throws {
         let panel = NSPanel.menuBarOverlay(opaque: false, absorbsClicks: false)

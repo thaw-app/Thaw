@@ -18,7 +18,7 @@ import ThawUI
 /// One transparent appearance overlay per screen, taking neither focus nor mouse events.
 /// MenuBarAppearanceManager constructs it on MainActor; isolated instance members make it Sendable without unchecked conformance.
 @MainActor
-final class MenuBarOverlayPanel: NSPanel {
+final class MenuBarOverlayPanel: ScreenDecorationPanel {
     private let diagLog = DiagLog(category: "MenuBarOverlayPanel")
 
     /// Debounce repeated show requests and clear them after positioning the panel.
