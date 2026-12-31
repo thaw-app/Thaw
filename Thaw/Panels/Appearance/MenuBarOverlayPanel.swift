@@ -317,7 +317,7 @@ final class MenuBarOverlayPanel: NSPanel {
         )
 
         updateWindowLevel()
-        alphaValue = 0
+        if !isVisible { alphaValue = 0 }
         setFrame(newFrame, display: true)
         orderFrontRegardless()
 

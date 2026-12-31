@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Switching Spaces no longer briefly clears the menu bar appearance while repositioning its overlay. [#2101](https://github.com/thaw-app/Thaw/issues/2101)
+
 ## [3.1.0-rc.3] - 2026-12-31
 
 **macOS 27 only · Build 145**
