@@ -149,6 +149,8 @@ final class NativeAppHidingExperiment {
 
     @ObservationIgnored private let controller: NativeAppHidingController
 
+    @ObservationIgnored let hidingOrder = SectionHidingOrder(environment: .init(hideOwned: ExtraVisibilityChannel.hide))
+
     /// Offers apps an older version may have left switched off.
     let restoreOffer: HiddenAppsRestoreOffer
 
@@ -158,7 +160,7 @@ final class NativeAppHidingExperiment {
             activateAccess: { appListAccess.activateIfNeeded() },
             requestAccess: { appListAccess.requestAccessViaOpenPanel() },
             ownsBundle: ExtraVisibilityChannel.keepsOffSystemList,
-            hideOwnedBundles: ExtraVisibilityChannel.hide
+            hideOwnedBundles: { [hidingOrder] in hidingOrder.deliver($0) }
         ))
         self.controller = controller
         restoreOffer = HiddenAppsRestoreOffer(environment: .init(
@@ -177,7 +179,8 @@ final class NativeAppHidingExperiment {
     }
 
     /// Run before the section engine starts, even when the experiment is off.
-    func recoverPreviousSession() {
+    func recoverPreviousSession(in menuBarManager: MenuBarManager) {
+        hidingOrder.attach(to: menuBarManager)
         controller.recoverPreviousSession()
     }
 
@@ -229,5 +232,6 @@ final class NativeAppHidingExperiment {
     func prepareForTermination() {
         observationTask?.cancel()
         controller.prepareForTermination()
+        hidingOrder.finish()
     }
 }

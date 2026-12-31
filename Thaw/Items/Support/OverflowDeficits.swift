@@ -33,6 +33,8 @@ nonisolated struct OverflowDeficits {
         /// Last trusted (non-collapsed) widths for failed items so collapsed AX slivers do not
         /// understate wide items after concealment.
         var trustedWidths: [String: CGFloat]
+        /// Room held for a pill that had just left when `width` was measured, so `width` counts it already.
+        var heldRoom: CGFloat = 0
     }
 
     /// Pending confirmation state across distinct fresh reads before committing a shortfall.
@@ -45,6 +47,8 @@ nonisolated struct OverflowDeficits {
         var parkedUIDs: Set<String>
         /// Smallest per-read shortfall (`max(0, referenceBudget - seatedWidth)`) across confirming reads.
         var minShortfall: CGFloat
+        /// Room held for a pill on the read that gave `minShortfall`.
+        var heldRoom: CGFloat = 0
         /// Latest non-collapsed width observed for each persisting parked UID during confirmation.
         var trustedWidths: [String: CGFloat] = [:]
         /// Follow-up cache reads already scheduled for this confirmation session.
@@ -150,7 +154,8 @@ nonisolated struct OverflowDeficits {
         hasFreshRead: Bool? = nil,
         readGeneration: UInt64? = nil,
         lastUnfreshGeneration: UInt64? = nil,
-        requiredConfirmations: Int = 1
+        requiredConfirmations: Int = 1,
+        heldRoom: CGFloat = 0
     ) -> Update {
         let previousWidth = parkedLanes[display.id]?.width
         if let pending = pendingParkedObservation, pending.displayID != display.id { pendingParkedObservation = nil }
@@ -158,7 +163,7 @@ nonisolated struct OverflowDeficits {
 
         if isBarSettled, isCompleteRead, !isNativeOverflowActive, parkedItems.isEmpty {
             clearPendingObservation()
-            relaxParkedLane(for: display.id, referenceBudget: referenceBudget, seatedWidth: seatedWidth)
+            relaxParkedLane(for: display.id, referenceBudget: referenceBudget, seatedWidth: seatedWidth, heldRoom: heldRoom)
             return Update(width: parkedLanes[display.id]?.width, previousWidth: previousWidth)
         }
 
@@ -172,14 +177,15 @@ nonisolated struct OverflowDeficits {
             for: display,
             parkedItems: parkedItems,
             observedShortfall: max(0, referenceBudget - seatedWidth),
+            heldRoom: heldRoom,
             readGeneration: readGeneration,
             lastUnfreshGeneration: lastUnfreshGeneration,
             requiredConfirmations: requiredConfirmations
         )
         switch confirmation {
-        case let .confirmed(uids, confirmedShortfall, confirmedTrustedWidths):
+        case let .confirmed(uids, confirmedShortfall, confirmedHeldRoom, confirmedTrustedWidths):
             let confirmedItems = parkedItems.filter { uids.contains($0.canonicalUID) }
-            let newWidth = commitParkedLane(for: display, parkedItems: confirmedItems, shortfall: confirmedShortfall, pendingTrustedWidths: confirmedTrustedWidths)
+            let newWidth = commitParkedLane(for: display, parkedItems: confirmedItems, shortfall: confirmedShortfall, heldRoom: confirmedHeldRoom, pendingTrustedWidths: confirmedTrustedWidths)
             return Update(width: newWidth, previousWidth: previousWidth)
         case .pending, .duplicateRead:
             return Update(width: parkedLanes[display.id]?.width, previousWidth: previousWidth, isPendingConfirmation: true)
@@ -230,12 +236,12 @@ nonisolated struct OverflowDeficits {
     }
 
     /// Restarts confirmation with the current parked set while preserving follow-up budget.
-    mutating func deferConfirmation(for display: Display, parkedItems: [ParkedItem], referenceBudget: CGFloat, seatedWidth: CGFloat, readGeneration: UInt64?) {
+    mutating func deferConfirmation(for display: Display, parkedItems: [ParkedItem], referenceBudget: CGFloat, seatedWidth: CGFloat, readGeneration: UInt64?, heldRoom: CGFloat = 0) {
         let followUpCount = pendingParkedObservation?.displayID == display.id ? (pendingParkedObservation?.followUpCount ?? 0) : 0
         let parkedUIDs = Set(parkedItems.map(\.canonicalUID))
         let retainedWidths = pendingParkedObservation?.displayID == display.id ? (pendingParkedObservation?.trustedWidths ?? [:]) : [:]
         let trustedWidths = Self.mergedTrustedWidths(existing: retainedWidths, parkedItems: parkedItems, keeping: parkedUIDs)
-        pendingParkedObservation = PendingParkedObservation(displayID: display.id, displayWidth: display.width, lastGeneration: readGeneration ?? 0, consecutiveReads: 1, parkedUIDs: parkedUIDs, minShortfall: max(0, referenceBudget - seatedWidth), trustedWidths: trustedWidths, followUpCount: followUpCount)
+        pendingParkedObservation = PendingParkedObservation(displayID: display.id, displayWidth: display.width, lastGeneration: readGeneration ?? 0, consecutiveReads: 1, parkedUIDs: parkedUIDs, minShortfall: max(0, referenceBudget - seatedWidth), heldRoom: heldRoom, trustedWidths: trustedWidths, followUpCount: followUpCount)
     }
 
     /// Retains non-collapsed widths for currently concealed overflow items so collapsed AX slivers do not underbudget them.
@@ -250,7 +256,7 @@ nonisolated struct OverflowDeficits {
 
 nonisolated private extension OverflowDeficits {
     enum ConfirmationState {
-        case confirmed(Set<String>, CGFloat, [String: CGFloat])
+        case confirmed(Set<String>, CGFloat, CGFloat, [String: CGFloat])
         case pending
         case duplicateRead
     }
@@ -284,17 +290,18 @@ nonisolated private extension OverflowDeficits {
         return merged
     }
 
-    mutating func relaxParkedLane(for displayID: CGDirectDisplayID, referenceBudget: CGFloat, seatedWidth: CGFloat) {
+    mutating func relaxParkedLane(for displayID: CGDirectDisplayID, referenceBudget: CGFloat, seatedWidth: CGFloat, heldRoom: CGFloat) {
         guard var existing = parkedLanes[displayID] else { return }
         let consistentDeficit = max(0, referenceBudget - seatedWidth)
         guard consistentDeficit < existing.width else { return }
-        if consistentDeficit > 0 { existing.width = consistentDeficit; parkedLanes[displayID] = existing } else { parkedLanes[displayID] = nil }
+        if consistentDeficit > 0 { existing.width = consistentDeficit; existing.heldRoom = heldRoom; parkedLanes[displayID] = existing } else { parkedLanes[displayID] = nil }
     }
 
     mutating func advancePendingConfirmation(
         for display: Display,
         parkedItems: [ParkedItem],
         observedShortfall: CGFloat,
+        heldRoom: CGFloat,
         readGeneration: UInt64?,
         lastUnfreshGeneration: UInt64?,
         requiredConfirmations: Int
@@ -303,11 +310,12 @@ nonisolated private extension OverflowDeficits {
         let threshold = max(1, requiredConfirmations)
         guard threshold > 1 else {
             clearPendingObservation()
-            return .confirmed(parkedUIDs, observedShortfall, Self.mergedTrustedWidths(existing: [:], parkedItems: parkedItems, keeping: parkedUIDs))
+            return .confirmed(parkedUIDs, observedShortfall, heldRoom, Self.mergedTrustedWidths(existing: [:], parkedItems: parkedItems, keeping: parkedUIDs))
         }
         let nextCount: Int
         let trackedUIDs: Set<String>
         let minShortfall: CGFloat
+        var minHeldRoom = heldRoom
         let trustedWidths: [String: CGFloat]
         let followUpCount: Int
         if let pending = pendingParkedObservation, pending.displayID == display.id, pending.displayWidth == display.width {
@@ -330,6 +338,7 @@ nonisolated private extension OverflowDeficits {
                 nextCount = pending.consecutiveReads + 1
                 trackedUIDs = overlap
                 minShortfall = min(pending.minShortfall, observedShortfall)
+                if pending.minShortfall < observedShortfall { minHeldRoom = pending.heldRoom }
                 trustedWidths = Self.mergedTrustedWidths(existing: pending.trustedWidths, parkedItems: parkedItems, keeping: trackedUIDs)
             }
             followUpCount = pending.followUpCount
@@ -342,9 +351,9 @@ nonisolated private extension OverflowDeficits {
         }
         guard nextCount < threshold else {
             clearPendingObservation()
-            return .confirmed(trackedUIDs, minShortfall, trustedWidths)
+            return .confirmed(trackedUIDs, minShortfall, minHeldRoom, trustedWidths)
         }
-        pendingParkedObservation = PendingParkedObservation(displayID: display.id, displayWidth: display.width, lastGeneration: readGeneration ?? 0, consecutiveReads: nextCount, parkedUIDs: trackedUIDs, minShortfall: minShortfall, trustedWidths: trustedWidths, followUpCount: followUpCount)
+        pendingParkedObservation = PendingParkedObservation(displayID: display.id, displayWidth: display.width, lastGeneration: readGeneration ?? 0, consecutiveReads: nextCount, parkedUIDs: trackedUIDs, minShortfall: minShortfall, heldRoom: minHeldRoom, trustedWidths: trustedWidths, followUpCount: followUpCount)
         return .pending
     }
 
@@ -352,6 +361,7 @@ nonisolated private extension OverflowDeficits {
         for display: Display,
         parkedItems: [ParkedItem],
         shortfall: CGFloat,
+        heldRoom: CGFloat,
         pendingTrustedWidths: [String: CGFloat] = [:]
     ) -> CGFloat? {
         let existing = parkedLanes[display.id]
@@ -370,7 +380,7 @@ nonisolated private extension OverflowDeficits {
         }
         let seed = (existing?.trustedWidths ?? [:]).merging(pendingTrustedWidths) { _, newer in newer }
         let trustedWidths = Self.mergedTrustedWidths(existing: seed, parkedItems: parkedItems, keeping: failedUIDs)
-        parkedLanes[display.id] = ParkedLaneRecord(displayWidth: display.width, width: width, failedUIDs: failedUIDs, trustedWidths: trustedWidths)
+        parkedLanes[display.id] = ParkedLaneRecord(displayWidth: display.width, width: width, failedUIDs: failedUIDs, trustedWidths: trustedWidths, heldRoom: shortfall > carried ? heldRoom : existing?.heldRoom ?? 0)
         return width
     }
 }
@@ -379,7 +389,7 @@ nonisolated extension OverflowDeficits {
     mutating func replaceParkedLane(width: CGFloat?, display: Display) {
         let record = parkedLanes[display.id].flatMap { $0.displayWidth == display.width ? $0 : nil }
         parkedLanes[display.id] = width.flatMap { $0 > 0 ? $0 : nil }.map {
-            ParkedLaneRecord(displayWidth: display.width, width: $0, failedUIDs: record?.failedUIDs ?? [], trustedWidths: record?.trustedWidths ?? [:])
+            ParkedLaneRecord(displayWidth: display.width, width: $0, failedUIDs: record?.failedUIDs ?? [], trustedWidths: record?.trustedWidths ?? [:], heldRoom: record?.heldRoom ?? 0)
         }
     }
 }

@@ -19,6 +19,8 @@ final class SoundPanelModel {
         let id: AudioObjectID
         let name: String
         let symbolName: String
+        /// Set for Bluetooth headphones only.
+        let bluetoothAddress: String?
     }
 
     private(set) var outputs: [Device] = []
@@ -28,18 +30,28 @@ final class SoundPanelModel {
     /// Nil when neither macOS nor the monitor can set the output's volume.
     private(set) var volume: Float?
     private(set) var isMuted = false
+    private(set) var batteries: [String: HeadphoneBattery] = [:]
     /// Apple's panel lists inputs only when opened with Option held.
     var showsInputs = false
 
     /// Called when the volume or mute changes, for the menu bar icon.
     @ObservationIgnored var onLevelChange: (() -> Void)?
 
+    /// True while the slider is held, so readings of older levels don't pull it back.
+    @ObservationIgnored var isAdjusting = false {
+        didSet { refreshLevel() }
+    }
+
     @ObservationIgnored private var monitor: MonitorSpeakers?
+    @ObservationIgnored private var pendingWrite: (level: Float, output: AudioObjectID)?
+    @ObservationIgnored private var isWriting = false
+    @ObservationIgnored private var isReadingBatteries = false
+    @ObservationIgnored private var needsBatteryReading = false
 
     func refresh() {
         let devices = AudioDevices.all()
-        outputs = devices.filter(\.hasOutput).map(Self.device)
-        inputs = devices.filter(\.hasInput).map(Self.device)
+        outputs = Self.list(devices.filter(\.hasOutput))
+        inputs = Self.list(devices.filter(\.hasInput))
         currentInput = AudioDevices.defaultDevice(input: true)
         let output = AudioDevices.defaultDevice(input: false)
         let outputChanged = output != currentOutput
@@ -62,6 +74,14 @@ final class SoundPanelModel {
         }
     }
 
+    /// Reads only the output's volume and mute, since macOS reports each step of a change.
+    func refreshLevel() {
+        guard !isAdjusting, !isWriting, monitor == nil, let output = currentOutput,
+              let volume = AudioDevices.volume(of: output)
+        else { return }
+        setLevel(volume, muted: AudioDevices.isMuted(output))
+    }
+
     func setVolume(_ level: Float) {
         let level = min(max(level, 0), 1)
         // Dragging the slider up unmutes, as Apple's does.
@@ -71,7 +91,7 @@ final class SoundPanelModel {
             monitor.setLevel(level)
         } else if let output = currentOutput {
             if unmutes { AudioDevices.setMuted(false, of: output) }
-            AudioDevices.setVolume(level, of: output)
+            write(level, to: output)
         }
         setLevel(level, muted: isMuted && !unmutes)
     }
@@ -96,8 +116,60 @@ final class SoundPanelModel {
         AudioDevices.setDefaultDevice(id, input: true)
     }
 
+    /// The output, when it is a pair of AirPods with settings of its own.
+    var airPods: Device? {
+        outputs.first { $0.id == currentOutput && $0.symbolName.hasPrefix("airpods") }
+    }
+
+    /// The symbol of the output when it is Bluetooth headphones.
+    var currentHeadphones: String? {
+        outputs.first { $0.id == currentOutput && $0.bluetoothAddress != nil }?.symbolName
+    }
+
+    func battery(of device: Device) -> HeadphoneBattery? {
+        device.bluetoothAddress.flatMap { batteries[$0] }
+    }
+
+    func refreshBatteries() async {
+        guard (outputs + inputs).contains(where: { $0.bluetoothAddress != nil }) else { return }
+        await updateBatteries(from: HeadphoneBattery.connected)
+    }
+
+    /// One reading at a time. A request made meanwhile reads again afterwards, since a device may have
+    /// connected, and a failed reading keeps the last values.
+    func updateBatteries(from read: () async -> [String: HeadphoneBattery]?) async {
+        needsBatteryReading = true
+        guard !isReadingBatteries else { return }
+        isReadingBatteries = true
+        while needsBatteryReading {
+            needsBatteryReading = false
+            if let reading = await read() { batteries = reading }
+        }
+        isReadingBatteries = false
+    }
+
+    func openAirPodsSettings() {
+        SystemSettings.open("com.apple.HeadphoneSettings")
+    }
+
     func openSettings() {
         SystemSettings.open("com.apple.Sound-Settings.extension")
+    }
+
+    /// Bluetooth takes over 10 ms to accept a level, so the write leaves the main thread and
+    /// only the latest level is sent.
+    private func write(_ level: Float, to output: AudioObjectID) {
+        pendingWrite = (level, output)
+        guard !isWriting else { return }
+        isWriting = true
+        Task {
+            while let write = pendingWrite {
+                pendingWrite = nil
+                await Task.detached { AudioDevices.setVolume(write.level, of: write.output) }.value
+            }
+            isWriting = false
+            refreshLevel()
+        }
     }
 
     private func setLevel(_ volume: Float?, muted: Bool) {
@@ -125,8 +197,18 @@ final class SoundPanelModel {
         }
     }
 
-    private static func device(_ device: AudioDevice) -> Device {
-        Device(id: device.id, name: device.name, symbolName: AudioDevices.deviceSymbolName(of: device.id))
+    private static func list(_ devices: [AudioDevice]) -> [Device] {
+        devices
+            .map { (order: AudioDevices.listOrder(of: $0.id), device: $0) }
+            .sorted { ($0.order, $0.device.name) < ($1.order, $1.device.name) }
+            .map { entry in
+                Device(
+                    id: entry.device.id,
+                    name: entry.device.name,
+                    symbolName: AudioDevices.deviceSymbolName(of: entry.device.id),
+                    bluetoothAddress: AudioDevices.bluetoothAddress(of: entry.device.id)
+                )
+            }
     }
 }
 
