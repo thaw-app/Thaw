@@ -63,6 +63,48 @@ struct MenuBarItemImageCacheGatingTests {
         )
     }
 
+    /// An app opening or quitting refreshes the cache through this gate (#1338).
+    @Test("Only a view showing captured icons counts as a visible consumer")
+    @MainActor
+    func visibleConsumerNeedsCapturedIconsOnShow() {
+        #expect(!hasConsumer())
+        #expect(hasConsumer(iceBar: true))
+        #expect(hasConsumer(search: true))
+        #expect(!hasConsumer(pane: .advanced))
+        #expect(hasConsumer(pane: .menuBarLayout))
+        #expect(!hasConsumer(pane: .menuBarLayout, frontmost: false))
+        #expect(!hasConsumer(pane: .hotkeys))
+        #expect(hasConsumer(pane: .hotkeys, hotkeyListExpanded: true))
+    }
+
+    @Test("App icons leave no visible consumer")
+    @MainActor
+    func appIconsLeaveNoVisibleConsumer() {
+        #expect(!hasConsumer(iceBar: true, prefersAppIcon: true))
+        #expect(!hasConsumer(search: true, prefersAppIcon: true))
+        #expect(!hasConsumer(pane: .menuBarLayout, prefersAppIcon: true))
+    }
+
+    @MainActor
+    private func hasConsumer(
+        iceBar: Bool = false,
+        search: Bool = false,
+        pane: SettingsNavigationIdentifier? = nil,
+        frontmost: Bool = true,
+        hotkeyListExpanded: Bool = false,
+        prefersAppIcon: Bool = false
+    ) -> Bool {
+        MenuBarItemImageCache().hasVisibleCaptureConsumer(nav: .init(
+            isIceBarPresented: iceBar,
+            isSearchPresented: search,
+            isAppFrontmost: frontmost,
+            isSettingsPresented: pane != nil,
+            settingsNavigationIdentifier: pane,
+            isItemHotkeyListExpanded: hotkeyListExpanded,
+            prefersAppIcon: prefersAppIcon
+        ))
+    }
+
     @Test("Trigger-only attention capture selects watched identifiers")
     func triggerOnlyAttentionCaptureIsNarrow() {
         let required = MenuBarItemImageCache.requiredCaptureIdentifiers(

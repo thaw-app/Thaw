@@ -337,9 +337,9 @@ final class AppState {
                 (navigationState.isAppFrontmost, navigationState.isSettingsPresented)
             }
             for await (isAppFrontmost, isSettingsPresented) in changes {
-                // With app icons on, a capture only lights the screen recording indicator.
-                guard isAppFrontmost, isSettingsPresented, !self.settings.advanced.alwaysUseAppIconForMenuBarItems else { continue }
-                await self.imageCache.updateCacheWithoutChecks(sections: MenuBarSection.Name.allCases)
+                // A capture no view needs only lights the screen recording indicator.
+                guard isAppFrontmost, isSettingsPresented else { continue }
+                await self.imageCache.updateCache(sections: MenuBarSection.Name.allCases, skipRecentMoveCheck: true)
                 // Log cache status periodically (only if cache is getting full)
                 if self.imageCache.cacheSize > 15 {
                     self.imageCache.logCacheStatus("Periodic update")

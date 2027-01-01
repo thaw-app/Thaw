@@ -597,6 +597,17 @@ extension MenuBarItemManager {
         _ = await relocateThawIcon(misplaced, controlItems: controlItems)
     }
 
+    /// The cached items whose open menus should hold off a move.
+    ///
+    /// An item waiting to go back to its section can be on screen while the
+    /// cache still has it hidden, and moving it closes its menu (#1938).
+    static nonisolated func itemsThatCanHaveOpenMenu(
+        in items: [MenuBarItem],
+        pendingRelocations: [String: String]
+    ) -> [MenuBarItem] {
+        items.filter { $0.isOnScreen || pendingRelocations[$0.tag.tagIdentifier] != nil }
+    }
+
     /// Whether any menu bar item currently has a menu open.
     func isAnyMenuBarItemMenuOpen() async -> Bool {
         let cacheFreshness: Duration = .milliseconds(250)
@@ -614,7 +625,10 @@ extension MenuBarItemManager {
             return await applyMenuWindowPersistenceFilter(to: existingTask.value)
         }
 
-        let cachedItems = itemCache.managedItems.filter(\.isOnScreen)
+        let cachedItems = Self.itemsThatCanHaveOpenMenu(
+            in: itemCache.managedItems,
+            pendingRelocations: pendingRelocations
+        )
         let controlCenterBundleID = MenuBarItemTag.Namespace.controlCenter.description
 
         let task = Task.detached(priority: .utility) { () -> [MenuWindowCandidate] in
