@@ -33,7 +33,7 @@ Thaw asks for the ones it needs the first time it opens. Some optional features 
 
 Thaw needs it to move items between sections. Hiding, revealing and rearranging all depend on it.
 
-It also reads the badges on the Dock's app icons, so a hidden app's unread count can show on the Thaw icon, in the Thaw Bar and in the right-click pane. Thaw reads them only while an app is hidden and Show badges from hidden apps is on in General.
+It also reads the badges on the Dock's app icons, so a hidden app's unread count can show on the Thaw icon, in the Thaw Bar and in the right-click pane. Thaw reads them only while an app is hidden and Show notification badges from hidden apps on the Thaw icon is on in General.
 
 ### macOS 27.3 and later
 

@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- The badge option in Settings › General is now called "Show notification badges from hidden apps on the Thaw icon", so it says where the badge appears.
+
 ### Fixed
 
 - Siri can see the app you're using again while Thaw runs, instead of only Thaw. Reported by @Mudflapper in [#1434](https://github.com/thaw-app/Thaw/issues/1434).
