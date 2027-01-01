@@ -32,10 +32,7 @@
   <a href="https://www.producthunt.com/products/thaw-2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/FEATURED_ON-PRODUCT_HUNT.svg?variant=ghost&amp;font=geist-mono&amp;logo=producthunt&amp;mode=dark" /><img alt="Featured on Product Hunt" src="https://shieldcn.dev/badge/FEATURED_ON-PRODUCT_HUNT.svg?variant=ghost&amp;font=geist-mono&amp;logo=producthunt&amp;mode=light" /></picture></a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-hero-dark.jpeg">
-  <img alt="Thaw settings" src="docs/images/readme-hero-light.jpeg">
-</picture>
+<img alt="Thaw settings in Simple Mode, on the Layout page" src="docs/images/readme-hero.jpeg">
 
 Thaw hides the menu bar items you don't need, brings them back on demand, and finds any of them in a keystroke. Free, and free to keep: there is no subscription, no account and no tracking, and a new macOS never costs an upgrade. The code is open source under GPL-3.0.
 
