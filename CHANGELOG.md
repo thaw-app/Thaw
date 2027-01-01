@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - Menu bar item names no longer appear if the pointer leaves the item during the tooltip delay.
+- Switching Spaces no longer briefly clears the menu bar appearance while repositioning its overlay. [#2101](https://github.com/thaw-app/Thaw/issues/2101)
 
 ## [3.1.0-rc.3] - 2026-12-31
 
