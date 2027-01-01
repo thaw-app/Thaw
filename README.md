@@ -48,15 +48,24 @@ If you only want to hide menu bar items, [Punkto](https://www.getthaw.app/punkto
 ## Install
 
 <p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/group/badge/Thaw_2-macOS_15--26+badge/Thaw_3-macOS_27.svg?variant=ghost&amp;mode=dark" /><img alt="Thaw 2 for macOS 15 to 26, Thaw 3 for macOS 27" src="https://shieldcn.dev/group/badge/Thaw_2-macOS_15--26+badge/Thaw_3-macOS_27.svg?variant=ghost&amp;mode=light" /></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Thaw_3-macOS_27.svg?variant=ghost&amp;mode=dark" /><img alt="Thaw 3 for macOS 27" src="https://shieldcn.dev/badge/Thaw_3-macOS_27.svg?variant=ghost&amp;mode=light" /></picture>
 </p>
 
 ```sh
-brew install thaw                       # stable release
-brew install thaw@beta                  # Thaw 3 beta, macOS 27
-brew install thaw-app/tap/thaw@2        # Thaw 2 stable, macOS 26; stays on 2.x
-brew install thaw-app/tap/thaw@2-beta   # Thaw 2 beta, macOS 15 or later
+brew install thaw
 ```
+
+For the beta, install `thaw@beta` instead.
+
+<p>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Thaw_2-macOS_26.svg?variant=ghost&amp;mode=dark" /><img alt="Thaw 2 for macOS 26" src="https://shieldcn.dev/badge/Thaw_2-macOS_26.svg?variant=ghost&amp;mode=light" /></picture>
+</p>
+
+```sh
+brew install thaw-app/tap/thaw@2
+```
+
+For the beta, or on macOS 15, install `thaw-app/tap/thaw@2-beta` instead.
 
 Or download the disk image from the [releases](https://github.com/thaw-app/Thaw/releases) and drag Thaw to Applications.
 
