@@ -91,9 +91,14 @@ enum AppUse {
         return section("Apps using the most CPU", use) { $0 < 0.01 ? "Under 1%" : $0.formatted(.percent.precision(.fractionLength(0))) }
     }
 
+    /// A process that wasn't there before started in between, so all it used counts. One that used more than
+    /// fits in between is older and couldn't be read before, so its share is unknown.
     static func share(since before: [Process], available: Duration) -> (Process) -> Double {
         let times = Dictionary(before.map { ($0.pid, $0.processorTime) }) { first, _ in first }
-        return { process in times[process.pid].map { max(0, (process.processorTime - $0) / available) } ?? 0 }
+        return { process in
+            guard let earlier = times[process.pid] else { return process.processorTime <= available ? process.processorTime / available : 0 }
+            return max(0, (process.processorTime - earlier) / available)
+        }
     }
 
     static func total(_ processes: [Process], of apps: [RunningApp], _ value: (Process) -> Double) -> [(app: RunningApp, use: Double)] {
