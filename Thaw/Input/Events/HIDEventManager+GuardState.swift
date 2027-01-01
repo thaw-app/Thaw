@@ -70,18 +70,19 @@ extension HIDEventManager {
         if BlankMenuBarPress.completes(number: press.number, with: event) {
             capturedBlankMenuBarPress = nil
             if !press.dragged { completeShowOnClick(press, dismissedThawBar: false) }
-            stopShowOnClickTapIfIdle()
+            synchronizeShowOnClickTap()
             return true
         }
         if event.type == .leftMouseDown {
             capturedBlankMenuBarPress = nil
-            stopShowOnClickTapIfIdle()
+            synchronizeShowOnClickTap()
         }
         return false
     }
 
     func handleShowOnClickGuard(_ event: CGEvent) -> CGEvent? {
         guard !MenuBarEventReplay.isReplay(event) else { return event }
+        defer { showOnClickGuardTap.holdsPress = holdsBackPress }
         expireShowOnClickGuardIfNeeded()
 
         if handleCapturedBlankPress(event) { return nil }

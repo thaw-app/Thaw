@@ -177,6 +177,18 @@ nonisolated enum RevealMotionPlan {
     /// About the height of the highlight macOS draws behind an item.
     static let bandHeight: CGFloat = 24
 
+    /// Where the items a section shows end: the watched edge, or the leftmost visible item without one. macOS puts
+    /// Live Activity, camera and microphone pills left of those items, so with a pill up only the other items count.
+    static func divider(
+        watched: (x: CGFloat, screen: CGRect)?,
+        visible: [(frame: CGRect, isTransient: Bool)],
+        screens: [CGRect]
+    ) -> (x: CGFloat, screen: CGRect)? {
+        let steady = visible.filter { !$0.isTransient }
+        if let watched, steady.count == visible.count { return watched }
+        return divider(among: steady.map(\.frame), screens: screens)
+    }
+
     /// The visible run's left edge: the leftmost frame seated on a bar, and that bar's screen.
     static func divider(among frames: [CGRect], screens: [CGRect]) -> (x: CGFloat, screen: CGRect)? {
         frames

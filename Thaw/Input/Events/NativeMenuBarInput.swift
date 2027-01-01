@@ -127,7 +127,6 @@ nonisolated struct NativeApplicationMenuClick {
 /// under the pointer. Posting directly to MenuBarAgent can miss the same hit.
 @MainActor
 final class NativeMenuBarInput {
-    static let tapTypes: [CGEventType] = [.leftMouseDown, .leftMouseDragged, .leftMouseUp]
     static let laterInputTypes: [CGEventType] = [.keyDown, .rightMouseDown, .otherMouseDown]
 
     private enum Click {
@@ -138,20 +137,14 @@ final class NativeMenuBarInput {
     private weak var manager: HIDEventManager?
     private var capturedClick: Click?
     private var applicationRecovery: Task<Void, Never>?
-    private var tap: EventTap?
+    private var tap: LeftClickTap?
     private var laterInputTap: EventTap?
     private var notchedDisplays: [CGDirectDisplayID] = []
     private var targetFollow: MenuBarChangeFeed.Follow?
     private var isSampling = false
 
-    private func makeTap() -> EventTap {
-        EventTap(
-            label: "nativeMenuBarClickTap",
-            types: Self.tapTypes,
-            location: .annotatedSessionEventTap,
-            placement: .headInsertEventTap,
-            option: .defaultTap
-        ) { [weak self] _, event in
+    private func makeTap() -> LeftClickTap {
+        LeftClickTap(label: "nativeMenuBarClickTap", location: .annotatedSessionEventTap) { [weak self] event in
             guard let self else { return event }
             return handle(event)
         }
@@ -180,7 +173,7 @@ final class NativeMenuBarInput {
         if capturedClick != nil || !notchedDisplays.isEmpty {
             let tap = tap ?? makeTap()
             self.tap = tap
-            if tap.ensureValid(), !tap.isEnabled { tap.enable() }
+            tap.ensureRunning()
             let laterInputTap = laterInputTap ?? makeLaterInputTap()
             self.laterInputTap = laterInputTap
             if laterInputTap.ensureValid(), !laterInputTap.isEnabled { laterInputTap.enable() }
@@ -215,6 +208,7 @@ final class NativeMenuBarInput {
 
     private func handle(_ event: CGEvent) -> CGEvent? {
         guard !MenuBarEventReplay.isReplay(event) else { return event }
+        defer { tap?.holdsPress = capturedClick != nil }
         switch event.type {
         case .leftMouseDown:
             cancelApplicationRecovery()

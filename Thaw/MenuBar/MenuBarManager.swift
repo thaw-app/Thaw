@@ -207,7 +207,7 @@ final class MenuBarManager {
             section.performSetup(with: appState, displays: displays)
         }
         // Divider reflow cannot hide items; a separate assignment model drives the restriction set.
-        nativeAppHidingExperiment.recoverPreviousSession()
+        nativeAppHidingExperiment.recoverPreviousSession(in: self)
         systemExtraTakeover.recoverPreviousSession()
         // Recovery and overflow need notch coverage kept current across display changes.
         MenuBarNotchGeometry.refresh()

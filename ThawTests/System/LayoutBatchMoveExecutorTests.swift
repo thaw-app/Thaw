@@ -118,10 +118,12 @@ struct LayoutBatchMoveExecutorTests {
 
     @Test("The poll gives up once the budget is spent")
     func pollGivesUpAtDeadline() async {
+        let start = ContinuousClock.now
         var slept = Duration.zero
         var polls = 0
         let followed = await LayoutBatchMoveExecutor.pollBarFollows(
             budget: .seconds(3),
+            now: { start.advanced(by: slept) },
             sleep: { slept += $0 },
             matches: {
                 polls += 1
@@ -131,7 +133,97 @@ struct LayoutBatchMoveExecutorTests {
 
         #expect(!followed)
         #expect(polls == 4)
-        #expect(slept == .milliseconds(3400))
+        #expect(slept == .seconds(3))
+    }
+
+    @Test("Time spent reading the bar leaves only the remaining delay before a final match")
+    func pollIncludesReadTime() async {
+        let start = ContinuousClock.now
+        var elapsed = Duration.zero
+        var sleeps = [Duration]()
+        let followed = await LayoutBatchMoveExecutor.pollBarFollows(
+            budget: .seconds(1),
+            now: { start.advanced(by: elapsed) },
+            sleep: {
+                elapsed += $0
+                sleeps.append($0)
+            },
+            matches: {
+                if elapsed == .seconds(1) { return true }
+                elapsed += .milliseconds(250)
+                return false
+            }
+        )
+
+        #expect(followed)
+        #expect(sleeps == [.milliseconds(400), .milliseconds(350)])
+    }
+
+    @Test("Cancelling during the debounce skips the bar read")
+    func cancelledPollSkipsRead() async {
+        let task = Task { @MainActor in
+            await LayoutBatchMoveExecutor.pollBarFollows(
+                budget: .seconds(1),
+                sleep: { _ in withUnsafeCurrentTask { $0?.cancel() } },
+                matches: {
+                    Issue.record("Read the bar after cancellation")
+                    return false
+                }
+            )
+        }
+        let followed = await task.value
+        #expect(!followed)
+    }
+
+    @Test("An already applied order can be confirmed without waiting for a debounce")
+    func pollChecksImmediately() async {
+        let followed = await LayoutBatchMoveExecutor.pollBarFollows(
+            budget: .seconds(1),
+            checkImmediately: true,
+            sleep: { _ in Issue.record("Unexpected sleep") },
+            matches: { true }
+        )
+        #expect(followed)
+    }
+
+    @Test("An immediate miss preserves the first scheduled check including read time")
+    func immediateMissPreservesDebounce() async {
+        let start = ContinuousClock.now
+        var elapsed = Duration.zero
+        var reads = [Duration]()
+        let followed = await LayoutBatchMoveExecutor.pollBarFollows(
+            budget: .seconds(1),
+            checkImmediately: true,
+            now: { start.advanced(by: elapsed) },
+            sleep: { elapsed += $0 },
+            matches: {
+                reads.append(elapsed)
+                elapsed += .milliseconds(50)
+                return reads.count == 2
+            }
+        )
+
+        #expect(followed)
+        #expect(reads == [.zero, .milliseconds(400)])
+    }
+
+    @Test("An immediate read that spends the budget does not trigger a second read")
+    func immediateReadExhaustsBudget() async {
+        let start = ContinuousClock.now
+        var reads = 0
+        let followed = await LayoutBatchMoveExecutor.pollBarFollows(
+            budget: .milliseconds(100),
+            checkImmediately: true,
+            now: { start.advanced(by: .milliseconds(150 * reads)) },
+            sleep: { _ in Issue.record("Unexpected sleep") },
+            matches: {
+                reads += 1
+                return reads > 1
+            }
+        )
+
+        #expect(!followed)
+        #expect(reads == 1)
     }
 
     @Test("The budget outlasts the manager's own apply passes")

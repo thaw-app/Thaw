@@ -111,15 +111,15 @@ nonisolated extension SearchIndex {
         ),
         SearchEntry(
             id: "general.showHiddenAppBadges",
-            titleKey: "Show badges from hidden apps",
-            titleText: "Show badges from hidden apps",
+            titleKey: "Show notification badges from hidden apps on the \(Constants.displayName) icon",
+            titleText: "Show notification badges from hidden apps on the \(Constants.displayName) icon",
             descriptionText: String(localized: "When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on the \(Constants.displayName) icon and the \(Constants.displayName) Bar and the right-click pane show the badge."),
             pane: .general,
             sectionKey: nil,
             sectionText: nil,
             keywords: String(
                 localized: "badge, notification, unread, dock, dot, count, hidden",
-                comment: "Words that find the Show badges from hidden apps setting in Settings search, separated by commas."
+                comment: "Words that find the Show notification badges from hidden apps setting in Settings search, separated by commas."
             ).searchTerms,
             property: .general("showHiddenAppBadges")
         ),

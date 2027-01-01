@@ -27,13 +27,59 @@ the items under New and Fixed.
 ### Fixed
 
 - Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes.
+
+## [3.1.0-rc.4] - 2027-01-01
+
+**macOS 27 only · Build 146**
+
+Happy New Year! The fourth release candidate for 3.1.0 is the first Thaw release of 2027, with six fixes. Thank you to everyone who tested, reported bugs, translated and sent code in 2026.
+
+### Changed
+
+- The badge option in Settings › General is now called "Show notification badges from hidden apps on the Thaw icon", so it says where the badge appears. Suggested by benji and Mr. Peanutbutter on Discord.
+
+### Fixed
+
+- Siri can see the app you're using again while Thaw runs, instead of only Thaw. Reported by @Mudflapper in [#1434](https://github.com/thaw-app/Thaw/issues/1434).
+- The microphone alert and Zen Mode no longer react when macOS listens for a moment as a notification sound plays. Reported by @philsnow in [#2116](https://github.com/thaw-app/Thaw/issues/2116).
+- Module windows, such as Scripts and Triggers, no longer open on their own when Thaw restarts itself, as it can just after you log in.
+- Menu bar item names no longer appear if the pointer leaves the item during the tooltip delay. Reported by @dgrenier in [#2115](https://github.com/thaw-app/Thaw/issues/2115). By @krxshp.
+- Switching Spaces no longer briefly clears the menu bar appearance while repositioning its overlay. Reported by @ahydronous in [#2101](https://github.com/thaw-app/Thaw/issues/2101). By @krxshp.
+- Moving a menu bar item through a `thaw://` link is confirmed sooner when the move is already done. By @Matlockhole.
+
+### Thanks
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Hideaki KAGAWA (ChadaStar) and Ryuichi Arafune into Japanese, and by Calvin Walker (aslindon) into Simplified Chinese.
+
+## [3.1.0-rc.3] - 2026-12-31
+
+**macOS 27 only · Build 145**
+
+The third release candidate for 3.1.0, with a Sound panel closer to Apple's and seventeen fixes.
+
+### Changed
+
+- Thaw's Sound panel is laid out like Apple's, shows the battery of your AirPods and their case, and opens AirPods settings.
+
+### Fixed
+
+- On a full menu bar with Native hiding, Thaw again measures how much room is missing correctly just after a Live Activity or the microphone indicator leaves.
 - Reset Triggers no longer brings back old rules on the next launch if Thaw’s settings were unavailable during the reset.
 - Scripts now imports global scripts on a later launch if it couldn’t read Thaw’s settings the first time.
 - Concealed menu bar snapshots no longer override live on-screen icons when Thaw determines position weight order, preventing repeated left-to-right flips after a divider repair.
 - Raycast's weather item keeps one place when the temperature changes, and temperatures already saved as separate items collapse back to that one item.
 - After a menu bar restriction change, a parked item is tried again when its drop loses its anchors, is waiting on system item hiding, or fails once for another reason, instead of being left alone until the app relaunches.
 - Triggers ignores duplicate replies when refreshing the list of menu bar items, so a late error can’t replace a successful result.
+- The "New" tags in Settings are readable in light mode.
+- Dragging windows and selecting text no longer stutters while Thaw is busy. Reported by @LoneFireBlossom in [#2108](https://github.com/thaw-app/Thaw/issues/2108).
 - `thawctl` rejects a second setting key or value so it can’t silently change the wrong setting.
+- The Sound item and its panel show the right icon for each AirPods model.
+- The Sound panel no longer lists devices that macOS can't play sound through by default.
+- The volume slider in the Sound panel no longer lags with Bluetooth headphones.
+- The Sound, Wi-Fi and Bluetooth panels no longer show dark square edges behind their rounded corners.
+- The Sound, Wi-Fi and Bluetooth panels follow the menu bar's light or dark look, like Apple's.
+- Showing or hiding items no longer flashes a frosted shape over them.
+- Thaw's own items, such as Desktop and Sound, hide together with the other hidden items instead of just before them.
 
 ## [3.1.0-rc.2] - 2026-12-30
 
@@ -355,7 +401,6 @@ Translated on [Crowdin](https://crowdin.com/project/thaw) by shiQi (smile7pc) in
 #### Menu bar
 
 - When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on Thaw's icon, and the Thaw Bar and the pane show the badge on that app's items.
-- Hidden items thaw in under a quick frost when you show them, and frost over when you hide them.
 - Thaw's icon animates when you show or hide items.
 - The menu bar look can add a beam of light that circles the Thaw Bar and the search field while they're open, and runs along the menu bar while hidden items show.
 - The Thaw Bar's Item size goes up to 200%, for large displays. Suggested by @Ofenbank in [#1887](https://github.com/thaw-app/Thaw/issues/1887).

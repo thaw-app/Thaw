@@ -12,9 +12,10 @@ import Testing
 @Suite("Native menu bar click tap types")
 @MainActor
 struct NativeMenuBarTapTypesTests {
-    @Test("The active tap holds only the left button")
-    func activeTapTypes() {
-        #expect(NativeMenuBarInput.tapTypes == [.leftMouseDown, .leftMouseDragged, .leftMouseUp])
+    @Test("Drags anywhere on screen skip the filter unless a press is held")
+    func filterTypes() {
+        #expect(LeftClickTap.clickTypes == [.leftMouseDown, .leftMouseUp])
+        #expect(LeftClickTap.heldTypes == [.leftMouseDragged])
     }
 
     @Test("Later keys and other buttons are watched by the listening tap")

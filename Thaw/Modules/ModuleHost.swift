@@ -26,6 +26,8 @@ final class ModuleHost {
         /// Launches a module, or brings a running one forward, and returns
         /// its process. With showWindow the module opens its window.
         var launch: (_ url: URL, _ showWindow: Bool) async throws -> pid_t
+        /// The module's process when it is already running, as it is after Thaw restarts itself.
+        var runningCopy: (URL) -> pid_t?
         var terminate: (pid_t) -> Void
         /// Whether the process is still running.
         var isRunning: (pid_t) -> Bool
@@ -227,7 +229,7 @@ final class ModuleHost {
         }
         let stopCount = stopCounts[url, default: 0]
         do {
-            let pid = try await environment.launch(url, showingWindow)
+            let pid = try await environment.process(of: url, showingWindow: showingWindow)
             guard stopCounts[url, default: 0] == stopCount else {
                 Self.diagLog.info("Module at \(url.lastPathComponent) was stopped while it launched")
                 if pid > 0 {
@@ -336,6 +338,16 @@ final class ModuleHost {
                 await self?.moduleDidTerminate(pid: pid)
             }
         }
+    }
+}
+
+extension ModuleHost.Environment {
+    /// Takes over a copy that is already running. Launching it again would make macOS ask it to open its window.
+    func process(of url: URL, showingWindow: Bool) async throws -> pid_t {
+        if !showingWindow, let running = runningCopy(url) {
+            return running
+        }
+        return try await launch(url, showingWindow)
     }
 }
 
