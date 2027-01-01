@@ -709,11 +709,10 @@ extension MenuBarItemManager {
             isCurrent: { !Task.isCancelled && controller.revealedSection == revealedSection && permit.isCurrent },
             isSatisfied: { stranded($0).isEmpty }
         )
-        guard !wait.cancelled, !wait.observationUnavailable, !Task.isCancelled, permit.isCurrent,
+        guard !wait.cancelled, !wait.observationUnavailable,
+              !Task.isCancelled, permit.isCurrent,
               controller.revealedSection == revealedSection
-        else {
-            return
-        }
+        else { return }
         let remaining = stranded(wait.items)
         guard remaining.isEmpty else {
             MenuBarItemManager.diagLog.info(
@@ -754,8 +753,7 @@ extension MenuBarItemManager {
                     }
                 )
             }
-            guard !disagreeing.isEmpty else { return }
-            guard !Task.isCancelled, permit.isCurrent, controller.revealedSection == revealedSection else { return }
+            guard !disagreeing.isEmpty, !Task.isCancelled, permit.isCurrent, controller.revealedSection == revealedSection else { return }
             MenuBarItemManager.diagLog.info(
                 "macOS 27: applying authored \(disagreeing.map(\.logString).joined(separator: "+")) " +
                     "order physically on reveal (attempt \(attempt))"
@@ -1811,11 +1809,7 @@ extension MenuBarItemManager {
     ) async -> MenuBarAgentLayoutWait.Result {
         await MenuBarAgentLayoutWait.run(
             deadline: deadline,
-            fallbackDeadline: {
-                LayoutWaitGeometry.menuBarAgentResortDeadline(
-                    timeout: configuration.menuBarOrderFulfillmentTimeout
-                )
-            },
+            fallbackDeadline: { LayoutWaitGeometry.menuBarAgentResortDeadline(timeout: configuration.menuBarOrderFulfillmentTimeout) },
             interval: interval,
             earlyBailProbe: earlyBailProbe,
             isCurrent: isCurrent,

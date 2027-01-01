@@ -25,6 +25,7 @@ enum MenuBarAgentLayoutWait {
         let barMoved: Bool
         /// A cancelled wait proves nothing about the agent, so it is not a refusal.
         let cancelled: Bool
+        /// An attempted read returned no observation. Skipping a read is not a read failure.
         let observationUnavailable: Bool
     }
 
@@ -34,6 +35,17 @@ enum MenuBarAgentLayoutWait {
         var now: () -> ContinuousClock.Instant = { ContinuousClock.now }
         /// Waits between polls. A throw ends the wait as cancelled.
         var sleep: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+
+        /// A reveal can become obsolete during the previous read or during the delay.
+        func waitForNextRead(_ interval: Duration, isCurrent: () -> Bool) async -> Bool {
+            guard isCurrent() else { return false }
+            do {
+                try await sleep(interval)
+                return isCurrent()
+            } catch {
+                return false
+            }
+        }
     }
 
     /// Waits for the agent to re-sort after a write, until isSatisfied or the
@@ -62,7 +74,7 @@ enum MenuBarAgentLayoutWait {
         isSatisfied: ([MenuBarItem]) -> Bool
     ) async -> Result {
         guard isCurrent() else {
-            return Result(items: [], barMoved: false, cancelled: true, observationUnavailable: true)
+            return Result(items: [], barMoved: false, cancelled: true, observationUnavailable: false)
         }
         guard var liveItems = await enumerate() else {
             return Result(
@@ -85,22 +97,7 @@ enum MenuBarAgentLayoutWait {
         }
 
         while timing.now() < deadline {
-            guard isCurrent() else {
-                return Result(items: liveItems, barMoved: barMoved, cancelled: true, observationUnavailable: false)
-            }
-            do {
-                try await timing.sleep(interval)
-            } catch {
-                // try? here would spin AX walks and escalate a healthy write
-                // to a drag.
-                return Result(
-                    items: liveItems,
-                    barMoved: barMoved,
-                    cancelled: true,
-                    observationUnavailable: false
-                )
-            }
-            guard isCurrent() else {
+            guard await timing.waitForNextRead(interval, isCurrent: isCurrent) else {
                 return Result(items: liveItems, barMoved: barMoved, cancelled: true, observationUnavailable: false)
             }
             guard let observedItems = await enumerate() else {

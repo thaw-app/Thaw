@@ -104,7 +104,7 @@ struct MenuBarAgentLayoutWaitTests {
         let bar = FakeAgentBar(script: [[Self.a]])
         let outcome = await bar.wait(isCurrent: { false })
         #expect(outcome.cancelled)
-        #expect(outcome.observationUnavailable)
+        #expect(!outcome.observationUnavailable)
         #expect(bar.reads == 0)
         #expect(bar.sleeps.isEmpty)
     }
