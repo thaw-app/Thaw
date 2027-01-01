@@ -252,6 +252,8 @@ final class ControlItemRecovery {
         }
         // Stopping also ends a long wait for the old geometry, which would hold back the fresh attempt.
         stop()
+        // The last step was for the old geometry too, so the first new one needn't keep its distance from it.
+        lastOffBandEscalation = nil
         item.placementBlock = nil
         ControlItemRepublishBudget.restore(for: item.identifier)
         item.diagLog.notice(
