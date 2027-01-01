@@ -81,9 +81,10 @@ nonisolated enum LayoutSpacerCommand: Codable, Equatable {
 }
 
 nonisolated enum CustomItemCommand: Codable, Equatable {
-    case add
+    case add(CustomItemAction.Kind)
     case update(CustomMenuBarItem)
     case remove(UUID)
+    case panel(CustomItemsPanelEdit)
 }
 
 nonisolated enum LayoutItemCommand: Codable, Equatable {

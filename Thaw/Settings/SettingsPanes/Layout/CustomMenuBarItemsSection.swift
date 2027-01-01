@@ -15,7 +15,7 @@ struct CustomMenuBarItemsSection: View {
     var body: some View {
         ThawSection("Your items") {
             ForEach(customItems.items) { item in
-                CustomMenuBarItemRow(item: item, customItems: customItems)
+                CustomMenuBarItemRow(item: item, customItems: customItems) { EmptyView() }
                 Divider()
             }
             Button("Add Item") {
@@ -30,9 +30,11 @@ struct CustomMenuBarItemsSection: View {
     }
 }
 
-struct CustomMenuBarItemRow: View {
+struct CustomMenuBarItemRow<Tools: View>: View {
     let item: CustomMenuBarItem
     let customItems: CustomMenuBarItems
+    /// Controls before the remove button.
+    @ViewBuilder let tools: Tools
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
@@ -43,6 +45,7 @@ struct CustomMenuBarItemRow: View {
                     Text("Run the action").tag(CustomMenuBarItem.Click.runAction)
                     Text("Show a menu").tag(CustomMenuBarItem.Click.showMenu)
                 }
+                tools
                 Button {
                     customItems.remove(id: item.id)
                 } label: {
@@ -72,6 +75,7 @@ struct CustomMenuBarItemRow: View {
                 CustomItemActionRow(
                     action: action,
                     showsTitle: item.click == .showMenu,
+                    kinds: item.slot == nil ? CustomItemAction.Kind.allCases.filter { $0 != .panel } : CustomItemAction.Kind.allCases,
                     canRemove: item.click == .showMenu && item.actions.count > 1,
                     resolver: customItems.runner.resolver,
                     change: { changed in update { $0.replaceAction(changed) } },
@@ -103,6 +107,8 @@ struct CustomMenuBarItemRow: View {
 struct CustomItemActionRow: View {
     let action: CustomItemAction
     let showsTitle: Bool
+    /// What the action can open. The panel's own items can't open the panel.
+    let kinds: [CustomItemAction.Kind]
     let canRemove: Bool
     let resolver: CustomItemActionResolver
     let change: (CustomItemAction) -> Void
@@ -116,7 +122,7 @@ struct CustomItemActionRow: View {
                 get: { action.kind },
                 set: { kind in change(CustomItemAction(id: action.id, kind: kind, title: action.title)) }
             )) {
-                ForEach(CustomItemAction.Kind.allCases, id: \.self) { kind in
+                ForEach(kinds, id: \.self) { kind in
                     Text(kind.title).tag(kind)
                 }
             }
@@ -160,6 +166,8 @@ struct CustomItemActionRow: View {
         case .shortcut:
             TextField("Shortcut name", text: binding(\.target))
                 .textFieldStyle(.roundedBorder)
+        case .panel:
+            Spacer(minLength: 0)
         }
     }
 
@@ -221,6 +229,7 @@ private extension CustomItemAction.Kind {
         case .file: "File or Folder"
         case .link: "Link"
         case .shortcut: "Shortcut"
+        case .panel: "Your Items panel"
         }
     }
 }

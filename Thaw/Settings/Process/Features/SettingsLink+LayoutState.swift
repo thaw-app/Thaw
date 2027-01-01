@@ -96,6 +96,7 @@ nonisolated enum LayoutState {
 
     struct CustomItems: Codable, Equatable {
         var items = [CustomMenuBarItem]()
+        var panel = CustomItemsPanelContents()
         var ran = 0
     }
 
