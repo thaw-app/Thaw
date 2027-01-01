@@ -6,14 +6,61 @@
 //  Licensed under the GNU GPLv3
 
 import AppKit
+import MenuBarModel
 import PlatformRuntimeKit
 import ThawAXProvider
+
+/// What the recovery reads from the icon and does to it.
+@MainActor
+protocol RecoverableItem: AnyObject {
+    var identifier: ControlItem.Identifier { get }
+    /// Nil while the item has no window.
+    var windowFrame: CGRect? { get }
+    var isAddedToMenuBar: Bool { get }
+    var showsThawIcon: Bool { get }
+    var placementBlock: ControlItem.PlacementBlock? { get set }
+    var diagLog: DiagLog { get }
+
+    @discardableResult
+    func requestMenuBarAgentPositionRefresh() -> Bool
+    func removeFromMenuBar()
+    func addToMenuBar()
+    func redraw()
+    @discardableResult
+    func republishIfUnseated() -> ControlItem.RepublishDecision
+}
+
+extension ControlItem: RecoverableItem {
+    var windowFrame: CGRect? {
+        window?.frame
+    }
+
+    var showsThawIcon: Bool {
+        configuration.showThawIcon
+    }
+
+    func redraw() {
+        updateStatusItem()
+    }
+}
 
 /// Brings Thaw's icon back when macOS leaves its window off the menu bar, one step per cooldown.
 @MainActor
 final class ControlItemRecovery {
+    /// The time and the system state the steps depend on. Tests pass their own.
+    struct Environment {
+        var now: @MainActor () -> ContinuousClock.Instant = { .now }
+        var sleep: @MainActor (Duration) async -> Void = { try? await Task.sleep(for: $0) }
+        var screenFrames: @MainActor () -> [CGRect] = { NSScreen.screens.map(\.frame) }
+        /// Nil when the switch in System Settings can't be read.
+        var systemAllowsThaw: @MainActor () -> Bool? = MenuBarAllowState.ofThaw
+        var overflowArrowFrames: @MainActor () -> [CGRect] = { MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: nil) }
+        var refreshMenuBarFullness: @MainActor () -> Void = ControlItem.refreshMenuBarFullness
+    }
+
     /// The icon owns this, so it outlives it.
-    private unowned let item: ControlItem
+    private unowned let item: any RecoverableItem
+    private let environment: Environment
 
     /// Pending re-check for a persistent off-band frame. See noteDegenerateFrame().
     private var offBandRecoveryTask: Task<Void, Never>?
@@ -22,8 +69,9 @@ final class ControlItemRecovery {
     private var offBandRecoveryCycle = 0
     private var offBandRecoveryExhausted = false
 
-    init(item: ControlItem) {
+    init(item: any RecoverableItem, environment: Environment = Environment()) {
         self.item = item
+        self.environment = environment
     }
 
     deinit {
@@ -41,8 +89,8 @@ final class ControlItemRecovery {
     /// Records why the item is still missing and returns it.
     @discardableResult
     private func notePlacementBlocked() -> ControlItem.PlacementBlock {
-        let block = ControlItem.placementBlock(systemAllowsThaw: MenuBarAllowState.ofThaw(), overflowArrowFrames: MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: nil))
-        ControlItem.refreshMenuBarFullness()
+        let block = ControlItem.placementBlock(systemAllowsThaw: environment.systemAllowsThaw(), overflowArrowFrames: environment.overflowArrowFrames())
+        environment.refreshMenuBarFullness()
         if item.placementBlock != block {
             item.placementBlock = block
             if block == .deniedBySystem {
@@ -55,7 +103,12 @@ final class ControlItemRecovery {
     }
 
     func needsOffBandRecovery(_ frame: CGRect) -> Bool {
-        OffBandRecoveryRule.needsRecovery(frame, isThawIcon: item.identifier == .visible, showsIcon: item.configuration.showThawIcon)
+        OffBandRecoveryRule.needsRecovery(
+            frame,
+            isThawIcon: item.identifier == .visible,
+            showsIcon: item.showsThawIcon,
+            screenFrames: environment.screenFrames()
+        )
     }
 
     /// Called from the geometry stream for every degenerate frame. Rearms a
@@ -64,8 +117,8 @@ final class ControlItemRecovery {
     func noteDegenerateFrame() {
         guard item.identifier == .visible else { return }
         guard !offBandRecoveryExhausted, offBandRecoveryTask == nil else { return }
-        offBandRecoveryTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+        offBandRecoveryTask = Task { @MainActor [weak self, environment] in
+            await environment.sleep(.seconds(2))
             guard let self, !Task.isCancelled else { return }
             self.offBandRecoveryTask = nil
             self.escalateIfStillOffBand()
@@ -74,19 +127,19 @@ final class ControlItemRecovery {
 
     private func escalateIfStillOffBand() {
         // A missing window is not health: an item that is added and has none counts as off-band.
-        let frame = item.window?.frame ?? (item.isAddedToMenuBar ? CGRect.zero : nil)
+        let frame = item.windowFrame ?? (item.isAddedToMenuBar ? CGRect.zero : nil)
         guard let frame, needsOffBandRecovery(frame) else { return }
-        let now = ContinuousClock.now
+        let now = environment.now()
         if let last = lastOffBandEscalation, last.duration(to: now) < ControlItem.offBandEscalationCooldown {
             noteDegenerateFrame()
             return
         }
         lastOffBandEscalation = now
         // Asked on every rung, so the first reading is in by the time the ladder is spent.
-        ControlItem.refreshMenuBarFullness()
+        environment.refreshMenuBarFullness()
 
         // Switched off in System Settings: no rung can seat the item, so only the switch is watched.
-        if MenuBarAllowState.ofThaw() == false {
+        if environment.systemAllowsThaw() == false {
             notePlacementBlocked()
             return scheduleRepublishRearmRetry()
         }
@@ -113,7 +166,7 @@ final class ControlItemRecovery {
             if wasAdded {
                 item.addToMenuBar()
             }
-            item.updateStatusItem()
+            item.redraw()
             noteDegenerateFrame()
 
         case .republishStatusItem:
@@ -139,8 +192,8 @@ final class ControlItemRecovery {
     /// A frame that reads healthy again clears the exhaustion and stops it.
     private func scheduleRepublishRearmRetry() {
         guard offBandRecoveryTask == nil else { return }
-        offBandRecoveryTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: ControlItem.republishRearmCooldown)
+        offBandRecoveryTask = Task { @MainActor [weak self, environment] in
+            await environment.sleep(ControlItem.republishRearmCooldown)
             guard let self, !Task.isCancelled else { return }
             self.offBandRecoveryTask = nil
             self.retryRepublishAfterCooldown()
@@ -151,7 +204,7 @@ final class ControlItemRecovery {
     private func retryRepublishAfterCooldown() {
         // A missing window is not health: re-register if the item is added,
         // only keep watching if the user turned it off.
-        guard let frame = item.window?.frame else {
+        guard let frame = item.windowFrame else {
             if item.isAddedToMenuBar, notePlacementBlocked() != .deniedBySystem {
                 item.republishIfUnseated()
             }
@@ -173,7 +226,7 @@ final class ControlItemRecovery {
         case .republish:
             // A fresh window is out; give the host the escalation cooldown
             // to seat it before judging the frame again.
-            lastOffBandEscalation = .now
+            lastOffBandEscalation = environment.now()
         case .exhausted:
             break
         }
@@ -197,9 +250,8 @@ final class ControlItemRecovery {
         guard offBandRecoveryExhausted || offBandRecoveryCycle > 0 || spentRepublish else {
             return
         }
-        offBandRecoveryExhausted = false
-        offBandRecoveryLevel = 0
-        offBandRecoveryCycle = 0
+        // Stopping also ends a long wait for the old geometry, which would hold back the fresh attempt.
+        stop()
         item.placementBlock = nil
         ControlItemRepublishBudget.restore(for: item.identifier)
         item.diagLog.notice(

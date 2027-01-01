@@ -40,6 +40,10 @@ The first alpha of 3.2.0, with your Mac's readings in the menu bar. Includes eve
 - With Native hiding, each widget and the unified icon can go in its own section in Layout.
 - Settings › Widgets has everything the Widgets window had, with your Mac's readings at the top, one tab for the widgets and one for the unified icon, which you can turn off on its own. Clicking the Widgets icon opens it.
 
+### Fixed
+
+- When you connect or disconnect a display while Thaw's icon is missing, Thaw tries to bring it back right away instead of after up to a minute.
+
 ## [3.1.0] - 2027-01-04
 
 **macOS 27 only · Build 147**
