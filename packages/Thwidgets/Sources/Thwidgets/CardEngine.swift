@@ -55,6 +55,8 @@ public final class CardEngine {
     @ObservationIgnored private var loop: Task<Void, Never>?
     /// The wait for the next reading, by itself so it can be cut short.
     @ObservationIgnored private var pause: Task<Void, Never>?
+    /// The latest reading asked for by each card's menu.
+    @ObservationIgnored private var menuReadings: [Card: Task<Void, Never>] = [:]
     @ObservationIgnored private var listeners: [Task<Void, Never>] = []
     /// When each card is read next, planned once the first readings are in.
     @ObservationIgnored private var due: [Card: ContinuousClock.Instant] = [:]
@@ -127,7 +129,8 @@ public final class CardEngine {
     /// Reads a card before its time, for who opened its menu. Its chart goes on.
     func read(_ card: Card) {
         guard isReading, let model = placed.first(where: { $0.card == card }) else { return }
-        Task(priority: .utility) { [reader, charted] in
+        menuReadings[card]?.cancel()
+        menuReadings[card] = Task(priority: .utility) { [reader, charted] in
             await Self.refresh([model], from: reader, continuing: charted)
         }
     }
@@ -144,6 +147,8 @@ public final class CardEngine {
         loop?.cancel()
         loop = nil
         pause?.cancel()
+        menuReadings.values.forEach { $0.cancel() }
+        menuReadings = [:]
         listeners.forEach { $0.cancel() }
         listeners = []
         due = [:]
