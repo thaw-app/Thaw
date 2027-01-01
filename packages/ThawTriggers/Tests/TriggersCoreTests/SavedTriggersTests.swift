@@ -53,6 +53,10 @@ struct SavedTriggersTests {
             other.filter { $0.key != "id" },
             other.filter { $0.key != "appBundleID" },
             other.merging(["appBundleID": " "]) { _, new in new },
+            other.merging(["appBundleID": " test.chat"]) { _, new in new },
+            other.merging(["appBundleID": "test.chat\n"]) { _, new in new },
+            other.merging(["targets": [["id": " \t", "name": "Chat"]]]) { _, new in new },
+            other.merging(["targets": [["id": "test.chat:Item", "name": " \n"]]]) { _, new in new },
             other.merging(["targets": [target, target]]) { _, new in new },
         ] {
             let data = try JSONSerialization.data(withJSONObject: ["version": 1, "rules": [rule, invalid]])

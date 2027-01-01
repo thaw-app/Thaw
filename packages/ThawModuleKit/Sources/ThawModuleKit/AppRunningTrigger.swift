@@ -13,6 +13,11 @@ public struct AppRunningTrigger: Codable, Equatable, Identifiable, Sendable {
         public var id: String
         public var name: String
 
+        fileprivate var isValid: Bool {
+            !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+
         public init(id: String, name: String) {
             self.id = id
             self.name = name
@@ -39,10 +44,11 @@ public struct AppRunningTrigger: Codable, Equatable, Identifiable, Sendable {
     }
 
     public var isValid: Bool {
-        !appBundleID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !appBundleID.isEmpty
+            && appBundleID == appBundleID.trimmingCharacters(in: .whitespacesAndNewlines)
             && !appName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !targets.isEmpty
-            && targets.allSatisfy { !$0.id.isEmpty && !$0.name.isEmpty }
+            && targets.allSatisfy(\.isValid)
             && Set(targets.map(\.id)).count == targets.count
     }
 }
