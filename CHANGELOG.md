@@ -24,6 +24,15 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.2.0-alpha.1] - 2027-01-01
+
+**macOS 27 only · Build 150**
+
+The first alpha of 3.2.0, with your Mac's readings in the menu bar. Includes everything in 3.1.0.
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
 ### New
 
 - Widgets can show live readings in the menu bar, each on its own: CPU, memory, network, battery, storage, docking station, sound, device batteries and local servers. Each one shows always or only when something needs your attention.
