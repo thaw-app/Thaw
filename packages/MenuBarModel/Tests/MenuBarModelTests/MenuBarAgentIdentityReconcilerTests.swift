@@ -141,6 +141,39 @@ struct MenuBarAgentIdentityReconcilerTests {
         #expect(result.items.map(\.bounds) == fresh.map(\.bounds))
     }
 
+    @Test("A shared slot stays available to the icon with no alternative", arguments: [true, false])
+    func sharedSlot(reverse: Bool) {
+        let previous = [
+            Self.extra("left", x: 100, width: 12),
+            Self.extra("right", x: 112, width: 12),
+        ]
+        let flexible = Self.unnamed(index: 0, x: 105, width: 12)
+        let constrained = Self.unnamed(index: 1, x: 94, width: 12)
+        let fresh = reverse ? [constrained, flexible] : [flexible, constrained]
+        let result = MenuBarAgentIdentityReconciler.reconcile(fresh: fresh, previous: previous)
+
+        #expect(result.restoredCount == 2)
+        #expect(result.items.map(\.tag.title) == (reverse ? ["left", "right"] : ["right", "left"]))
+        #expect(result.items.map(\.bounds) == fresh.map(\.bounds))
+    }
+
+    @Test("A chain of competing icons can use the free slot at the far end")
+    func chainedSlots() {
+        let previous = [
+            Self.extra("left", x: 100, width: 12),
+            Self.extra("middle", x: 112, width: 12),
+            Self.extra("right", x: 124, width: 12),
+        ]
+        let fresh = [
+            Self.unnamed(index: 0, x: 105, width: 12),
+            Self.unnamed(index: 1, x: 117, width: 12),
+            Self.unnamed(index: 2, x: 94, width: 12),
+        ]
+        let result = MenuBarAgentIdentityReconciler.reconcile(fresh: fresh, previous: previous)
+        #expect(result.restoredCount == 3)
+        #expect(result.items.map(\.tag.title) == ["middle", "right", "left"])
+    }
+
     @Test("Two previous copies of the same name cannot both donate it")
     func duplicatePreviousIdentity() {
         let previous = [

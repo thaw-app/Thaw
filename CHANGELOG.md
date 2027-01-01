@@ -26,7 +26,7 @@ the items under New and Fixed.
 
 ### Fixed
 
-- When menu bar icons briefly lose their names during a reveal, Thaw gives each name to the closest matching icon, even if macOS reports the icons out of order.
+- When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order.
 
 ## [3.1.0-rc.4] - 2027-01-01
 

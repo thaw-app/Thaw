@@ -40,7 +40,7 @@ public enum MenuBarAgentIdentityReconciler {
         let unnamed = fresh.indices.filter { fresh[$0].tag.isUnnamedMenuBarAgentExtra }
         guard !unnamed.isEmpty else { return Result(items: fresh, restoredCount: 0) }
 
-        var taken = Set(fresh.map(\.tag))
+        let taken = Set(fresh.map(\.tag))
         var matches = [SlotMatch]()
         for source in previous where isIdentifiedExtra(source) && !taken.contains(source.tag) {
             for index in unnamed {
@@ -51,16 +51,12 @@ public enum MenuBarAgentIdentityReconciler {
             }
         }
 
-        // Compare all eligible pairs before assigning names. A near miss early
-        // in the walk must not consume a later item's exact match.
+        let ordered = matches.sorted { $0.precedes($1, in: fresh) }
+        let assignments = assignSlots(ordered)
         var items = fresh
-        var restoredCount = 0
-        for match in matches.sorted(by: { $0.precedes($1, in: fresh) }) {
-            let index = match.index
-            guard items[index].tag.isUnnamedMenuBarAgentExtra,
-                  taken.insert(match.source.tag).inserted else { continue }
+        for (tag, index) in assignments {
             items[index] = MenuBarItem(
-                tag: match.source.tag,
+                tag: tag,
                 windowID: items[index].windowID,
                 ownerPID: items[index].ownerPID,
                 sourcePID: items[index].sourcePID,
@@ -69,9 +65,38 @@ public enum MenuBarAgentIdentityReconciler {
                 isOnScreen: items[index].isOnScreen,
                 isFoldedBehindNativeOverflow: items[index].isFoldedBehindNativeOverflow
             )
-            restoredCount += 1
         }
-        return Result(items: items, restoredCount: restoredCount)
+        return Result(items: items, restoredCount: assignments.count)
+    }
+
+    /// Start with the closest pairs. Only move a match if that restores
+    /// another name without leaving any previously matched item unnamed.
+    private static func assignSlots(_ ordered: [SlotMatch]) -> [MenuBarItemTag: Int] {
+        var owners = [MenuBarItemTag: Int]()
+        var assigned = Set<Int>()
+        for match in ordered where owners[match.source.tag] == nil && assigned.insert(match.index).inserted {
+            owners[match.source.tag] = match.index
+        }
+        let remaining = ordered.filter { !assigned.contains($0.index) }
+        guard !remaining.isEmpty else { return owners }
+
+        let choices = Dictionary(grouping: ordered, by: \.index)
+        func place(_ index: Int, visited: inout Set<MenuBarItemTag>) -> Bool {
+            for match in choices[index] ?? [] {
+                let tag = match.source.tag
+                guard visited.insert(tag).inserted else { continue }
+                if let owner = owners[tag], !place(owner, visited: &visited) { continue }
+                owners[tag] = index
+                return true
+            }
+            return false
+        }
+
+        for match in remaining where assigned.insert(match.index).inserted {
+            var visited = Set<MenuBarItemTag>()
+            _ = place(match.index, visited: &visited)
+        }
+        return owners
     }
 
     private struct SlotMatch {
@@ -90,7 +115,7 @@ public enum MenuBarAgentIdentityReconciler {
     }
 
     private static func isIdentifiedExtra(_ item: MenuBarItem) -> Bool {
-        item.tag.namespace == .menuBarAgent && !item.tag.isControlCenterGenericItem
+        item.tag.namespace == .menuBarAgent && !item.tag.isUnnamedMenuBarAgentExtra
             && !item.isControlItem && !item.isNativeOverflowControl
     }
 
