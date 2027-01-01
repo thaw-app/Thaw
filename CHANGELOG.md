@@ -29,6 +29,8 @@ the items under New and Fixed.
 - Siri can see the app you're using again while Thaw runs, instead of only Thaw. Reported by @Mudflapper in [#1434](https://github.com/thaw-app/Thaw/issues/1434).
 - The microphone alert and Zen Mode no longer react when macOS listens for a moment as a notification sound plays. Reported by @philsnow in [#2116](https://github.com/thaw-app/Thaw/issues/2116).
 - Module windows, such as Scripts and Triggers, no longer open on their own when Thaw restarts itself, as it can just after you log in.
+- Menu bar item names no longer appear if the pointer leaves the item during the tooltip delay.
+- Switching Spaces no longer briefly clears the menu bar appearance while repositioning its overlay. [#2101](https://github.com/thaw-app/Thaw/issues/2101)
 
 ## [3.1.0-rc.3] - 2026-12-31
 
