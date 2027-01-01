@@ -22,15 +22,15 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/KDfWjWDnR4"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/DISCORD-JOIN.svg?variant=ghost&amp;logo=discord&amp;mode=dark" /><img alt="Discord" src="https://shieldcn.dev/badge/DISCORD-JOIN.svg?variant=ghost&amp;logo=discord&amp;mode=light" /></picture></a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/thaw-app/Thaw"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/scorecard/thaw-app/Thaw.svg?variant=ghost&amp;label=SCORECARD&amp;mode=dark" /><img alt="OpenSSF Scorecard" src="https://shieldcn.dev/github/scorecard/thaw-app/Thaw.svg?variant=ghost&amp;label=SCORECARD&amp;mode=light" /></picture></a>
-  <a href="https://www.bestpractices.dev/projects/13303"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/OPENSSF-GOLD.svg?variant=ghost&amp;logo=lu:ShieldCheck&amp;mode=dark&amp;valueColor=F0B429" /><img alt="OpenSSF Best Practices Gold" src="https://shieldcn.dev/badge/OPENSSF-GOLD.svg?variant=ghost&amp;logo=lu:ShieldCheck&amp;mode=light&amp;valueColor=A87400" /></picture></a>
-  <a href="docs/VERIFYING_RELEASES.md"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SLSA-BUILD_L3.svg?variant=ghost&amp;logo=ri:GoPackage&amp;mode=dark" /><img alt="SLSA Build Level 3" src="https://shieldcn.dev/badge/SLSA-BUILD_L3.svg?variant=ghost&amp;logo=ri:GoPackage&amp;mode=light" /></picture></a>
+  <a href="https://discord.gg/KDfWjWDnR4"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Discord-Join.svg?variant=ghost&amp;logo=discord&amp;mode=dark" /><img alt="Discord" src="https://shieldcn.dev/badge/Discord-Join.svg?variant=ghost&amp;logo=discord&amp;mode=light" /></picture></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/thaw-app/Thaw"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/scorecard/thaw-app/Thaw.svg?variant=ghost&amp;label=Scorecard&amp;mode=dark" /><img alt="OpenSSF Scorecard" src="https://shieldcn.dev/github/scorecard/thaw-app/Thaw.svg?variant=ghost&amp;label=Scorecard&amp;mode=light" /></picture></a>
+  <a href="https://www.bestpractices.dev/projects/13303"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/OpenSSF-Gold.svg?variant=ghost&amp;logo=lu:ShieldCheck&amp;mode=dark&amp;valueColor=F0B429" /><img alt="OpenSSF Best Practices Gold" src="https://shieldcn.dev/badge/OpenSSF-Gold.svg?variant=ghost&amp;logo=lu:ShieldCheck&amp;mode=light&amp;valueColor=A87400" /></picture></a>
+  <a href="docs/VERIFYING_RELEASES.md"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SLSA-Build_L3.svg?variant=ghost&amp;logo=ri:GoPackage&amp;mode=dark" /><img alt="SLSA Build Level 3" src="https://shieldcn.dev/badge/SLSA-Build_L3.svg?variant=ghost&amp;logo=ri:GoPackage&amp;mode=light" /></picture></a>
 </p>
 
 <p align="center">
   <a href="https://vercel.com/open-source-program"><img alt="Vercel OSS Program" src="https://vercel.com/oss/program-badge-2026.svg" height="36" /></a>
-  <a href="https://www.producthunt.com/products/thaw-2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/FEATURED_ON-PRODUCT_HUNT.svg?variant=ghost&amp;logo=producthunt&amp;mode=dark" /><img alt="Featured on Product Hunt" src="https://shieldcn.dev/badge/FEATURED_ON-PRODUCT_HUNT.svg?variant=ghost&amp;logo=producthunt&amp;mode=light" /></picture></a>
+  <a href="https://www.producthunt.com/products/thaw-2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/Featured_on-Product_Hunt.svg?variant=ghost&amp;logo=producthunt&amp;mode=dark" /><img alt="Featured on Product Hunt" src="https://shieldcn.dev/badge/Featured_on-Product_Hunt.svg?variant=ghost&amp;logo=producthunt&amp;mode=light" /></picture></a>
 </p>
 
 <img alt="Thaw settings in Simple Mode, on the Layout page" src="docs/images/readme-hero.jpeg">
@@ -48,7 +48,7 @@ If you only want to hide menu bar items, [Punkto](https://www.getthaw.app/punkto
 ## Install
 
 <p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/group/badge/THAW_2-MACOS_15--26+badge/THAW_3-MACOS_27.svg?variant=ghost&amp;mode=dark" /><img alt="Thaw 2 for macOS 15 to 26, Thaw 3 for macOS 27" src="https://shieldcn.dev/group/badge/THAW_2-MACOS_15--26+badge/THAW_3-MACOS_27.svg?variant=ghost&amp;mode=light" /></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/group/badge/Thaw_2-macOS_15--26+badge/Thaw_3-macOS_27.svg?variant=ghost&amp;mode=dark" /><img alt="Thaw 2 for macOS 15 to 26, Thaw 3 for macOS 27" src="https://shieldcn.dev/group/badge/Thaw_2-macOS_15--26+badge/Thaw_3-macOS_27.svg?variant=ghost&amp;mode=light" /></picture>
 </p>
 
 ```sh
