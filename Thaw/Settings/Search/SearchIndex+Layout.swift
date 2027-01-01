@@ -74,24 +74,12 @@ nonisolated extension SearchIndex {
         SearchEntry(
             id: "layout.yourItems",
             title: "Your items",
-            descriptionText: String(localized: "Make menu bar items of your own that open apps, files, links or Shortcuts."),
+            descriptionText: String(localized: "Keep apps, files, links and Shortcuts in a panel under the menu bar, or in the menu bar itself."),
             pane: .menuBarLayout,
             section: "Your items",
             keywords: String(
-                localized: "item, custom, launcher, app, file, folder, link, shortcut, menu",
+                localized: "item, custom, launcher, panel, group, app, file, folder, link, shortcut, menu",
                 comment: "Words that find the Your items setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
-        ),
-        SearchEntry(
-            id: "layout.yourItemsPanel",
-            title: "Panel",
-            descriptionText: String(localized: "Shows all your items in one panel under the menu bar."),
-            pane: .menuBarLayout,
-            section: "Your items",
-            keywords: String(
-                localized: "panel, item, custom, launcher, group, app, file, link, shortcut",
-                comment: "Words that find the Your Items panel in Settings search, separated by commas."
             ).searchTerms,
             property: nil
         ),

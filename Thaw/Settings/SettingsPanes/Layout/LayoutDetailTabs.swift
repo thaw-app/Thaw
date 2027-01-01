@@ -52,7 +52,6 @@ struct LayoutDetailTabs: View {
                 ControlCenterReplacementsSection(settings: settings)
             case .yourItems:
                 CustomMenuBarItemsSection(customItems: appState.customItems)
-                CustomItemsPanelSection(customItems: appState.customItems)
             case .options:
                 LayoutSectionOptions(settings: settings, isHidingUnavailable: isHidingUnavailable)
                 LeadingBarSection(store: appState.leadingBar.store)

@@ -27,8 +27,7 @@ extension ItemsPanel {
     static func live(appState: AppState) -> ItemsPanel {
         let items = appState.customItems
         return ItemsPanel(source: ItemsPanelSource(
-            menuBarItems: { [weak items] in items?.items ?? [] },
-            groups: { [weak items] in items?.panel.contents.groups ?? [] },
+            groups: { [weak items] in items?.list.groups ?? [] },
             icon: { [weak items] in items?.iconImage(for: $0) },
             badge: { [weak items] in items?.badge(for: $0) },
             battery: ItemsPanelBattery.read,
@@ -48,9 +47,9 @@ extension ItemsPanel {
             toggle(under: NSEvent.mouseLocation.x, on: screen)
             return
         }
-        let slots = Set(appState.customItems.items.filter(\.opensPanel).compactMap(\.slotIdentity))
-        let ownIcon = appState.itemInventory.onScreenItemSnapshot.items.first { item in
-            item.isOnScreen && CustomItemSlot(tag: item.tag).map(slots.contains) == true
+        let ownSlot = appState.customItems.list.panelIcon?.slotIdentity
+        let ownIcon = ownSlot.flatMap { slot in
+            appState.itemInventory.onScreenItemSnapshot.items.first { $0.isOnScreen && CustomItemSlot(tag: $0.tag) == slot }
         }
         let midX = ItemsPanelPlacement.midX(
             under: [

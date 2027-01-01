@@ -38,15 +38,14 @@ final class CustomMenuBarItems {
     /// Exported with the settings: apps are kept by bundle identifier and files by path, so they carry over.
     static nonisolated let storeKey = "CustomMenuBarItems"
 
-    private(set) var items: [CustomMenuBarItem]
+    /// The whole list, exported too. It has a key of its own because a build without the panel drops items that
+    /// have no slot, and would save the other list without them.
+    static nonisolated let listKey = "CustomItemsPanel"
 
-    /// The items that are in the panel instead of the menu bar.
-    @ObservationIgnored let panel = CustomItemsPanelStore()
+    private(set) var list: CustomItemList
 
     /// Set in the settings process, where the app saves the items and runs their helpers.
-    @ObservationIgnored var remote: LayoutRemote? {
-        didSet { panel.remote = remote }
-    }
+    @ObservationIgnored var remote: LayoutRemote?
 
     @ObservationIgnored let launcher: ExtraHelperLauncher<CustomItemSlot>
     @ObservationIgnored var runner = CustomItemActionRunner()
@@ -73,19 +72,18 @@ final class CustomMenuBarItems {
         self.launcher = launcher
         self.folder = folder
         self.announce = announce
-        items = Defaults.store.data(forKey: Self.storeKey).flatMap { try? CustomMenuBarItem.decodeList($0) } ?? []
+        let menuBar = Defaults.store.data(forKey: Self.storeKey).flatMap { try? CustomMenuBarItem.decodeList($0) }
+        let saved = Defaults.store.data(forKey: Self.listKey).flatMap { try? JSONDecoder().decode(CustomItemList.self, from: $0) }
+        list = (saved ?? CustomItemList()).merging(menuBar: menuBar ?? [])
     }
 
     isolated deinit {
         badgeTask?.cancel()
     }
 
-    var canAdd: Bool {
-        freeSlot != nil
-    }
-
-    private var freeSlot: Int? {
-        CustomItemSlot.numbers.first { number in !items.contains { $0.slot == number } }
+    /// The items in the menu bar, the panel's icon among them.
+    var items: [CustomMenuBarItem] {
+        list.menuBarItems
     }
 
     /// Starts a helper for each item and listens for clicks. markKnown keeps a new item out of New Items.
@@ -111,60 +109,42 @@ final class CustomMenuBarItems {
         }
     }
 
-    @discardableResult
-    func add(_ kind: CustomItemAction.Kind = .app) -> CustomMenuBarItem? {
-        guard let slot = freeSlot else { return nil }
+    /// Makes one change, and starts, redraws or stops the helpers of the menu bar items it reaches.
+    func apply(_ edit: CustomItemListEdit) {
+        var changed = list
+        changed.apply(edit)
+        guard changed != list else { return }
+        let before = items
+        list = changed
         if let remote {
-            remote.send(.customItems(.add(kind)))
-            return nil
-        }
-        var item = CustomMenuBarItem.new(kind)
-        item.slot = slot
-        items.append(item)
-        persist()
-        show(item, in: .visible)
-        return item
-    }
-
-    /// Saves an edited item; its slot stays the one it was given.
-    func update(_ item: CustomMenuBarItem) {
-        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
-        var updated = item
-        updated.slot = items[index].slot
-        guard items[index] != updated else { return }
-        items[index] = updated
-        if let remote {
-            remote.send(.customItems(.update(updated)))
+            remote.send(.customItems(edit))
             return
         }
         persist()
-        publish(updated)
+        let after = items
+        for item in before where !after.contains(where: { $0.id == item.id }) {
+            item.slotIdentity.map(retire)
+        }
+        for item in after {
+            guard let old = before.first(where: { $0.id == item.id }) else {
+                show(item, in: .visible)
+                continue
+            }
+            if old != item {
+                publish(item)
+            }
+        }
     }
 
-    /// Changes the item, in the menu bar or in the panel, as it is stored now: a view's copy goes stale after its first change, so a
+    /// Changes the item as it is stored now: a view's copy goes stale after its first change, so a
     /// control that makes two in a row would undo the first.
     func edit(_ id: UUID, _ change: (inout CustomMenuBarItem) -> Void) {
-        if var item = items.first(where: { $0.id == id }) {
-            change(&item)
-            update(item)
-        } else if var item = panel.contents.item(id) {
-            change(&item)
-            panel.apply(.updateItem(item))
-        }
+        guard var item = list.item(id) else { return }
+        change(&item)
+        apply(.updateItem(item))
     }
 
-    func remove(id: UUID) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else {
-            panel.apply(.removeItem(id))
-            return
-        }
-        let item = items.remove(at: index)
-        if let remote {
-            remote.send(.customItems(.remove(id)))
-            return
-        }
-        persist()
-        guard let slot = item.slotIdentity else { return }
+    private func retire(_ slot: CustomItemSlot) {
         forgetCustomName(of: slot)
         guard isStarted else { return }
         shownBadges[slot.number] = nil
@@ -209,7 +189,7 @@ final class CustomMenuBarItems {
     }
 
     var badgeApps: Set<String> {
-        Set((items + panel.contents.items).compactMap(badgeApp(for:)))
+        Set(list.items.compactMap(badgeApp(for:)))
     }
 
     /// The app whose badge an item of this bundle shows: the bundle's own, or for one of these items the
@@ -302,9 +282,9 @@ final class CustomMenuBarItems {
     }
 
     /// In the settings process, shows the items as the app has them.
-    func mirror(_ shown: [CustomMenuBarItem]) {
-        if items != shown {
-            items = shown
+    func mirror(_ shown: CustomItemList) {
+        if list != shown {
+            list = shown
         }
     }
 
@@ -312,8 +292,11 @@ final class CustomMenuBarItems {
         if let data = try? JSONEncoder().encode(items) {
             Defaults.store.set(data, forKey: Self.storeKey)
         }
+        if let data = try? JSONEncoder().encode(list) {
+            Defaults.store.set(data, forKey: Self.listKey)
+        }
         let labels = Dictionary(items.compactMap { item in
-            item.slotIdentity.map { ($0.bundleIdentifier, item.name) }
+            item.slotIdentity.map { ($0.bundleIdentifier, item.displayName) }
         }, uniquingKeysWith: { first, _ in first })
         guard labels != Defaults.store.dictionary(forKey: CustomItemSlot.labelsKey) as? [String: String] else { return }
         Defaults.store.set(labels, forKey: CustomItemSlot.labelsKey)

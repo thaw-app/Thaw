@@ -19,7 +19,7 @@ nonisolated enum LayoutCommand: Codable, Equatable {
 
     case groups(LayoutGroupCommand)
     case spacers(LayoutSpacerCommand)
-    case customItems(CustomItemCommand)
+    case customItems(CustomItemListEdit)
     case items(LayoutItemCommand)
     case page(LayoutPageCommand)
     /// Undoes the latest step, or nothing when removal names another one.
@@ -78,13 +78,6 @@ nonisolated enum LayoutSpacerCommand: Codable, Equatable {
     case setMark(MenuBarSpacer.Mark, of: UUID)
     case setText(String, of: UUID)
     case setColor(ThawColor?, of: UUID)
-}
-
-nonisolated enum CustomItemCommand: Codable, Equatable {
-    case add(CustomItemAction.Kind)
-    case update(CustomMenuBarItem)
-    case remove(UUID)
-    case panel(CustomItemsPanelEdit)
 }
 
 nonisolated enum LayoutItemCommand: Codable, Equatable {

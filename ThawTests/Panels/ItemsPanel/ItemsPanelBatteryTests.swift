@@ -54,7 +54,7 @@ struct ItemsPanelBatteryTests {
         let state = ItemsPanelState()
         state.battery = battery(62, minutes: 190)
         let source = ItemsPanelSource(
-            menuBarItems: { [] }, groups: { [] }, icon: { _ in nil }, badge: { _ in nil }, run: { _ in }, openSettings: {}
+            groups: { [] }, icon: { _ in nil }, badge: { _ in nil }, run: { _ in }, openSettings: {}
         )
         let view = ItemsPanelView(source: source, state: state, press: { _ in }, openSettings: {})
         let texts = await OffscreenRender(AnyView(view), size: CGSize(width: 400, height: 300)).texts(once: "Open Settings…")

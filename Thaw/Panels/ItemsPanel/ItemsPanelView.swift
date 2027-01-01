@@ -10,8 +10,7 @@ import ThawUI
 
 /// What the panel shows and does, handed in by whoever opens it.
 struct ItemsPanelSource {
-    var menuBarItems: () -> [CustomMenuBarItem]
-    var groups: () -> [CustomItemsPanelContents.Group]
+    var groups: () -> [CustomItemList.Group]
     var icon: (CustomMenuBarItem) -> NSImage?
     var badge: (CustomMenuBarItem) -> String?
     /// Read at each opening; nil on a Mac without a battery.
@@ -41,7 +40,7 @@ struct ItemsPanelView: View {
     private static let rowsBeforeScrolling = 12
 
     var body: some View {
-        let sections = ItemsPanelRows.sections(menuBar: source.menuBarItems(), groups: source.groups(), expanded: state.expanded)
+        let sections = ItemsPanelRows.sections(groups: source.groups(), expanded: state.expanded)
         VStack(alignment: .leading, spacing: 0) {
             if let battery = state.battery {
                 batteryLine(battery)

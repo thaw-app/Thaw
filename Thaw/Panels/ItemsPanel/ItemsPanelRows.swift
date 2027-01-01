@@ -29,22 +29,19 @@ nonisolated struct ItemsPanelSection: Equatable, Identifiable {
 }
 
 nonisolated enum ItemsPanelRows {
-    /// The menu bar's items have no group of their own, so theirs has a fixed id.
-    private static let menuBarGroup = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1))
-
-    /// The menu bar's items, then the panel's groups. Items with nothing to run, and groups left empty, are left out.
-    static func sections(menuBar: [CustomMenuBarItem], groups: [CustomItemsPanelContents.Group], expanded: Set<UUID>) -> [ItemsPanelSection] {
-        ([CustomItemsPanelContents.Group(id: menuBarGroup, items: menuBar)] + groups).compactMap { group in
+    /// Items with nothing to run, and groups left empty, are left out.
+    static func sections(groups: [CustomItemList.Group], expanded: Set<UUID>) -> [ItemsPanelSection] {
+        groups.compactMap { group in
             let rows = group.items.flatMap { rows(for: $0, isExpanded: expanded.contains($0.id)) }
             return rows.isEmpty ? nil : ItemsPanelSection(id: group.id, title: group.name, rows: rows)
         }
     }
 
     private static func rows(for item: CustomMenuBarItem, isExpanded: Bool) -> [ItemsPanelRow] {
-        // The action that opens this panel has nothing to do in it.
+        // An action that opens this panel has nothing to do in it.
         let actions = item.runnableActions.filter { $0.kind != .panel }
         guard let first = actions.first else { return [] }
-        let title = item.name.isEmpty ? first.menuTitle : item.name
+        let title = item.displayName
         guard item.click == .showMenu else {
             return [ItemsPanelRow(id: item.id, title: title, item: item, press: .run(first))]
         }
