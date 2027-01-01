@@ -15,7 +15,6 @@
   <a href="https://www.getthaw.app/features"><strong>Features</strong></a> ·
   <a href="https://www.getthaw.app/docs/thaw"><strong>Documentation</strong></a> ·
   <a href="https://www.getthaw.app/faq"><strong>FAQ</strong></a> ·
-  <a href="https://www.getthaw.app/changelog"><strong>Changelog</strong></a> ·
   <a href="https://www.getthaw.app/roadmap"><strong>Roadmap</strong></a> ·
   <a href="https://www.getthaw.app/trust"><strong>Trust Center</strong></a> ·
   <a href="https://www.getthaw.app/community"><strong>Community</strong></a> ·
