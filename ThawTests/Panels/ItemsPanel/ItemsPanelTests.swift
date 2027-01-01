@@ -20,31 +20,30 @@ struct ItemsPanelRowsTests {
     private let single = CustomMenuBarItem(name: "", actions: [notes])
     private let menu = CustomMenuBarItem(name: "Work", click: .showMenu, actions: [panel, notes, docs])
 
-    @Test("Lists the menu bar's items, then the groups, without the panel's own icon or anything unfinished")
+    @Test("Lists the groups, without an item that only opens the panel or anything unfinished")
     func sections() {
         let icon = CustomMenuBarItem(slot: 1, name: "Panel", actions: [Self.panel])
         let unfinished = CustomMenuBarItem(name: "New", actions: [CustomItemAction(kind: .app)])
         let sections = ItemsPanelRows.sections(
-            menuBar: [icon, single],
-            groups: [.init(name: "Empty", items: [unfinished]), .init(name: "Home", items: [menu])],
+            groups: [.init(items: [icon, single]), .init(name: "Empty", items: [unfinished]), .init(name: "Home", items: [menu])],
             expanded: []
         )
         #expect(sections.map(\.title) == ["", "Home"])
         #expect(sections.map { $0.rows.map(\.title) } == [["Notes"], ["Work"]], "an item without a name takes its action's")
         #expect(sections[0].rows[0].press == .run(Self.notes) && sections[1].rows[0].press == .expand)
-        #expect(ItemsPanelRows.sections(menuBar: [icon], groups: [], expanded: []).isEmpty)
+        #expect(ItemsPanelRows.sections(groups: [.init(items: [icon])], expanded: []).isEmpty)
     }
 
     @Test("An open menu item lists its actions under it")
     func expanded() {
-        let rows = ItemsPanelRows.sections(menuBar: [], groups: [.init(items: [menu])], expanded: [menu.id]).flatMap(\.rows)
+        let rows = ItemsPanelRows.sections(groups: [.init(items: [menu])], expanded: [menu.id]).flatMap(\.rows)
         #expect(rows.map(\.title) == ["Work", "Notes", "Docs"])
         #expect(rows.last?.press == .run(Self.docs) && rows.last?.item == nil)
     }
 
     @Test("The arrow keys go around at the ends")
     func arrows() {
-        let rows = ItemsPanelRows.sections(menuBar: [], groups: [.init(items: [single, menu])], expanded: []).flatMap(\.rows)
+        let rows = ItemsPanelRows.sections(groups: [.init(items: [single, menu])], expanded: []).flatMap(\.rows)
         #expect(ItemsPanelRows.next(from: nil, down: true, in: rows) == single.id)
         #expect(ItemsPanelRows.next(from: nil, down: false, in: rows) == menu.id)
         #expect(ItemsPanelRows.next(from: menu.id, down: true, in: rows) == single.id)
@@ -104,7 +103,6 @@ struct ItemsPanelTests {
     private func panel(_ items: [CustomMenuBarItem], ran: Ran) -> ItemsPanel {
         ItemsPanel(
             source: ItemsPanelSource(
-                menuBarItems: { [] },
                 groups: { [.init(name: "Home", items: items)] },
                 icon: { _ in NSImage(systemSymbolName: "star", accessibilityDescription: nil) },
                 badge: { _ in "3" },

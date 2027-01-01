@@ -14,7 +14,7 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
     }
 
     let id: UUID
-    /// Which of the fixed helper bundles draws the item, 1 to 4. Nil for an item in the panel.
+    /// Which of the fixed helper bundles draws the item, 1 to 4. Nil for an item only the panel shows.
     var slot: Int?
     var name: String
     /// The icon in GroupFolders.Style's stored form.
@@ -53,13 +53,29 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
 
     static let defaultSymbol = "star"
 
-    /// An item as Add makes one: with one action of kind, still to be filled in unless it opens the panel.
+    /// A new icon for the panel.
+    static func newPanelIcon() -> CustomMenuBarItem {
+        CustomMenuBarItem(
+            name: String(localized: "Your Items"),
+            appearance: .init(icon: ["symbol": "square.grid.2x2"]),
+            actions: [CustomItemAction(kind: .panel)]
+        )
+    }
+
+    /// A new item of a kind that is typed in, still to be filled in.
     static func new(_ kind: CustomItemAction.Kind) -> CustomMenuBarItem {
-        let actions = [CustomItemAction(kind: kind)]
-        guard kind == .panel else {
-            return CustomMenuBarItem(name: String(localized: "Untitled"), actions: actions)
-        }
-        return CustomMenuBarItem(name: String(localized: "Your Items"), appearance: .init(icon: ["symbol": "square.grid.2x2"]), actions: actions)
+        let symbol = kind == .link ? "link" : "square.stack.3d.up"
+        return CustomMenuBarItem(name: "", appearance: .init(icon: ["symbol": symbol]), actions: [CustomItemAction(kind: kind)])
+    }
+
+    /// A new item for an app, file or folder that was picked, named and drawn after it.
+    static func opening(_ url: URL, as kind: CustomItemAction.Kind) -> CustomMenuBarItem {
+        let name = kind == .app ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
+        return CustomMenuBarItem(
+            name: name,
+            appearance: .init(icon: ["symbol": url.hasDirectoryPath && kind == .file ? "folder" : "doc"], usesAppIcon: kind == .app),
+            actions: [CustomItemAction(kind: kind).choosing(url)]
+        )
     }
 
     /// Fields a newer or older build doesn't write keep their defaults, and an action this
@@ -81,10 +97,23 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
         slot.flatMap(CustomItemSlot.init(number:))
     }
 
-    var withoutSlot: CustomMenuBarItem {
+    func withSlot(_ slot: Int?) -> CustomMenuBarItem {
         var item = self
-        item.slot = nil
+        item.slot = slot
         return item
+    }
+
+    /// What the item is called: its name, or what it opens while it has none.
+    var displayName: String {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty {
+            return name
+        }
+        guard let action = runnableActions.first else { return String(localized: "Untitled") }
+        if action.kind == .link, action.title.isEmpty, let host = CustomItemActionResolver.link(from: action.target)?.host() {
+            return host
+        }
+        return action.menuTitle
     }
 
     /// The actions settings show: all of them for a menu, only the first for a click. Others stay
@@ -98,9 +127,9 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
         activeActions.filter(\.isComplete)
     }
 
-    /// Whether a click or a menu entry opens the panel.
-    var opensPanel: Bool {
-        runnableActions.contains { $0.kind == .panel }
+    /// Whether all it does is open the panel.
+    var isPanelIcon: Bool {
+        !actions.isEmpty && actions.allSatisfy { $0.kind == .panel }
     }
 
     /// The first action that opens an app, whose icon the item can show.
@@ -116,7 +145,7 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
     /// What the helper draws: the name, the badge, and the menu entries when a click opens a menu.
     func helperDescription(isTemplate: Bool, badge: String? = nil) -> CustomItemDescription {
         CustomItemDescription(
-            name: name,
+            name: displayName,
             isTemplate: isTemplate,
             menu: click == .showMenu ? runnableActions.map(\.menuTitle) : nil,
             badge: badge
@@ -177,6 +206,15 @@ nonisolated struct CustomItemAction: Codable, Equatable, Identifiable {
         target = try container.decodeIfPresent(String.self, forKey: .target) ?? ""
         path = try container.decodeIfPresent(String.self, forKey: .path)
         title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
+    }
+
+    /// Apps by bundle identifier with the path as a fallback, files by path, so an export works on another Mac.
+    func choosing(_ url: URL) -> CustomItemAction {
+        var chosen = self
+        let path = url.path(percentEncoded: false)
+        chosen.target = kind == .app ? Bundle(url: url)?.bundleIdentifier ?? "" : path
+        chosen.path = kind == .app ? path : nil
+        return chosen
     }
 
     private var trimmedTarget: String {

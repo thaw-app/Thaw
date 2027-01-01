@@ -19,7 +19,7 @@ struct LayoutCommandRunner {
         switch command {
         case let .groups(command): run(command)
         case let .spacers(command): run(command)
-        case let .customItems(command): run(command)
+        case let .customItems(edit): run(edit)
         case let .items(command): run(command)
         case let .page(command): run(command)
         case let .undo(removal):
@@ -146,18 +146,13 @@ struct LayoutCommandRunner {
         }
     }
 
-    private func run(_ command: CustomItemCommand) {
+    private func run(_ edit: CustomItemListEdit) {
         let customItems = appState.customItems
-        switch command {
-        case let .add(kind): customItems.add(kind)
-        case let .remove(id): customItems.remove(id: id)
-        case let .update(item):
-            customItems.update(Self.checked(item, current: customItems.items.first { $0.id == item.id }))
-        case let .panel(.updateItem(item)):
-            customItems.panel.apply(.updateItem(Self.checked(item, current: customItems.panel.contents.item(item.id))))
-        case let .panel(edit):
-            customItems.panel.apply(edit)
+        guard case let .updateItem(item) = edit else {
+            customItems.apply(edit)
+            return
         }
+        customItems.apply(.updateItem(Self.checked(item, current: customItems.list.item(item.id))))
     }
 
     /// An image the page couldn't have picked leaves the icon as it is.

@@ -112,7 +112,7 @@ final class ItemsPanel {
     /// The keys the panel answers; nil for a key it took.
     func handle(_ event: NSEvent) -> NSEvent? {
         guard let key = IconPaneKey(keyCode: event.keyCode, modifiers: event.modifierFlags) else { return event }
-        let rows = ItemsPanelRows.sections(menuBar: source.menuBarItems(), groups: source.groups(), expanded: state.expanded).flatMap(\.rows)
+        let rows = ItemsPanelRows.sections(groups: source.groups(), expanded: state.expanded).flatMap(\.rows)
         switch key {
         case .escape: close()
         case .up, .down:
