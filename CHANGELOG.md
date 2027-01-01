@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- The Modules page now warns when Triggers can’t read its saved rules instead of listing rules that won’t run.
+
 ## [3.1.0-rc.4] - 2027-01-01
 
 **macOS 27 only · Build 146**

@@ -7,6 +7,7 @@
 
 import Foundation
 
+/// A rule that keeps selected menu bar items visible while its app runs.
 public struct AppRunningTrigger: Codable, Equatable, Identifiable, Sendable {
     public struct Target: Codable, Equatable, Identifiable, Sendable {
         public var id: String
