@@ -145,13 +145,8 @@ struct ControlItemRecoveryTests {
         #expect(time.waits.last == .seconds(2))
         #expect(icon.placementBlock == nil)
         icon.steps = []
-        let changed = time.now
-        for _ in 0 ..< 10 where icon.steps.isEmpty {
-            await time.pass()
-        }
-        #expect(icon.steps.first == "nudge")
-        // Steps keep their distance, so the first one may still wait for it.
-        #expect(changed.duration(to: time.now) <= ControlItem.offBandEscalationCooldown + .seconds(2))
+        await time.pass()
+        #expect(icon.steps == ["nudge"])
         recovery.stop()
         await time.pass()
     }
