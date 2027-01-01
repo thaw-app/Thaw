@@ -15,6 +15,14 @@ struct OverlayLevelTests {
     private let statusLevel = Int(CGWindowLevelForKey(.statusWindow))
     private let mainMenuLevel = Int(CGWindowLevelForKey(.mainMenuWindow))
 
+    @Test("Only a visible desktop overlay keeps its opacity during positioning", .bug("https://github.com/thaw-app/Thaw/issues/2101"))
+    func opacityDuringPositioning() {
+        #expect(!MenuBarOverlayPanel.shouldStartTransparent(isVisible: true, isFullscreenSpace: false))
+        #expect(MenuBarOverlayPanel.shouldStartTransparent(isVisible: false, isFullscreenSpace: false))
+        #expect(MenuBarOverlayPanel.shouldStartTransparent(isVisible: true, isFullscreenSpace: true))
+        #expect(MenuBarOverlayPanel.shouldStartTransparent(isVisible: false, isFullscreenSpace: true))
+    }
+
     @Test("On the desktop an appearance sits just under the status items")
     func desktopLevel() {
         let level = MenuBarOverlayPanel.overlayLevel(hasAppearance: true, isFullscreenSpace: false)
