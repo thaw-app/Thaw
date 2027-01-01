@@ -271,9 +271,19 @@ struct CardChoiceTests {
         let before = (1 ... 6).map { AppUse.Process(pid: $0, path: "", processorTime: .seconds(100)) }
         let after = (1 ... 7).map { AppUse.Process(pid: $0, path: "", processorTime: .seconds(100) + .milliseconds(Int($0) * 100)) }
         let section = AppUse.processorSection(before, after, available: .seconds(10), apps: apps)
-        // The seventh started in between, so what it used before is unknown.
+        // The seventh couldn't be read before and has used more than fits in between, so its share is unknown.
         #expect(section?.items.map(\.title) == ["App 6", "App 5", "App 4", "App 3", "App 2"].enumerated().map { "\($1): \((0.06 - Double($0) / 100).formatted(.percent.precision(.fractionLength(0))))" })
         #expect(section?.items.first?.actionTitle == "Quit App 6")
+    }
+
+    @Test func `an app that opened during the measure counts with all it used`() {
+        let apps = (1 ... 2).map { RunningApp(pid: $0, name: "App \($0)", path: nil) }
+        let before = [AppUse.Process(pid: 1, path: "", processorTime: .seconds(100))]
+        let after = [AppUse.Process(pid: 1, path: "", processorTime: .seconds(101)), AppUse.Process(pid: 2, path: "", processorTime: .seconds(5))]
+        let section = AppUse.processorSection(before, after, available: .seconds(10), apps: apps)
+        #expect(section?.items.map(\.actionTitle) == ["Quit App 2", "Quit App 1"])
+        let shares = [0.5, 0.1].map { $0.formatted(.percent.precision(.fractionLength(0))) }
+        #expect(section?.items.map(\.title) == ["App 2: \(shares[0])", "App 1: \(shares[1])"])
     }
 
     @Test func `an idle app isn't offered to quit`() {
