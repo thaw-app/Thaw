@@ -48,6 +48,7 @@ enum MenuBarAgentLayoutWait {
     ///     agent dropped the write and the wait ends. Once anything moves, the
     ///     wait runs its course.
     ///   - timing: The clock the deadlines are read against, and the sleep between polls.
+    ///   - isCurrent: Whether the caller still needs the result, checked before each read and sleep.
     ///   - enumerate: Reads the bar; nil means the read was unavailable.
     ///   - isSatisfied: Whether the bar already shows the write.
     static func run(
@@ -56,9 +57,13 @@ enum MenuBarAgentLayoutWait {
         interval: Duration,
         earlyBailProbe: Duration? = nil,
         timing: Timing = Timing(),
+        isCurrent: () -> Bool = { true },
         enumerate: () async -> [MenuBarItem]?,
         isSatisfied: ([MenuBarItem]) -> Bool
     ) async -> Result {
+        guard isCurrent() else {
+            return Result(items: [], barMoved: false, cancelled: true, observationUnavailable: true)
+        }
         guard var liveItems = await enumerate() else {
             return Result(
                 items: [], barMoved: false, cancelled: Task.isCancelled, observationUnavailable: true
@@ -80,6 +85,9 @@ enum MenuBarAgentLayoutWait {
         }
 
         while timing.now() < deadline {
+            guard isCurrent() else {
+                return Result(items: liveItems, barMoved: barMoved, cancelled: true, observationUnavailable: false)
+            }
             do {
                 try await timing.sleep(interval)
             } catch {
@@ -91,6 +99,9 @@ enum MenuBarAgentLayoutWait {
                     cancelled: true,
                     observationUnavailable: false
                 )
+            }
+            guard isCurrent() else {
+                return Result(items: liveItems, barMoved: barMoved, cancelled: true, observationUnavailable: false)
             }
             guard let observedItems = await enumerate() else {
                 return Result(
