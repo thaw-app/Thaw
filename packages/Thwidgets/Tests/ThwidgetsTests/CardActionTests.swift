@@ -276,6 +276,15 @@ struct CardChoiceTests {
         #expect(section?.items.first?.actionTitle == "Quit App 6")
     }
 
+    @Test func `an idle app isn't offered to quit`() {
+        let apps = (1 ... 3).map { RunningApp(pid: $0, name: "App \($0)", path: nil) }
+        let before = (1 ... 3).map { AppUse.Process(pid: $0, path: "", processorTime: .seconds(100)) }
+        var after = before
+        after[1].processorTime += .seconds(1)
+        #expect(AppUse.processorSection(before, after, available: .seconds(10), apps: apps)?.items.map(\.actionTitle) == ["Quit App 2"])
+        #expect(AppUse.processorSection(before, before, available: .seconds(10), apps: apps) == nil)
+    }
+
     @Test func `a process's time and memory are what the system says of it`() throws {
         var usage = rusage()
         getrusage(RUSAGE_SELF, &usage)

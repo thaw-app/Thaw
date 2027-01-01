@@ -125,7 +125,8 @@ final class AudioWatcher: Sendable {
 
     private init() {}
 
-    /// The state now. The first call waits for it, and later ones never do.
+    /// The state now. The first call waits for it, and so does one after a change that nobody listened for or
+    /// a read that failed. Call it off the main actor.
     var snapshot: AudioSnapshot? {
         if let snapshot = state.withLock({ $0.isStale ? nil : $0.snapshot }) {
             return snapshot
