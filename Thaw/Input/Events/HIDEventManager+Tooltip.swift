@@ -13,28 +13,24 @@ import ThawCapture
 extension HIDEventManager {
     // MARK: Menu Bar Tooltips
 
+    private func hoveredTooltipTarget(on screen: NSScreen) -> (windowID: CGWindowID, bounds: CGRect)? {
+        guard isMouseInsideMenuBar(screen: screen), let pointer = MouseHelpers.locationCoreGraphics else { return nil }
+        return drawnSeat(at: pointer)
+    }
+
     func handleMenuBarTooltip(appState: AppState, screen: NSScreen) {
         guard ScreenCapture.hasCachedScreenRecordingPermission, configuration.showMenuBarTooltips else {
             return
         }
 
-        guard
-            isMouseInsideMenuBar(screen: screen),
-            let mouseLocation = MouseHelpers.locationCoreGraphics,
-            let hoveredEntry = drawnSeat(at: mouseLocation)
-        else {
+        guard let hoveredEntry = hoveredTooltipTarget(on: screen) else {
             dismissMenuBarTooltip()
             return
         }
 
         let hoveredID = hoveredEntry.windowID
 
-        if hoveredID == tooltipHoveredWindowID {
-            return
-        }
-
-        dismissMenuBarTooltip()
-        tooltipHoveredWindowID = hoveredID
+        guard beginTooltipHover(for: hoveredID) else { return }
 
         let delay = configuration.tooltipDelay
         tooltipTask = Task {
@@ -43,8 +39,7 @@ extension HIDEventManager {
             }
             try Task.checkCancellation()
 
-            // Re-read the cached bounds to pick up any cache rebuilds during the delay.
-            guard let target = drawnSeat(at: mouseLocation), target.windowID == hoveredID else { return }
+            guard let bounds = confirmedTooltipBounds(at: hoveredTooltipTarget(on: screen)) else { return }
 
             let allItems = appState.itemManager.managedItems
             let item = allItems.first(where: { $0.windowID == hoveredID })
@@ -62,7 +57,7 @@ extension HIDEventManager {
             }
 
             // Convert top-left Core Graphics bounds to bottom-left AppKit coordinates for the panel.
-            guard let appKitBounds = NSScreen.cocoaRect(fromCG: target.bounds) else { return }
+            guard let appKitBounds = NSScreen.cocoaRect(fromCG: bounds) else { return }
             let appKitOrigin = CGPoint(x: appKitBounds.midX, y: appKitBounds.minY)
 
             CustomTooltipPanel.shared.show(
@@ -72,6 +67,23 @@ extension HIDEventManager {
                 owner: MenuBarItemHoverReadouts.nameTooltipOwner
             )
         }
+    }
+
+    func beginTooltipHover(for windowID: CGWindowID) -> Bool {
+        guard windowID != tooltipHoveredWindowID else { return false }
+        if tooltipHoveredWindowID != nil { dismissMenuBarTooltip() }
+        tooltipHoveredWindowID = windowID
+        return true
+    }
+
+    /// Menu tracking can take the pointer off the item without delivering a move to Thaw.
+    func confirmedTooltipBounds(at target: (windowID: CGWindowID, bounds: CGRect)?) -> CGRect? {
+        guard let target, target.windowID == tooltipHoveredWindowID else {
+            tooltipHoveredWindowID = nil
+            tooltipTask = nil
+            return nil
+        }
+        return target.bounds
     }
 
     /// Only dismisses panels owned by the menu bar tooltip handler.

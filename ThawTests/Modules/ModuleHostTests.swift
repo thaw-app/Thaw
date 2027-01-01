@@ -24,6 +24,8 @@ struct ModuleHostTests {
         var launched: [URL] = []
         var windowsShown: [URL] = []
         var terminated: [pid_t] = []
+        /// Modules that outlived the Thaw that launched them.
+        var alreadyRunning: [URL: pid_t] = [:]
         /// Processes that quit before their launch returned.
         var exitedAtLaunch: Set<pid_t> = []
         var waits: [TimeInterval] = []
@@ -79,6 +81,7 @@ struct ModuleHostTests {
                     nextPID += 1
                     return nextPID
                 },
+                runningCopy: { [unowned self] in alreadyRunning[$0] },
                 terminate: { [unowned self] in terminated.append($0) },
                 isRunning: { [unowned self] in !exitedAtLaunch.contains($0) },
                 now: { [unowned self] in clock },
@@ -135,6 +138,23 @@ struct ModuleHostTests {
 
         #expect(system.windowsShown == [url])
         #expect(host.modules[url]?.state == .running(101), "The process is tracked, so it is restarted and its quit reported")
+    }
+
+    @Test("A module that outlived Thaw's restart is taken over, and opened only when its window is asked for")
+    func takesOverARunningModule() async {
+        let system = FakeSystem()
+        let url = system.addModule("triggers")
+        system.alreadyRunning[url] = 7
+        let host = makeHost(system)
+
+        await host.startAll()
+
+        #expect(system.launched.isEmpty)
+        #expect(host.modules[url]?.state == .running(7))
+
+        await host.openWindow(of: .triggers)
+
+        #expect(system.windowsShown == [url])
     }
 
     @Test("Refresh drops modules whose bundle is gone")
