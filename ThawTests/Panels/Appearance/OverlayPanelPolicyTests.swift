@@ -29,6 +29,17 @@ struct OverlayLevelTests {
         #expect(level.rawValue == statusLevel - 1)
     }
 
+    @Test("Edge glass stays below the app menu and status items", arguments: [false, true])
+    func edgeGlassLevel(isFullscreenSpace: Bool) {
+        let level = MenuBarOverlayPanel.overlayLevel(
+            hasAppearance: true,
+            isFullscreenSpace: isFullscreenSpace,
+            usesEdgeGlass: true
+        )
+        #expect(level.rawValue == mainMenuLevel - 1)
+        #expect(level.rawValue < statusLevel)
+    }
+
     @Test("In a fullscreen Space an appearance sits under the menu bar itself")
     func fullscreenLevel() {
         let level = MenuBarOverlayPanel.overlayLevel(hasAppearance: true, isFullscreenSpace: true)

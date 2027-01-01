@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- The Edge glass effect sits behind application menu text on desktop Spaces.
+
 ## [3.1.0-rc.4] - 2027-01-01
 
 **macOS 27 only · Build 146**
