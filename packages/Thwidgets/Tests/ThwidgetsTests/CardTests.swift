@@ -126,6 +126,26 @@ extension CardEngineTests {
         let engine = CardEngine(surface: .window, store: try temporaryStore(), reader: CountingReader(missing: [.battery]))
         #expect(engine.models.map(\.card) == [.cpu, .memory, .network, .storage, .dock, .audio, .devices, .ports])
     }
+
+    @Test func `opening a card's menu adds to its chart`() async throws {
+        let reader = CountingReader()
+        let engine = CardEngine(surface: .window, store: try temporaryStore(), reader: reader, firstReadingDelay: .zero)
+        let cpu = try #require(engine.models.first { $0.card == .cpu })
+        var charts: [CardContent.Graphic?] = []
+        cpu.onReading = { charts.append(cpu.content?.graphic) }
+        engine.isMounted = true
+        engine.isPresented = true
+        try await wait { charts.count == 1 }
+        // The pass that took the first reading notes the card as charted right after it.
+        await Task.yield()
+        engine.read(.cpu)
+        try await wait { charts.count >= 2 }
+        #expect(charts.prefix(2) == [.chart([50]), .chart([50, 50])])
+        // The regular readings ask for every card, and the menu only for its own.
+        let asked = await reader.asked
+        #expect(asked.count(where: { $0 == .cpu }) > asked.count(where: { $0 == .memory }))
+        engine.isPresented = false
+    }
 }
 
 struct CardSettingsTests {
@@ -212,6 +232,16 @@ struct CardAlertSettingsTests {
         try store.place(.memory, .menuBar)
         #expect(store.load().placement(of: .memory) == .menuBar)
         #expect(try String(contentsOf: URL(filePath: store.path + ".damaged"), encoding: .utf8) == damaged)
+    }
+
+    @Test func `each file that makes no sense is kept`() throws {
+        let damaged = ["first", "second", "third"]
+        for text in damaged {
+            try write(text)
+            try store.place(.memory, .menuBar)
+        }
+        let kept = try [".damaged", ".damaged-2", ".damaged-3"].map { try String(contentsOf: URL(filePath: store.path + $0), encoding: .utf8) }
+        #expect(kept == damaged)
     }
 
     @Test func `a file from before there was a choice keeps its meaning`() throws {

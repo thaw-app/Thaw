@@ -174,7 +174,9 @@ struct DockTracker {
             downSince[link.id] = since
             if !failing.contains(link.id), now - since >= Self.failureDelay {
                 failing.insert(link.id)
-                let tries = attempts[link.name].map { $0 == 1 ? " after 1 link attempt" : " after \($0) link attempts" } ?? ""
+                // The system's log only names the monitor, so with two of the same name the tries could be either's.
+                let isOnlyOne = new.links.count(where: { $0.name == link.name }) == 1
+                let tries = (isOnlyOne ? attempts[link.name] : nil).map { $0 == 1 ? " after 1 link attempt" : " after \($0) link attempts" } ?? ""
                 events.append("\(link.name) has no video link\(tries)")
             }
         }

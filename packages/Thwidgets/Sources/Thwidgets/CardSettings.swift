@@ -177,7 +177,18 @@ public struct CardSettingsStore: Sendable {
         guard FileManager.default.fileExists(atPath: path) else { return }
         let data = try Data(contentsOf: file)
         guard (try? JSONDecoder().decode([CardSettings.Entry].self, from: data)) == nil else { return }
-        try data.write(to: file.appendingPathExtension("damaged"), options: .atomic)
+        try data.write(to: unusedDamagedFile(), options: .atomic)
+    }
+
+    /// A name no earlier damaged file has: Cards.json.damaged, then Cards.json.damaged-2 and so on.
+    private func unusedDamagedFile() -> URL {
+        var candidate = file.appendingPathExtension("damaged")
+        var number = 2
+        while FileManager.default.fileExists(atPath: candidate.path(percentEncoded: false)) {
+            candidate = file.appendingPathExtension("damaged-\(number)")
+            number += 1
+        }
+        return candidate
     }
 
     /// Holds off saves by any process until the result is closed. Each save replaces the file, so the folder is locked.

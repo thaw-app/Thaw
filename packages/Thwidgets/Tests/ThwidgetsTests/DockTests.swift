@@ -32,6 +32,17 @@ struct DockTests {
         #expect(tracker.sample == .dock(name: nil, monitors: 1, failing: nil))
     }
 
+    @Test func `tries aren't told when two monitors share a name`() {
+        var tracker = DockTracker()
+        let twins = ["2", "3"].map { id in
+            VideoLink(id: id, monitor: "MSI", port: "USB-C port \(id)", isOnDock: true, lanes: 0, rate: nil)
+        }
+        _ = run(&tracker, DockSnapshot(links: twins), from: 0, to: 0)
+        let tried = DockSnapshot(links: twins, attempts: [.init(monitor: "MSI", time: 5), .init(monitor: "MSI", time: 6)])
+        let events = run(&tracker, tried, from: 5, to: 40)
+        #expect(events == ["MSI has no video link", "MSI has no video link"])
+    }
+
     @Test func `links that drop while the displays wake are not reported`() {
         var tracker = DockTracker()
         let up = DockSnapshot(links: [link(lanes: 4)])

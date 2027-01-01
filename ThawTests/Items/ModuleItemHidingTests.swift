@@ -8,6 +8,7 @@
 import Combine
 import Foundation
 import MenuBarModel
+import PlatformRuntimeKit
 import Testing
 @testable import Thaw
 
@@ -133,6 +134,16 @@ struct ModuleItemHidingTests {
             try? await Task.sleep(for: .milliseconds(5))
         }
         #expect(state.published == 1)
+    }
+
+    @Test("The one for the live engine takes over the reveal paths and hides nothing before there are items")
+    func liveEngine() {
+        let appState = AppState()
+        let context = RuntimeSectionContextAdapter(appState: appState, revealAttribution: RevealAttribution())
+        let controller = RuntimeSectionController(context: context)
+        let live = ModuleItemHiding.live(controller: controller, context: context, isActive: { true })
+        #expect(ModuleItemHiding.current === live)
+        #expect(live.hiddenItems.isEmpty)
     }
 
     @Test("A card without a picture has a symbol of its own, and an unknown one has none")
