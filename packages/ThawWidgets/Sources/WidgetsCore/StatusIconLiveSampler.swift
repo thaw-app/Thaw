@@ -32,10 +32,15 @@ final class StatusIconLiveSampler: ObservableObject {
     private var volumeTask: Task<Void, Never>?
     private let reader = SystemReader()
     private let soundOutputs: () -> AsyncStream<SoundOutput?>
+    private let defaultOutput: @Sendable () -> StatusIconAudioOutput?
 
     /// Tests pass outputs of their own.
-    init(soundOutputs: @escaping () -> AsyncStream<SoundOutput?> = SoundOutput.updates) {
+    init(
+        soundOutputs: @escaping () -> AsyncStream<SoundOutput?> = SoundOutput.updates,
+        defaultOutput: @escaping @Sendable () -> StatusIconAudioOutput? = { AudioOutputSource.defaultOutput() }
+    ) {
         self.soundOutputs = soundOutputs
+        self.defaultOutput = defaultOutput
     }
 
     var isRunning: Bool {
@@ -60,13 +65,12 @@ final class StatusIconLiveSampler: ObservableObject {
         followVolume()
     }
 
+    /// An audio read that is still running can't be interrupted, so audioTask stays until it ends.
     func stop() {
         readTask?.cancel()
         readTask = nil
         networkTask?.cancel()
         networkTask = nil
-        audioTask?.cancel()
-        audioTask = nil
         volumeTask?.cancel()
         volumeTask = nil
     }
@@ -169,13 +173,13 @@ final class StatusIconLiveSampler: ObservableObject {
     /// A read still running is left to finish, so a slow device can't pile them up or starve the reading.
     private func readAudioOutput() {
         guard audioTask == nil else { return }
-        audioTask = Task { [weak self] in
-            let output = await Task.detached { AudioOutputSource.defaultOutput() }.value
-            guard !Task.isCancelled, let self else { return }
-            if samples.audioOutput != output {
+        audioTask = Task { [weak self, defaultOutput] in
+            let output = await Task.detached { defaultOutput() }.value
+            guard let self else { return }
+            audioTask = nil
+            if isRunning, samples.audioOutput != output {
                 samples.audioOutput = output
             }
-            audioTask = nil
         }
     }
 }

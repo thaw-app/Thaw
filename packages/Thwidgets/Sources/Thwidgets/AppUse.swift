@@ -85,9 +85,9 @@ enum AppUse {
         return section("Apps using the most memory", use) { UInt64($0).formatted(.byteCount(style: .memory)) }
     }
 
-    /// Shares of the whole Mac, to match the card's own reading.
+    /// Shares of the whole Mac, to match the card's own reading. An idle app isn't listed.
     static func processorSection(_ before: [Process], _ after: [Process], available: Duration, apps: [RunningApp]) -> CardMenuSection? {
-        let use = total(after, of: apps, share(since: before, available: available))
+        let use = total(after, of: apps, share(since: before, available: available)).filter { $0.use > 0 }
         return section("Apps using the most CPU", use) { $0 < 0.01 ? "Under 1%" : $0.formatted(.percent.precision(.fractionLength(0))) }
     }
 

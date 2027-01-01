@@ -124,11 +124,11 @@ public final class CardEngine {
         update()
     }
 
-    /// Reads a card before its time, for who opened its menu.
+    /// Reads a card before its time, for who opened its menu. Its chart goes on.
     func read(_ card: Card) {
         guard isReading, let model = placed.first(where: { $0.card == card }) else { return }
-        Task(priority: .utility) { [reader] in
-            await Self.refresh([model], from: reader)
+        Task(priority: .utility) { [reader, charted] in
+            await Self.refresh([model], from: reader, continuing: charted)
         }
     }
 

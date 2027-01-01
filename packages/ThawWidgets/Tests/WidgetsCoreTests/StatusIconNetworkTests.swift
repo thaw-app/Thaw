@@ -7,6 +7,7 @@
 
 import AppKit
 import Combine
+import Synchronization
 import Testing
 import Thwidgets
 @testable import WidgetsCore
@@ -164,5 +165,32 @@ struct StatusIconNetworkTests {
         #expect(listeners == 0)
         sampler.readings = [.volume]
         #expect(listeners == 1)
+    }
+
+    @Test("A sampler that starts again waits for the audio read still running", .timeLimit(.minutes(1)))
+    func oneAudioReadAtATime() async throws {
+        let reads = Mutex(0)
+        let gate = DispatchSemaphore(value: 0)
+        let sampler = StatusIconLiveSampler(defaultOutput: {
+            reads.withLock { $0 += 1 }
+            gate.wait()
+            return StatusIconAudioOutput(name: "AirPods", isBluetooth: true)
+        })
+        sampler.readings = [.audioOutput]
+        sampler.start()
+        defer {
+            sampler.stop()
+            // One for each read there could be, so none is left waiting.
+            (0 ..< 10).forEach { _ in gate.signal() }
+        }
+        while reads.withLock({ $0 }) == 0 {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        sampler.stop()
+        sampler.start()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(reads.withLock { $0 } == 1)
+        gate.signal()
+        await waitUntil({ sampler.samples.audioOutput?.name == "AirPods" }, wakingOn: sampler.$samples.dropFirst())
     }
 }
