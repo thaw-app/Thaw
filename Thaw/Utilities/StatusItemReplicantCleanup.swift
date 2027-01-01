@@ -19,7 +19,7 @@ enum StatusItemReplicantCleanup {
         guard
             #available(macOS 26.0, *),
             let replicantClass: AnyClass = NSClassFromString("NSStatusItemReplicantView"),
-            let method = class_getInstanceMethod(NSView.self, selector)
+            let method = class_getInstanceMethod(replicantClass, selector)
         else {
             return
         }
@@ -36,7 +36,7 @@ enum StatusItemReplicantCleanup {
                 view.removeFromSuperview()
             }
         }
-        class_addMethod(replicantClass, selector, imp_implementationWithBlock(didMove), method_getTypeEncoding(method))
+        class_replaceMethod(replicantClass, selector, imp_implementationWithBlock(didMove), method_getTypeEncoding(method))
     }()
 
     static func install() {
