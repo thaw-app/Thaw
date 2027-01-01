@@ -111,6 +111,62 @@ struct MenuBarAgentIdentityReconcilerTests {
         #expect(result.items[1].tag.title == "Item-1")
     }
 
+    @Test("The nearest item wins even when a farther item arrives first", arguments: [false, true])
+    func competingItems(reverse: Bool) {
+        let near = Self.unnamed(index: 1, x: 2037, width: 22, windowID: 100)
+        let far = Self.unnamed(index: 2, x: 2041, width: 22, windowID: 101)
+        let fresh = reverse ? [near, far] : [far, near]
+        let result = MenuBarAgentIdentityReconciler.reconcile(fresh: fresh, previous: Self.identifiedBar)
+
+        #expect(result.restoredCount == 1)
+        #expect(result.items.map(\.windowID) == fresh.map(\.windowID))
+        #expect(result.items.first { $0.windowID == near.windowID }?.tag == Self.identifiedBar[1].tag)
+        #expect(result.items.first { $0.windowID == far.windowID }?.tag == far.tag)
+    }
+
+    @Test("An exact match leaves the other eligible slot for its neighbor")
+    func overlappingSlots() {
+        let previous = [
+            Self.extra("left", x: 100, width: 12),
+            Self.extra("right", x: 112, width: 12),
+        ]
+        let fresh = [
+            Self.unnamed(index: 0, x: 105, width: 12),
+            Self.unnamed(index: 1, x: 100, width: 12),
+        ]
+        let result = MenuBarAgentIdentityReconciler.reconcile(fresh: fresh, previous: previous)
+
+        #expect(result.restoredCount == 2)
+        #expect(result.items.map(\.tag) == [previous[1].tag, previous[0].tag])
+        #expect(result.items.map(\.bounds) == fresh.map(\.bounds))
+    }
+
+    @Test("Two previous copies of the same name cannot both donate it")
+    func duplicatePreviousIdentity() {
+        let previous = [
+            Self.extra("wifi", x: 100, width: 20),
+            Self.extra("wifi", x: 140, width: 20),
+        ]
+        let fresh = [
+            Self.unnamed(index: 0, x: 101, width: 20),
+            Self.unnamed(index: 1, x: 140, width: 20),
+        ]
+        let result = MenuBarAgentIdentityReconciler.reconcile(fresh: fresh, previous: previous)
+
+        #expect(result.restoredCount == 1)
+        #expect(result.items.map(\.tag) == [fresh[0].tag, previous[1].tag])
+    }
+
+    @Test("Equidistant slots prefer the left one regardless of scan order")
+    func equalDistances() {
+        let left = Self.extra("left", x: 100, width: 16)
+        let right = Self.extra("right", x: 116, width: 16)
+        let fresh = [Self.unnamed(index: 0, x: 108, width: 16)]
+        let result = MenuBarAgentIdentityReconciler.reconcile(fresh: fresh, previous: [right, left])
+
+        #expect(result.items.first?.tag == left.tag)
+    }
+
     @Test("An unnamed extra never takes a name the fresh walk already carries")
     func namedFreshItemKeepsItsIdentityUnique() {
         // Bluetooth and Wi-Fi swapped seats. The fresh walk still names Wi-Fi

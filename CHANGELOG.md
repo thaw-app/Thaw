@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- When menu bar icons briefly lose their names during a reveal, Thaw gives each name to the closest matching icon, even if macOS reports the icons out of order.
+
 ## [3.1.0-rc.4] - 2027-01-01
 
 **macOS 27 only · Build 146**

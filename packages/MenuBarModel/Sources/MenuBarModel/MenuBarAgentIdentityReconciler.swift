@@ -37,38 +37,30 @@ public enum MenuBarAgentIdentityReconciler {
     ///   - fresh: The walk just completed.
     ///   - previous: The last walk whose MenuBarAgent extras were identified.
     public static func reconcile(fresh: [MenuBarItem], previous: [MenuBarItem]) -> Result {
-        // Only extras the host identifies can degrade to a positional name,
-        // so only they have a previous identity worth carrying forward. A name
-        // the fresh walk already carries is taken: reusing it would publish
-        // two items with one identity.
-        let freshTags = Set(fresh.map(\.tag))
-        var candidates = previous
-            .filter { $0.tag.namespace == .menuBarAgent }
-            .filter { !$0.tag.isControlCenterGenericItem }
-            .filter { !$0.isControlItem && !$0.isNativeOverflowControl }
-            .filter { !freshTags.contains($0.tag) }
-        guard !candidates.isEmpty else {
-            return Result(items: fresh, restoredCount: 0)
+        let unnamed = fresh.indices.filter { fresh[$0].tag.isUnnamedMenuBarAgentExtra }
+        guard !unnamed.isEmpty else { return Result(items: fresh, restoredCount: 0) }
+
+        var taken = Set(fresh.map(\.tag))
+        var matches = [SlotMatch]()
+        for source in previous where isIdentifiedExtra(source) && !taken.contains(source.tag) {
+            for index in unnamed {
+                let distance = abs(source.bounds.midX - fresh[index].bounds.midX)
+                if distance <= slotTolerance {
+                    matches.append(SlotMatch(index: index, source: source, distance: distance))
+                }
+            }
         }
 
-        var restoredCount = 0
+        // Compare all eligible pairs before assigning names. A near miss early
+        // in the walk must not consume a later item's exact match.
         var items = fresh
-        for index in items.indices where isUnnamedHostExtra(items[index].tag) {
-            let midX = items[index].bounds.midX
-            let best = candidates
-                .enumerated()
-                .min(by: { lhs, rhs in
-                    let lhsDistance = abs(lhs.element.bounds.midX - midX)
-                    let rhsDistance = abs(rhs.element.bounds.midX - midX)
-                    return lhsDistance == rhsDistance
-                        ? lhs.element.bounds.midX < rhs.element.bounds.midX
-                        : lhsDistance < rhsDistance
-                })
-            guard let match = best, abs(match.element.bounds.midX - midX) <= slotTolerance else {
-                continue
-            }
+        var restoredCount = 0
+        for match in matches.sorted(by: { $0.precedes($1, in: fresh) }) {
+            let index = match.index
+            guard items[index].tag.isUnnamedMenuBarAgentExtra,
+                  taken.insert(match.source.tag).inserted else { continue }
             items[index] = MenuBarItem(
-                tag: match.element.tag,
+                tag: match.source.tag,
                 windowID: items[index].windowID,
                 ownerPID: items[index].ownerPID,
                 sourcePID: items[index].sourcePID,
@@ -77,16 +69,29 @@ public enum MenuBarAgentIdentityReconciler {
                 isOnScreen: items[index].isOnScreen,
                 isFoldedBehindNativeOverflow: items[index].isFoldedBehindNativeOverflow
             )
-            candidates.remove(at: match.offset)
             restoredCount += 1
         }
         return Result(items: items, restoredCount: restoredCount)
     }
 
-    /// Whether a tag is the positional identity a hosting-process child mints
-    /// when the transition deprived it of every naming attribute.
-    private static func isUnnamedHostExtra(_ tag: MenuBarItemTag) -> Bool {
-        tag.isUnnamedMenuBarAgentExtra
+    private struct SlotMatch {
+        let index: Int
+        let source: MenuBarItem
+        let distance: CGFloat
+
+        /// Prefer the left slot on either side of an equal-distance match.
+        func precedes(_ other: Self, in fresh: [MenuBarItem]) -> Bool {
+            if distance != other.distance { return distance < other.distance }
+            if source.bounds.midX != other.source.bounds.midX {
+                return source.bounds.midX < other.source.bounds.midX
+            }
+            return fresh[index].bounds.midX < fresh[other.index].bounds.midX
+        }
+    }
+
+    private static func isIdentifiedExtra(_ item: MenuBarItem) -> Bool {
+        item.tag.namespace == .menuBarAgent && !item.tag.isControlCenterGenericItem
+            && !item.isControlItem && !item.isNativeOverflowControl
     }
 
     // MARK: Stateful front for walk call sites
