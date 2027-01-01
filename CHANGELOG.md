@@ -32,7 +32,7 @@ Happy New Year! The fourth release candidate for 3.1.0 is the first Thaw release
 
 ### Changed
 
-- The badge option in Settings › General is now called "Show notification badges from hidden apps on the Thaw icon", so it says where the badge appears.
+- The badge option in Settings › General is now called "Show notification badges from hidden apps on the Thaw icon", so it says where the badge appears. Suggested by benji and Mr. Peanutbutter on Discord.
 
 ### Fixed
 
