@@ -44,6 +44,13 @@ class ScreenDecorationPanel: NSPanel {
     }
 }
 
+extension MenuBarOverlayPanel {
+    /// The same answer as ScreenDecorationPanel, which this panel doesn't inherit from.
+    @objc(_ignoreForIntelligence) var isLeftOutOfScreenContext: Bool {
+        true
+    }
+}
+
 extension NSPanel {
     /// Sits above the menu bar on every Space without stealing focus or appearing in Thaw's captures.
     /// absorbsClicks controls whether clicks pass through to the bar.
