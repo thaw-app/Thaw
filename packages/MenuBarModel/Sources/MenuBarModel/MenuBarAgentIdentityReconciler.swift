@@ -109,13 +109,20 @@ public enum MenuBarAgentIdentityReconciler {
     /// Degraded and empty walks leave the snapshot standing, so a transition
     /// cannot erase the memory the next degraded walk needs.
     public static func reconciling(_ fresh: [MenuBarItem]) -> Result {
-        let previous = lastIdentified.withLock { $0 }
-        let result = reconcile(fresh: fresh, previous: previous)
-        let carriesIdentity = result.items.contains { item in
-            item.tag.namespace == .menuBarAgent && !item.tag.isControlCenterGenericItem
-        }
-        if carriesIdentity {
-            lastIdentified.withLock { $0 = result.items }
+        let result = lastIdentified.withLock { previous in
+            let result = reconcile(fresh: fresh, previous: previous)
+            let identified = fresh.filter(isIdentifiedExtra)
+            guard !identified.isEmpty else { return result }
+
+            // A mixed walk can update the slots it actually named. Keep the
+            // original positions for restored names so guesses cannot drift.
+            if result.restoredCount == 0 {
+                previous = identified
+            } else {
+                let restored = Set(result.items.map(\.tag)).subtracting(fresh.map(\.tag))
+                previous = identified + previous.filter { restored.contains($0.tag) }
+            }
+            return result
         }
         if result.restoredCount > 0 {
             diagLog.warning(

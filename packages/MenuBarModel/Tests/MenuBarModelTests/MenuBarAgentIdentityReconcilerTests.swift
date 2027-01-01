@@ -236,9 +236,11 @@ struct MenuBarAgentIdentityReconcilerTests {
         #expect(result.restoredCount == 0)
         #expect(result.items[1].tag.title == "Item-9")
     }
+}
 
-    // MARK: Stateful front
+// MARK: Stateful front
 
+extension MenuBarAgentIdentityReconcilerTests {
     @Suite(.serialized)
     struct Stateful {
         init() {
@@ -255,6 +257,53 @@ struct MenuBarAgentIdentityReconcilerTests {
             let result = MenuBarAgentIdentityReconciler.reconciling(fresh)
             #expect(result.restoredCount == 2)
             #expect(result.items[0].tag.title == "com.apple.menuextra.bluetooth")
+        }
+
+        @Test("A restored Bluetooth item does not erase the missing Wi-Fi slot")
+        func consecutivePartialWalks() {
+            let bar = MenuBarAgentIdentityReconcilerTests.identifiedBar
+            _ = MenuBarAgentIdentityReconciler.reconciling(bar)
+            let bluetooth = MenuBarAgentIdentityReconcilerTests.unnamed(index: 0, x: 2006, width: 16)
+            let wifi = MenuBarAgentIdentityReconcilerTests.unnamed(index: 1, x: 2038, width: 22)
+
+            #expect(MenuBarAgentIdentityReconciler.reconciling([bluetooth]).items.first?.tag == bar[0].tag)
+            #expect(MenuBarAgentIdentityReconciler.reconciling([wifi]).items.first?.tag == bar[1].tag)
+        }
+
+        @Test("Inferred positions cannot drift another tolerance on every walk", arguments: [true, false])
+        func inferredPositionDoesNotMoveSlot(mixed: Bool) {
+            let bar = MenuBarAgentIdentityReconcilerTests.identifiedBar
+            _ = MenuBarAgentIdentityReconciler.reconciling(bar)
+            let edge = MenuBarAgentIdentityReconcilerTests.unnamed(index: 1, x: 2046, width: 22)
+            let beyond = MenuBarAgentIdentityReconcilerTests.unnamed(index: 2, x: 2054, width: 22)
+            let first = MenuBarAgentIdentityReconciler.reconciling(mixed ? [bar[0], edge] : [edge])
+
+            #expect(first.items.last?.tag == bar[1].tag)
+            #expect(MenuBarAgentIdentityReconciler.reconciling([beyond]).restoredCount == 0)
+            #expect(MenuBarAgentIdentityReconciler.reconciling([edge]).items.first?.tag == bar[1].tag)
+        }
+
+        @Test("A newly identified position replaces the remembered one during a partial walk")
+        func mixedWalkRefreshesNamedSlots() {
+            let bar = MenuBarAgentIdentityReconcilerTests.identifiedBar
+            _ = MenuBarAgentIdentityReconciler.reconciling(bar)
+            let moved = MenuBarAgentIdentityReconcilerTests.extra("com.apple.menuextra.wifi", x: 2100, width: 22)
+            let unknown = MenuBarAgentIdentityReconcilerTests.unnamed(index: 0, x: 2006, width: 16)
+            _ = MenuBarAgentIdentityReconciler.reconciling([moved, unknown])
+
+            let oldSlot = MenuBarAgentIdentityReconcilerTests.unnamed(index: 1, x: 2038, width: 22)
+            let newSlot = MenuBarAgentIdentityReconcilerTests.unnamed(index: 2, x: 2100, width: 22)
+            #expect(MenuBarAgentIdentityReconciler.reconciling([oldSlot]).restoredCount == 0)
+            #expect(MenuBarAgentIdentityReconciler.reconciling([newSlot]).items.first?.tag == moved.tag)
+        }
+
+        @Test("A fully named walk retires departed identities")
+        func namedWalkReplacesSnapshot() {
+            let bar = MenuBarAgentIdentityReconcilerTests.identifiedBar
+            _ = MenuBarAgentIdentityReconciler.reconciling(bar)
+            _ = MenuBarAgentIdentityReconciler.reconciling([bar[0]])
+            let wifi = MenuBarAgentIdentityReconcilerTests.unnamed(index: 1, x: 2038, width: 22)
+            #expect(MenuBarAgentIdentityReconciler.reconciling([wifi]).restoredCount == 0)
         }
 
         @Test("A zero-item transition walk does not erase the memory")
