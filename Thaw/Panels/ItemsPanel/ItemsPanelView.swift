@@ -14,6 +14,8 @@ struct ItemsPanelSource {
     var groups: () -> [CustomItemsPanelContents.Group]
     var icon: (CustomMenuBarItem) -> NSImage?
     var badge: (CustomMenuBarItem) -> String?
+    /// Read at each opening; nil on a Mac without a battery.
+    var battery: () -> ItemsPanelBattery? = { nil }
     var run: (CustomItemAction) -> Void
     var openSettings: () -> Void
 }
@@ -25,6 +27,7 @@ final class ItemsPanelState {
     var expanded = Set<UUID>()
     /// The height the panel can take where it opened.
     var room: CGFloat?
+    var battery: ItemsPanelBattery?
 }
 
 /// All of the user's own items on one sheet of glass that flows out of the menu bar.
@@ -40,6 +43,10 @@ struct ItemsPanelView: View {
     var body: some View {
         let sections = ItemsPanelRows.sections(menuBar: source.menuBarItems(), groups: source.groups(), expanded: state.expanded)
         VStack(alignment: .leading, spacing: 0) {
+            if let battery = state.battery {
+                batteryLine(battery)
+                PanelDivider()
+            }
             if sections.isEmpty {
                 empty
             } else {
@@ -58,6 +65,21 @@ struct ItemsPanelView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, ItemsPanelPlacement.shape.flare)
         .panelGlass(in: ItemsPanelPlacement.shape)
+    }
+
+    private func batteryLine(_ battery: ItemsPanelBattery) -> some View {
+        HStack(spacing: ThawSpacing.base) {
+            Image(systemName: battery.symbol)
+                .frame(width: PanelMetrics.chip)
+                .accessibilityHidden(true)
+            Text(verbatim: battery.summary)
+            Spacer(minLength: 0)
+            Text(verbatim: battery.level)
+                .foregroundStyle(ThawInk.supporting)
+                .monospacedDigit()
+        }
+        .panelRowPadding()
+        .accessibilityElement(children: .combine)
     }
 
     private func list(_ sections: [ItemsPanelSection]) -> some View {

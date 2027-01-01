@@ -59,6 +59,7 @@ final class ItemsPanel {
         state.focus = nil
         state.expanded = []
         state.room = frame.room
+        state.battery = source.battery()
         // Made for each opening and dropped on closing, so a closed panel follows no changes.
         let host = makeHost()
         let window = window ?? ItemsPanelWindow(content: NSView())

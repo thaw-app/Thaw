@@ -31,6 +31,7 @@ extension ItemsPanel {
             groups: { [weak items] in items?.panel.contents.groups ?? [] },
             icon: { [weak items] in items?.iconImage(for: $0) },
             badge: { [weak items] in items?.badge(for: $0) },
+            battery: ItemsPanelBattery.read,
             run: { [weak items] in items?.run($0) },
             openSettings: { [weak appState] in
                 guard let appState else { return }

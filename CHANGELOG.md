@@ -26,7 +26,7 @@ the items under New and Fixed.
 
 ### New
 
-- Your Items has a panel under the menu bar for as many apps, files, links and Shortcuts as you like, in groups. Open it with its own icon or a shortcut.
+- Your Items has a panel under the menu bar for as many apps, files, links and Shortcuts as you like, in groups, with your battery's time left at the top. Open it with its own icon or a shortcut.
 
 ## [3.2.0-alpha.1] - 2027-01-01
 
