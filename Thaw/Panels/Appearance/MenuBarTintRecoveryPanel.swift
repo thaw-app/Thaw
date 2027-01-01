@@ -56,7 +56,7 @@ final class MenuBarTintRecovery {
 /// macOS can draw a nearly black surface over Thaw's underlay while leaving its
 /// menu items at the same window level. Key out only that dark surface; a
 /// normal fill above the menu bar would cover the menu text and icons too.
-private final class MenuBarTintRecoveryPanel: NSPanel {
+private final class MenuBarTintRecoveryPanel: ScreenDecorationPanel {
     private let backdrop: CALayer
     private let shapeMask = CAShapeLayer()
     private var color: CGColor

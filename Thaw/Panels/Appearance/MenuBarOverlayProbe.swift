@@ -26,7 +26,7 @@ final class MissionControlShieldProbe {
 
     /// A tiny invisible window that Mission Control moves, or on macOS 27 takes off screen.
     private lazy var window: NSPanel = {
-        let window = NSPanel(
+        let window = ScreenDecorationPanel(
             contentRect: CGRect(x: owningScreen.frame.midX, y: owningScreen.frame.midY, width: 1, height: 1),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,

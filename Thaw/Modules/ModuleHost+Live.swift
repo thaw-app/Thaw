@@ -57,6 +57,12 @@ extension ModuleHost.Environment {
                     configuration: ModuleHost.launchConfiguration(showWindow: showWindow)
                 ).processIdentifier
             },
+            runningCopy: { url in
+                guard let identifier = Bundle(url: url)?.bundleIdentifier else { return nil }
+                return NSRunningApplication.runningApplications(withBundleIdentifier: identifier).first {
+                    !$0.isTerminated && $0.bundleURL?.standardizedFileURL == url.standardizedFileURL
+                }?.processIdentifier
+            },
             terminate: { pid in NSRunningApplication(processIdentifier: pid)?.terminate() },
             isRunning: { pid in NSRunningApplication(processIdentifier: pid)?.isTerminated == false },
             now: { .now },

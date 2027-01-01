@@ -35,6 +35,22 @@ extension NSWindow {
     }
 }
 
+/// A panel that draws over the screen or watches it, and is never a window the person works in.
+class ScreenDecorationPanel: NSPanel {
+    /// AppKit asks this before it describes a window to Siri. These panels are in front of every app, even while they
+    /// show nothing, so Siri took Thaw for the app in use and couldn't see any other.
+    @objc(_ignoreForIntelligence) var isLeftOutOfScreenContext: Bool {
+        true
+    }
+}
+
+extension MenuBarOverlayPanel {
+    /// The same answer as ScreenDecorationPanel, which this panel doesn't inherit from.
+    @objc(_ignoreForIntelligence) var isLeftOutOfScreenContext: Bool {
+        true
+    }
+}
+
 extension NSPanel {
     /// Sits above the menu bar on every Space without stealing focus or appearing in Thaw's captures.
     /// absorbsClicks controls whether clicks pass through to the bar.
@@ -44,7 +60,7 @@ extension NSPanel {
         absorbsClicks: Bool,
         sharingType: NSWindow.SharingType = .none
     ) -> NSPanel {
-        let panel = NSPanel(
+        let panel = ScreenDecorationPanel(
             contentRect: .zero,
             styleMask: [.nonactivatingPanel, .borderless],
             backing: .buffered,
