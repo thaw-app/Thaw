@@ -28,6 +28,9 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
     /// item. See ItemHints.
     case showItemHints = "ShowItemHints"
 
+    /// Opens or closes the panel with the user's own items.
+    case toggleItemsPanel = "ToggleItemsPanel"
+
     // MARK: Other
 
     case revealSystemMenuBar = "RevealSystemMenuBar"
@@ -54,7 +57,8 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
     }
 
     @MainActor
-    private func toggle(_ section: MenuBarSection, appState: AppState) {
+    private func toggle(_ name: MenuBarSection.Name, appState: AppState) {
+        guard let section = appState.menuBarManager.section(withName: name), name != .alwaysHidden || section.isEnabled else { return }
         section.toggle(triggeredByHotkey: true)
         // Prevent the section from automatically rehiding after mouse movement.
         if !section.isHidden {
@@ -66,17 +70,9 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
     func perform(appState: AppState) {
         switch self {
         case .toggleHiddenSection:
-            guard let section = appState.menuBarManager.section(withName: .hidden) else {
-                return
-            }
-            toggle(section, appState: appState)
+            toggle(.hidden, appState: appState)
         case .toggleAlwaysHiddenSection:
-            guard
-                let section = appState.menuBarManager.section(withName: .alwaysHidden), section.isEnabled
-            else {
-                return
-            }
-            toggle(section, appState: appState)
+            toggle(.alwaysHidden, appState: appState)
         case .toggleSwap:
             // The swap is a reflow that lands later, so the manager owns the
             // feedback: a refusal answers at once, an accepted swap answers
@@ -100,6 +96,8 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
             }
         case .showItemHints:
             appState.itemHints.toggle()
+        case .toggleItemsPanel:
+            appState.customItems.togglePanel(nil)
         case .enableThawBar:
             appState.settings.displaySettings.toggleThawBarForActiveDisplay()
         case .toggleApplicationMenus:
@@ -107,24 +105,7 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
         case .toggleAutoRehide:
             toggleRehiding(appState: appState)
         case .toggleZenMode:
-            appState.menuBarManager.toggleZenMode()
-            let isActive = appState.menuBarManager.isZenModeActive
-            appState.userNotificationManager.requestAuthorization()
-            appState.userNotificationManager.addRequest(
-                with: .hotkeyToggleFeedback,
-                title: isActive
-                    ? String(localized: "Zen Mode is on")
-                    : String(localized: "Zen Mode is off"),
-                body: ""
-            )
-            // Zen mode dims the bar the user may not be looking at, and a
-            // notification can be muted, deferred to a Focus summary, or land
-            // seconds late. The HUD answers the keystroke immediately, on the
-            // screen the pointer is on.
-            ThawHUD.show(
-                symbol: isActive ? "moon.zzz.fill" : "moon.zzz",
-                text: isActive ? "Zen Mode on" : "Zen Mode off"
-            )
+            toggleZenMode(appState: appState)
         case .toggleLayoutEditor:
             // Deliberately a toggle: the same keystroke that summons the layout
             // editor puts it away, so rearranging the bar never requires reaching
@@ -137,6 +118,28 @@ nonisolated enum HotkeyAction: String, Codable, CaseIterable {
             // Handled externally: by ProfileManager's custom registration, and by MenuBarManager's per-item one.
             break
         }
+    }
+
+    @MainActor
+    private func toggleZenMode(appState: AppState) {
+        appState.menuBarManager.toggleZenMode()
+        let isActive = appState.menuBarManager.isZenModeActive
+        appState.userNotificationManager.requestAuthorization()
+        appState.userNotificationManager.addRequest(
+            with: .hotkeyToggleFeedback,
+            title: isActive
+                ? String(localized: "Zen Mode is on")
+                : String(localized: "Zen Mode is off"),
+            body: ""
+        )
+        // Zen mode dims the bar the user may not be looking at, and a
+        // notification can be muted, deferred to a Focus summary, or land
+        // seconds late. The HUD answers the keystroke immediately, on the
+        // screen the pointer is on.
+        ThawHUD.show(
+            symbol: isActive ? "moon.zzz.fill" : "moon.zzz",
+            text: isActive ? "Zen Mode on" : "Zen Mode off"
+        )
     }
 
     /// Switches "Hide items again" between Never and the last other choice,

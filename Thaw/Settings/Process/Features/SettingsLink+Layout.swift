@@ -208,7 +208,9 @@ extension SettingsAppFeature {
                     ))
                 },
                 LayoutSettingsLink.customItems: whileShown {
-                    SettingsLinkPayload.encode(LayoutState.CustomItems(items: $0.customItems.items, ran: commands.ran[.customItems] ?? 0))
+                    SettingsLinkPayload.encode(LayoutState.CustomItems(
+                        items: $0.customItems.items, panel: $0.customItems.panel.contents, ran: commands.ran[.customItems] ?? 0
+                    ))
                 },
                 LayoutSettingsLink.history: whileShown { SettingsLinkPayload.encode($0.layoutHistory.history) },
                 LayoutSettingsLink.notice: whileShown { SettingsLinkPayload.encode(LayoutState.Notice(refusal: $0.layoutFeedback.refusal)) },

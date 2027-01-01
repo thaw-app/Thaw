@@ -232,6 +232,7 @@ final class LayoutStateMirror {
     func show(_ customItems: LayoutState.CustomItems) {
         guard controller.remote.isCurrent(.customItems, ran: customItems.ran) else { return }
         appState?.customItems.mirror(customItems.items)
+        appState?.customItems.panel.mirror(customItems.panel)
     }
 
     func show(_ conditions: LayoutState.Conditions) {

@@ -84,6 +84,18 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "layout.yourItemsPanel",
+            title: "Panel",
+            descriptionText: String(localized: "Shows all your items in one panel under the menu bar."),
+            pane: .menuBarLayout,
+            section: "Your items",
+            keywords: String(
+                localized: "panel, item, custom, launcher, group, app, file, link, shortcut",
+                comment: "Words that find the Your Items panel in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "layout.leadingBar",
             title: "Show hidden items on the left",
             descriptionText: String(localized: "Keeps your Hidden items in the menu bar after the front app’s menus."),

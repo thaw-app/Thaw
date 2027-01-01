@@ -36,6 +36,9 @@ struct CustomItemActionResolver {
             return Self.link(from: target).map(Target.url)
         case .shortcut:
             return Self.shortcutArguments(named: target).map(Target.shortcut)
+        case .panel:
+            // Thaw shows it, so there is nothing for the system to open.
+            return nil
         }
     }
 

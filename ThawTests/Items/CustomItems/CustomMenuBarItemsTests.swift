@@ -304,4 +304,29 @@ struct CustomMenuBarItemsTests {
         let png = try #require(CustomMenuBarItems.pngData(for: appIcon))
         #expect(NSBitmapImageRep(data: png)?.pixelsHigh == 32, "written at twice the menu bar size")
     }
+
+    @Test("The panel's icon opens the panel from its own slot, and nothing else")
+    func panelIcon() throws {
+        let harness = Harness()
+        let items = harness.manager()
+        var toggled = [CustomItemSlot?]()
+        items.togglePanel = { toggled.append($0) }
+        items.add()
+        let icon = try #require(items.add(.panel))
+        #expect(icon.opensPanel && icon.icon == ["symbol": "square.grid.2x2"])
+        #expect(items.handle(CustomItemRequest(item: 2, entry: nil)))
+        #expect(try toggled == [slot(2)] && harness.opened.isEmpty)
+    }
+
+    @Test("An edit or a removal reaches an item in the panel too, whose app's badge is followed")
+    func panelItems() {
+        let items = Harness().manager()
+        let mail = CustomMenuBarItem(name: "Mail", actions: [CustomItemAction(kind: .app, target: "com.apple.mail")])
+        items.panel.apply(.addGroup(.init(items: [mail])))
+        #expect(items.badgeApps == ["com.apple.mail"])
+        items.edit(mail.id) { $0.name = "Post" }
+        #expect(items.panel.contents.items.map(\.name) == ["Post"] && items.items.isEmpty)
+        items.remove(id: mail.id)
+        #expect(items.panel.contents.items.isEmpty)
+    }
 }

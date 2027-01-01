@@ -386,6 +386,28 @@ struct LayoutSettingsPagesRenderTests {
         #expect(items.items.map(\.slot) == [2, 3, 4])
     }
 
+    @Test("The panel's items: groups and items are added and removed without a limit, and the panel gets one icon")
+    func customItemsPanel() async throws {
+        let items = CustomMenuBarItems()
+        let page = page(ThawForm { CustomItemsPanelSection(customItems: items) }, appState: AppState())
+        _ = await page.texts(once: "Add Group")
+        try page.press("Add Group")
+        _ = await page.texts(once: "Add Item")
+        for count in 2 ... 6 {
+            try page.press("Add Item")
+            await page.settle { items.panel.contents.items.count == count }
+        }
+        #expect(items.panel.contents.items.count == 6 && items.items.isEmpty)
+        await page.settle { page.elements(role: .button, label: "Remove this item").count == 6 }
+        try page.press("Remove this item")
+        await page.settle { items.panel.contents.items.count == 5 }
+        #expect(items.panel.contents.items.count == 5)
+
+        try page.press("Add Panel Icon")
+        await page.settle { items.items.count == 1 }
+        #expect(items.items.first?.opensPanel == true)
+    }
+
     @Test("In the Layout window, a group row selects its members")
     func groupSelectsMembers() async throws {
         let appState = seededAppState()

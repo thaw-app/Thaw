@@ -72,7 +72,7 @@ nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
             .layoutOptions
         case "layout.replaceControlCenterItems":
             .layoutAppleItems
-        case "layout.yourItems":
+        case "layout.yourItems", "layout.yourItemsPanel":
             .layoutYourItems
         case "appearance.shapeFill", "appearance.beam":
             .appearanceInsideShape
@@ -247,7 +247,7 @@ nonisolated enum SearchIndex {
     static let fullModeOnlyIDs: Set<String> = [
         "general.showDockIconWithSettings", "general.showSettingDescriptions", "general.iconLibrary", "lab.enableDesktopMenuHiding",
         "visibility.swapOnThawIconClick", "advanced.showAlwaysHiddenOnIconDoubleClick",
-        "layout.spacers", "layout.yourItems", "layout.leadingBar", "advanced.enableMenuBarItemOverflow", "advanced.alwaysUseAppIconForMenuBarItems",
+        "layout.spacers", "layout.yourItems", "layout.yourItemsPanel", "layout.leadingBar", "advanced.enableMenuBarItemOverflow", "advanced.alwaysUseAppIconForMenuBarItems",
         "advanced.autoZenWhileSharingScreen", "lab.zenModeWhileRecording", "visibility.enableRecordingWatch",
         "advanced.enableSwapBar",
         "general.menuBarSearchPresentation", "general.showSearchShortcutBar", "general.rememberSearchQuery",
@@ -259,7 +259,7 @@ nonisolated enum SearchIndex {
         "displays.spacingApplyMode", "displays.template", "displays.wideDisplayRule", "pane.spaces",
         "spaces.hideInThisSpace", "spaces.disableHoverReveal", "spaces.revealStripHeight",
         "spaces.showSpaceIndicator", "spaces.fullScreenAppearanceEverywhere",
-        "hotkeys.toggleSwap", "hotkeys.toggleZenMode", "hotkeys.showItemHints", "hotkeys.openMenuBarItems",
+        "hotkeys.toggleSwap", "hotkeys.toggleZenMode", "hotkeys.showItemHints", "hotkeys.toggleItemsPanel", "hotkeys.openMenuBarItems",
         "hotkeys.revealSystemMenuBar", "hotkeys.toggleAutoRehide", "hotkeys.toggleLayoutEditor", "hotkeys.toggleLayoutWindow",
         "privacy.otherApps",
         "tools.diagnosticLogMaxSizeMB", "tools.diagnosticLogRetentionDays", "tools.diagnosticLogRotationInterval",

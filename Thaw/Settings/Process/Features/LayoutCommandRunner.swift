@@ -149,17 +149,26 @@ struct LayoutCommandRunner {
     private func run(_ command: CustomItemCommand) {
         let customItems = appState.customItems
         switch command {
-        case .add: customItems.add()
+        case let .add(kind): customItems.add(kind)
         case let .remove(id): customItems.remove(id: id)
-        case var .update(item):
-            // An image the page couldn't have picked leaves the icon as it is.
-            if let icon = Self.checked(GroupFolders.Style(storedEntry: item.icon)) {
-                item.icon = icon.storedEntry
-            } else if let current = customItems.items.first(where: { $0.id == item.id }) {
-                item.icon = current.icon
-            }
-            customItems.update(item)
+        case let .update(item):
+            customItems.update(Self.checked(item, current: customItems.items.first { $0.id == item.id }))
+        case let .panel(.updateItem(item)):
+            customItems.panel.apply(.updateItem(Self.checked(item, current: customItems.panel.contents.item(item.id))))
+        case let .panel(edit):
+            customItems.panel.apply(edit)
         }
+    }
+
+    /// An image the page couldn't have picked leaves the icon as it is.
+    private static func checked(_ item: CustomMenuBarItem, current: CustomMenuBarItem?) -> CustomMenuBarItem {
+        var item = item
+        if let icon = checked(GroupFolders.Style(storedEntry: item.icon)) {
+            item.icon = icon.storedEntry
+        } else if let current {
+            item.icon = current.icon
+        }
+        return item
     }
 
     /// The style with its picked image as Thaw stores one, or nil when the image can't be read.

@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### New
+
+- Your Items has a panel under the menu bar for as many apps, files, links and Shortcuts as you like, in groups. Open it with its own icon or a shortcut.
+
 ## [3.2.0-alpha.1] - 2027-01-01
 
 **macOS 27 only · Build 150**
