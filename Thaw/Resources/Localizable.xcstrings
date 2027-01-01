@@ -134,10 +134,22 @@
             "value" : "Immer in der Menüleiste"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siempre en la barra de menús"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toujours dans la barre des menus"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mindig a menüsoron"
           }
         },
         "ja" : {
@@ -192,10 +204,22 @@
             "value" : "Befehle kopieren"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar comandos"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copier les commandes"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parancsok másolása"
           }
         },
         "id" : {
@@ -250,10 +274,22 @@
             "value" : "Das „thaw cask“ von Homebrew wechselt mit der Veröffentlichung von Version 3.0.0 zu Thaw 3, und Thaw 3 erfordert macOS 27. Wenn Sie Thaw über Homebrew installiert haben, führen Sie diese Befehle im Terminal aus, um bei Thaw 2 zu bleiben. Ihre Einstellungen bleiben dabei erhalten. Ohne Homebrew müssen Sie nichts unternehmen."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cask thaw de Homebrew pasará a Thaw 3 cuando se publique la versión 3.0.0, y Thaw 3 requiere macOS 27. Si instalaste Thaw con Homebrew, ejecuta estos comandos en Terminal para seguir en Thaw 2. Tus ajustes se conservan. Si no usas Homebrew, no tienes que hacer nada."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le cask de Homebrew pour Thaw bascule vers Thaw 3 lorsque la version 3.0.0 est distribuée, et Thaw 3 nécessite macOS 27. Si vous avez installé Thaw avec Homebrew, lancez ces commandes dans le Terminal pour rester avec Thaw 2. Vos réglages sont préservés. Sans Homebrew, il n'y a rien à faire."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A 3.0.0-s verzió megjelenésekor a Homebrew thaw csomagja a Thaw 3-ra vált, amely macOS 27-et igényel. Ha a Thaw alkalmazást Homebrew használatával telepítette, futtassa ezeket a parancsokat a Terminálban, hogy továbbra is a Thaw 2-t használhassa. A beállításai megmaradnak. Ha nem használ Homebrew-t, nincs további teendője."
           }
         },
         "ja" : {
@@ -296,10 +332,28 @@
             "value" : "In der %@-Leiste"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la barra %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans la « Barre %@ »"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ sávban"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ バー"
           }
         },
         "pl" : {
@@ -342,10 +396,28 @@
             "value" : "In der Menüleiste"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la barra de menús"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dans la barre des menus"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A menüsoron"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバー"
           }
         },
         "pl" : {
@@ -524,10 +596,22 @@
             "value" : "Référence capturée"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referencia rögzítve"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Riferimento catturato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参照をキャプチャしました"
           }
         },
         "ko" : {
@@ -1364,6 +1448,12 @@
             "value" : "Raggio"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半径"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1434,10 +1524,22 @@
             "value" : "Supprimer le remplacement pour cet espace"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az íróasztal egyedi beállításainak eltávolítása"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovi l'override per questo spazio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスペースのオーバーライドを削除"
           }
         },
         "ko" : {
@@ -1514,6 +1616,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovi questa condizione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この条件を削除"
           }
         },
         "ko" : {
@@ -1596,6 +1704,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovi questo spaziatore"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスペーサーを削除"
           }
         },
         "ko" : {
@@ -1788,6 +1902,12 @@
             "value" : "Revoir la price en main"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevezető útmutató újraindítása"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1862,6 +1982,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Revoir l'introduction"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevezető útmutató újraindítása"
           }
         },
         "it" : {
@@ -2297,10 +2423,22 @@
             "value" : "Quitte le processus qui gère la barre des menus et efface les positions enregistrées pour reconstruire la disposition. Utilisez cet outil si des éléments ne réapparaissent pas dans la barre des menus après un réarrangement."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leállítja a menüsort kezelő folyamatot, és törli az elemek mentett pozícióit, hogy a menüsor elrendezése újra felépüljön. Akkor használja, ha az elemek átrendezés után nem térnek vissza a menüsorra."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chiudi l'host della menu bar ed elimina le posizioni salvate dei suoi elementi per ricostruire le posizioni da zero. Usa questo quando gli elementi non tornano alla menu bar dopo averli riposizionati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーホストを終了し、保存された項目の位置を削除することで、メニューバーの配置を最初から再構築します。並べ替え後に項目がメニューバーに戻らない場合はこれを使用してください。"
           }
         },
         "ko" : {
@@ -2606,10 +2744,22 @@
             "value" : "Profils par espace"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Íróasztalonkénti profilok"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profili per spazio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペースごとのプロファイル"
           }
         },
         "ko" : {
@@ -2914,10 +3064,22 @@
             "value" : "Autorisations réinitialisées. Fermeture…"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engedélyek törölve. Kilépés..."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Permessi rimossi. Sto uscendo..."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "権限がクリアされました。終了中…"
           }
         },
         "ko" : {
@@ -2984,10 +3146,22 @@
             "value" : "Choisissez deux éléments ci-dessous pour les grouper. Les éléments groupés se déplacent toujours ensemble."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válasszon ki két elemet az alábbiak közül a csoportosításukhoz. A csoportosított elemek mindig együtt mozognak."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Scegli due elementi da sotto per raggrupparli. Gli elementi raggruppati si muovono sempre insieme."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループ化する項目を下の2つから選択します。グループ化された項目は常に一緒に移動します。"
           }
         },
         "ko" : {
@@ -3529,10 +3703,22 @@
             "value" : "Quitte le Centre de contrôle et efface ses fichiers de réglages pour réinitialiser les éléments système de la barre des menus."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leállítja a Vezérlőközpontot, és törli annak beállításfájljait, hogy a menüsor rendszerelemeinek állapota újra felépülhessen."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esci dal centro di controllo ed elimina i file delle preferenze per ricostruire lo stato della menu bar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コントロールセンターを終了し、環境設定ファイルを削除して、システムのメニューバー項目の状態を再構築できるようにします。"
           }
         },
         "ko" : {
@@ -4818,6 +5004,12 @@
             "value" : "Esegui una shell o un file AppleScript prima o dopo un cambio di profilo. Gli hooks si accendono con ogni modo di applicazione: pulsante manuale, tasto di scelta rapida, interruttore automatico del display e filtro di messa a fuoco."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロファイルの切り替え前後にシェルスクリプトまたは AppleScript ファイルを実行します。フックは、手動ボタン、ホットキー、ディスプレイの自動切り替え、フォーカスフィルターなど、すべての適用パスで発火します。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5383,6 +5575,18 @@
             "value" : "Renouveler selon la durée"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Időzített váltás"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間でローテーション"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5573,6 +5777,12 @@
             "value" : "Lekerekített sarkok"
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "角丸"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5643,6 +5853,18 @@
             "value" : "Exécute votre script environ toutes les 30 secondes. L’élément s’affiche si le script renvoie le code 0 ou, si une sortie attendue est définie, si la sortie contient ce texte."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Körülbelül 30 másodpercenként futtatja a szkriptet. Megjeleníti az elemet, ha a szkript 0-s kilépési kóddal tér vissza, vagy ha meg van adva egy elvárt kimenet, akkor amikor a kimenet tartalmazza a megadott szöveget."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約30秒ごとにスクリプトを実行します。終了コードが0の場合、または（期待される出力が設定されている場合）出力にそのテキストが含まれている場合に表示します。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5706,6 +5928,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiche l’élément pendant que son icône clignote. Une horloge ou un pourcentage de batterie ne déclenche rien : ces valeurs évoluent sans revenir au même état, contrairement à un clignotement. L’autorisation d’enregistrer l’écran est requise."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megjeleníti az elemet, amíg az ikonja villog. Az óra vagy az akkumulátor töltöttségének változása nem aktiválja ezt a funkciót: ezek folyamatosan új állapotot jelenítenek meg, míg a villogó ikon ismételten visszatér egy korábbi állapotába. Képernyőrögzítési engedély szükséges."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アイコンが点滅している間、項目を表示します。時計やバッテリー残量のパーセンテージではトリガーされません：これらは常に一度も表示したことのない状態に移動しますが、点滅は1つの状態に戻り続けます。画面収録の許可が必要です。"
           }
         },
         "ko" : {
@@ -5891,6 +6125,12 @@
             "value" : "Outils de diagnostic et de maintenance"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biztonságos és karbantartási eszközök közötti különbség"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -5959,6 +6199,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utilisez les couleurs de la barre de menu pour ajuster la teinte et l'apparence."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Színmintát vesz a menüsorról annak színárnyalata és megjelenése módosításához."
           }
         },
         "id" : {
@@ -6333,10 +6579,22 @@
             "value" : "Enregistrez le modèle global dans le profil actif \"%@\", ou enregistrez-le dans chaque profil."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentse a globális sablont az aktív \"%@\" profilba vagy az összes profilba."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Simpan templat global ke profil aktif \"%@\", atau simpan ke semua profil."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グローバルテンプレートをアクティブなプロファイル \"%@\" に保存するか、すべてのプロファイルに保存します。"
           }
         },
         "ko" : {
@@ -6422,10 +6680,22 @@
             "value" : "Enregistrer le nouvel espacement au profil actif \"%@\", ou le sauvegarder sur tous les profils."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentse az elemek közötti új térközt az aktív \"%@\" profilba vagy az összes profilba."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Simpan jarak baru ke profil aktif \"%@\", atau simpan ke semua profil."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい間隔をアクティブなプロファイル \"%@\" に保存するか、すべてのプロファイルに保存します。"
           }
         },
         "ko" : {
@@ -6516,6 +6786,12 @@
             "value" : "Revoir la présentation des fonctionnalités et la configuration des autorisations."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekintse át újra a funkciók bemutatását és az engedélyek beállítását."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -6584,6 +6860,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiche les éléments masqués dans la barre Thaw quand des icônes ont été écartées faute de place. La partie visible est alors pleine à côté de l’encoche et déployer la section masquée ne suffirait pas. Désactivez cette option pour suivre systématiquement le réglage de chaque écran."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejtett elemek megjelenítése a Thaw sávban, amikor helyhiány miatt egyes elemek kiszorulnak a menüsorról. Ilyenkor a kamerakivágás mellett már nincs elegendő hely, így a rejtett szakasz kibontásával sem jeleníthetők meg az elemek. Kapcsolja ki, ha mindig a Thaw sáv kijelzőnkénti beállítását szeretné követni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーバーフロー項目が取り出されている間、Thawバーを通じて非表示項目を表示します。その時点で表示行のノッチの横に空きスペースがないため、非表示セクションをインラインで展開しても表示できません。ディスプレイごとのThawバー設定に常に従うには無効にします。"
           }
         },
         "ko" : {
@@ -7256,6 +7544,12 @@
             "value" : "Réinitialiser les réglages du Centre de contrôle"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Vezérlőközpont beállításainak visszaállítása"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7330,6 +7624,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réinitialiser les réglages du Centre de contrôle ?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszaállítja a Vezérlőközpont beállításait?"
           }
         },
         "ja" : {
@@ -7525,6 +7825,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réinitialiser les positions"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az elemek pozícióinak visszaállítása"
           }
         },
         "ja" : {
@@ -7834,6 +8140,18 @@
             "value" : "Rétablit les réglages par défaut de %@. Les profils enregistrés et les données utilisateur sont conservés. Cette opération est irréversible."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ alapértelmezett beállításainak visszaállítása. A mentett profilok és felhasználói adatok nem törlődnek. Ez a művelet nem vonható vissza."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の環境設定をデフォルトに復元します。保存されたプロファイルとユーザーデータは削除されません。この操作は元に戻すことができません。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -7896,6 +8214,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réinitialiser les positions dans la barre des menus"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A menüsor elemeinek visszaállítása az alapértelmezett pozíciójukba"
           }
         },
         "ja" : {
@@ -7966,6 +8290,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réinitialiser les positions dans la barre des menus ?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszaállítja a menüsor elemeinek pozícióit?"
           }
         },
         "ja" : {
@@ -8403,6 +8733,18 @@
             "value" : "Réinitialise les séparateurs et déplace tous les éléments mobiles, sauf l’icône de %@, dans la section sélectionnée."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visszaállítja az elválasztókat, és a(z) %@ ikon kivételével minden mozgatható elemet a kiválasztott szakaszba helyez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "区切り線をリセットし、%@ アイコンを除くすべての移動可能な項目を選択したセクションに移動します。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8598,6 +8940,18 @@
             "value" : "Apparence propre à l’espace"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Íróasztalonkénti egyedi beállítás"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペースごとのオーバーライド"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -8660,6 +9014,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Par écran"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kijelzőnként"
           }
         },
         "ja" : {
@@ -8736,6 +9096,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistre l’apparence ci-dessus uniquement pour l’espace actif. Les autres espaces conservent l’apparence commune."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fenti megjelenést csak az éppen aktív íróasztalhoz menti. A többi íróasztal megtartja a közös megjelenést."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上記の外観を現在アクティブなスペースのみに保存します。他のすべてのスペースでは共有の外観が維持されます。"
           }
         },
         "ko" : {
@@ -9614,6 +9986,12 @@
             "value" : "Déplacez les éléments de la barre de menu pour les réorganiser ou les masquer."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A menüsorelemek mozgatásával átrendezheti vagy elrejtheti őket."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -9952,6 +10330,12 @@
             "value" : "Descendre le déclencheur"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási szabály mozgatása lefelé"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -10026,6 +10410,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Monter le déclencheur"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási szabály mozgatása felfelé"
           }
         },
         "ja" : {
@@ -11805,6 +12195,12 @@
             "value" : "Élément de la barre des menus"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menüsorelem"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -12352,10 +12748,28 @@
             "value" : "Menu bar items are rehidden using a smart algorithm, or after the interval below."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los elementos de la barra de menús se vuelven a ocultar mediante un algoritmo inteligente o tras el intervalo indicado abajo."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les éléments de la barre des menus sont de nouveau masqués automatiquement selon le contexte ou après le délai indiqué ci-dessous."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A menüsorelemeket egy intelligens algoritmus vagy az alább megadott időtartam elteltével rejti el újra az alkalmazás."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバー項目は、スマートアルゴリズムを使用するか、以下の間隔の経過後に再度非表示になります。"
           }
         },
         "ko" : {
@@ -12533,6 +12947,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les positions dans la barre des menus ont été réinitialisées."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A menüsor elemeinek pozíciói visszaállítva."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーのレイアウト配置がリセットされました。"
           }
         },
         "ko" : {
@@ -13193,6 +13619,18 @@
             "value" : "Aucune position enregistrée"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs rögzített helyzet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場所がキャプチャされていません"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -13375,6 +13813,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Personnalisez votre barre de menu. Choisissez des couleurs unies, des dégradés et des formes personnalisées, puis ajoutez des ombres et des bordures pour une finition soignée."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szabja testre a menüsor megjelenését. Válasszon egyszínű kitöltést, színátmenetet vagy egyedi alakzatokat, majd adjon hozzá árnyékokat és szegélyeket."
           }
         },
         "id" : {
@@ -14584,6 +15028,12 @@
             "value" : "Prise en main"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevezető útmutató"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15117,6 +15567,12 @@
             "value" : "Sonstiges…"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro…"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15127,6 +15583,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Egyéb..."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他…"
           }
         },
         "ko" : {
@@ -15181,10 +15643,28 @@
             "value" : "Andernfalls verstecken in"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si no, ocultar en"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sinon, masquer dans"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyébként elrejtés itt:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "それ以外の場合は次の時間で非表示にする"
           }
         },
         "ko" : {
@@ -15239,10 +15719,28 @@
             "value" : "Wird von %@ überschrieben. Verschiebe diesen Trigger nach oben, um ihm Vorrang zu geben."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anulado por %@. Mueve este activador por encima para darle prioridad."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ est prioritaire. Placez ce déclencheur au-dessus pour lui donner la priorité."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ felülbírálja. A prioritás növeléséhez helyezze ezt az aktiválási szabályt eléjük."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ によって上書きされています。優先度を上げるには、このトリガーをそれらの上に移動してください。"
           }
         },
         "ko" : {
@@ -16010,10 +16508,28 @@
             "value" : "Noch keine Referenz"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay referencia"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucune référence pour le moment"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még nincs referencia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参照はまだありません"
           }
         },
         "ko" : {
@@ -16311,10 +16827,22 @@
             "value" : "Noch kein Auslöser"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay activadores"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aucun déclencheur pour le moment"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Még nincsenek aktiválási szabályok"
           }
         },
         "ja" : {
@@ -16989,6 +17517,12 @@
             "value" : "Non disponible, car la barre %@ est activée pour cet écran."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem érhető el, mert a(z) %@ sáv engedélyezve van a globális sablonban."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17309,10 +17843,22 @@
             "value" : "Funktioniert nicht"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no se está ejecutando"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "à l’arrêt"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nem fut"
           }
         },
         "ja" : {
@@ -17611,10 +18157,28 @@
             "value" : "Die hier angezeigten Inhalte werden weder gespeichert noch an Dritte übermittelt; die Anzeige besteht nur, solange diese Seite geöffnet ist."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que se muestra aquí no se guarda ni se envía a ningún sitio; la captura solo existe mientras esta página está abierta."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rien de ce qui s’affiche ici n’est enregistré ni envoyé. La capture existe uniquement pendant que cette page est ouverte."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az itt megjelenített adatok nem kerülnek mentésre vagy továbbításra. A felvétel csak az oldal megnyitásáig létezik."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここに表示される内容は保存も送信もされません。キャプチャはこのページが開いている間のみ存在します。"
           }
         },
         "ko" : {
@@ -17669,10 +18233,28 @@
             "value" : "Benachrichtigen, wenn dadurch der Inhalt sichtbar wird"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificar cuando esto muestre el elemento"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Envoyer une notification lorsque l’élément s’affiche"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Értesítés az elem megjelenítésekor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これで項目が表示されたときに通知する"
           }
         },
         "ko" : {
@@ -17738,6 +18320,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enregistrez votre configuration actuelle en tant que profil nommé. Basculez instantanément entre les mises en page ou laissez Thaw basculer automatiquement lorsque vous modifiez votre application au premier plan."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mentse el jelenlegi beállításait egy elnevezett profilba. Azonnal válthat az elrendezések között, vagy hagyhatja, hogy a Thaw automatikusan váltson az előtérben lévő alkalmazás változásakor."
           }
         },
         "id" : {
@@ -17941,10 +18529,22 @@
             "value" : "Maximale Größe der Protokolldatei (MB)"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño máximo del archivo de registro (MB)"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taille maximale du fichier journal (Mo)"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naplófájl maximális mérete (MB)"
           }
         },
         "ja" : {
@@ -18005,10 +18605,22 @@
             "value" : "Versteckte Elemente anzeigen"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar elementos ocultos"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher les éléments masqués"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejtett elemek megjelenítése"
           }
         },
         "ja" : {
@@ -18057,10 +18669,28 @@
             "value" : "Thaw 2 hat Ihren eigenen Homebrew Tab"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw 2 tiene su propio repositorio de Homebrew"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thaw 2 a son propre Tap Homebrew"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Thaw 2 saját Homebrew-tárolóval rendelkezik"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thaw 2独自のHomebrew Tapがあります"
           }
         },
         "pt-BR" : {
@@ -18103,6 +18733,12 @@
             "value" : "Listenansicht aufrufen"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vista de lista de activadores"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18113,6 +18749,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lista nézet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トリガーリスト表示"
           }
         },
         "ko" : {
@@ -18173,10 +18815,22 @@
             "value" : "Zen-Modus umschalten"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar o desactivar el modo zen"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Basculer le mode Zen"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zen mód be- és kikapcsolása"
           }
         },
         "ja" : {
@@ -18237,10 +18891,22 @@
             "value" : "Werkzeuge"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herramientas"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Outils"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszközök"
           }
         },
         "ja" : {
@@ -18677,6 +19343,12 @@
             "value" : "Déclenchez n'importe quelle action d'une simple pression sur une touche. Combinez les minuteurs de masquage automatique et l'intégration du filtre Focus pour que Thaw s'adapte à toutes vos activités."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indítson el bármilyen műveletet egy billentyűparanccsal. Az automatikus újraelrejtési időzítők és a Fókuszszűrők együttes használatával a Thaw alkalmazkodik az aktuális tevékenységéhez."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -18759,10 +19431,22 @@
             "value" : "Auslöseliste"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista de activadores"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Liste des déclencheurs"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási szabályok listája"
           }
         },
         "ja" : {
@@ -18823,10 +19507,22 @@
             "value" : "Auslöser"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activadores"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déclencheurs"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási szabályok"
           }
         },
         "ja" : {
@@ -19006,10 +19702,22 @@
             "value" : "Fehlerbehebung"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solución de problemas"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dépannage"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hibaelhárítás"
           }
         },
         "ja" : {
@@ -19070,10 +19778,28 @@
             "value" : "Deaktivieren Sie diese Option, um alle Einstellungen anzuzeigen. Die hier vorgenommenen Einstellungen gehen in keinem Fall verloren."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactívalo para mostrar todos los ajustes. Lo que configures aquí se conserva en ambos casos."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivez cette option pour afficher tous les réglages. La configuration est conservée dans les deux modes."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolja ki az összes beállítás megjelenítéséhez. Az itt megadott beállítások mindkét esetben megmaradnak."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての設定を表示するにはオフにします。ここで設定した内容が失われることはありません。"
           }
         },
         "ko" : {
@@ -19134,10 +19860,28 @@
             "value" : "Turn on Location in Trigger Sources and grant permission to capture your current location."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa Ubicación en Orígenes de activadores y concede el permiso para obtener tu ubicación actual."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activez la localisation dans Sources de déclenchement, puis accordez l’autorisation pour enregistrer votre position actuelle."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolja be a Helyzet lehetőséget az aktiválási források között, és engedélyezze az aktuális helyzet rögzítését."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トリガーソースで「場所」をオンにし、現在の場所をキャプチャする許可を与えます。"
           }
         },
         "ko" : {
@@ -19424,10 +20168,22 @@
             "value" : "Gruppierung aufheben"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desagrupar"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dissocier"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csoportbontás"
           }
         },
         "ja" : {
@@ -19845,10 +20601,28 @@
             "value" : "Automatisches Ausblenden umschalten"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar o desactivar la ocultación automática"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Basculer le masquage automatique"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatikus újraelrejtés be- és kikapcsolása"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバー項目の自動再非表示を切り替え"
           }
         },
         "ko" : {
@@ -20077,6 +20851,24 @@
             }
           }
         },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Esto sobrescribirá los ajustes de la pantalla %lld con la plantilla global. Si cambia el espaciado de la pantalla activa, Thaw volverá a abrir cada aplicación con un elemento en la barra de menús. Volver a abrir las aplicaciones puede hacer que se pierdan datos introducidos sin guardar, el progreso o el estado temporal de las aplicaciones."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Esto sobrescribirá los ajustes de las %lld pantallas con la plantilla global. Si cambia el espaciado de la pantalla activa, Thaw volverá a abrir cada aplicación con un elemento en la barra de menús. Volver a abrir las aplicaciones puede hacer que se pierdan datos introducidos sin guardar, el progreso o el estado temporal de las aplicaciones."
+                }
+              }
+            }
+          }
+        },
         "fr" : {
           "variations" : {
             "plural" : {
@@ -20090,6 +20882,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "Les réglages de %lld écrans seront remplacés par ceux du modèle global. Si l’espacement de l’écran actif change, Thaw relancera les apps ayant un élément dans la barre des menus. Les saisies, les travaux et les états temporaires non enregistrés peuvent être perdus."
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ez felülírja %lld kijelző beállításait a globális sablonnal. Ha az aktív kijelző térköze megváltozik, a Thaw újraindít minden menüsorelemmel rendelkező alkalmazást. Az újraindítás során elveszhetnek a nem mentett adatok, a folyamatban lévő műveletek vagy az alkalmazások átmeneti állapota."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ez felülírja %lld kijelző beállításait a globális sablonnal. Ha az aktív kijelző térköze megváltozik, a Thaw újraindít minden menüsorelemmel rendelkező alkalmazást. Az újraindítás során elveszhetnek a nem mentett adatok, a folyamatban lévő műveletek vagy az alkalmazások átmeneti állapota."
                 }
               }
             }
@@ -20356,10 +21166,28 @@
             "value" : "This condition is turned off in Trigger Sources, so the trigger won't run."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta condición está desactivada en Orígenes de activadores, así que el activador no se ejecutará."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette condition est désactivée dans Sources de déclenchement. Le déclencheur ne s’exécutera pas."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a feltétel ki van kapcsolva az aktiválási források között, ezért az aktiválási szabály nem fut le."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この条件はトリガーソースでオフになっているため、トリガーは実行されません。"
           }
         },
         "ko" : {
@@ -20409,10 +21237,28 @@
             "value" : "Dieser Bereich verwendet eine gespeicherte Überschreibung. Die oben genannten Änderungen gelten nur für diesen Bereich."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este espacio usa una anulación guardada. Los cambios de arriba solo se aplican a este espacio."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet espace utilise une apparence enregistrée. Les changements ci-dessus s’appliquent uniquement à cet espace."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az íróasztal mentett egyedi beállításokat használ. A fenti módosítások csak erre az íróasztalra vonatkoznak."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスペースでは保存された上書きを使用しています。上記の設定変更はこのスペースのみに適用されます。"
           }
         },
         "ko" : {
@@ -20467,10 +21313,28 @@
             "value" : "Dieser Bereich verwendet das gemeinsame Erscheinungsbild."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este espacio usa el aspecto compartido."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cet espace utilise l’apparence commune."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az íróasztal a közös megjelenést használja."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスペースは共有の外観を使用します。"
           }
         },
         "ko" : {
@@ -20525,10 +21389,28 @@
             "value" : "Dieser Auslöser steuert den Abschnitt von %@. Ihr gespeichertes Layout gilt hierfür nicht mehr."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este activador controla la sección de %@. Tu disposición guardada ya no se le aplica."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce déclencheur détermine la section de %@. La disposition enregistrée ne s’applique plus à cet élément."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az aktiválási szabály vezérli a(z) %@ szakaszát. A mentett elrendezés már nem vonatkozik rá."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このトリガーは %@ のセクションを制御します。保存されたレイアウトは適用されなくなります。"
           }
         },
         "ko" : {
@@ -20583,10 +21465,28 @@
             "value" : "Dieser Auslöser steuert den Abschnitt %@. Ihr gespeichertes Layout gilt dort nicht mehr."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este activador controla la sección de %@. Tu disposición guardada ya no se les aplica."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce déclencheur détermine la section des éléments suivants : %@. La disposition enregistrée ne s’applique plus à ces éléments."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez az aktiválási szabály vezérli a(z) %@ szakaszát. A mentett elrendezés már nem vonatkozik rájuk."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このトリガーは %@ のセクションを制御します。保存されたレイアウトは適用されなくなります。"
           }
         },
         "ko" : {
@@ -20642,10 +21542,22 @@
             "value" : "Diese Version von Thaw ist noch nicht mit macOS %lld kompatibel. Die Unterstützung erfolgt über die Alpha- und Beta-Update-Kanäle, und Vorschauversionen sind auf GitHub Releases verfügbar."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de Thaw aún no es compatible con macOS %lld. La compatibilidad llegará a través de los canales de actualización alfa y beta, y hay versiones preliminares disponibles en GitHub Releases."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette version de Thaw est encore incompatible avec macOS %lld. La compatibilité arrivera par les canaux alpha et bêta. Des préversions sont disponibles dans les versions publiées sur GitHub."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Thaw ezen verziója még nem kompatibilis a macOS %lld rendszerrel. A támogatás az alfa- és bétafrissítési csatornákon érkezik; az előzetes verziók a GitHub Releases oldalán érhetők el."
           }
         },
         "ja" : {
@@ -20695,10 +21607,22 @@
             "value" : "Diese Version von Thaw ist noch nicht mit macOS %lld kompatibel. Die Unterstützung erfolgt über die Alpha- und Beta-Update-Kanäle, über die die überarbeitete App bereitgestellt wird. Thaw kann Sie auf Beta-Updates umstellen und sofort nach einem Build suchen. Falls noch kein Build veröffentlicht wurde, öffnet es die Vorschau-Builds auf GitHub."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de Thaw aún no es compatible con macOS %lld. La compatibilidad llegará a través de los canales de actualización alfa y beta, que incluyen la aplicación reescrita. Thaw puede cambiarte a las actualizaciones beta y buscar una versión ahora. Si aún no se ha publicado ninguna, abrirá las versiones preliminares en GitHub."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette version de Thaw est encore incompatible avec macOS %lld. Les canaux alpha et bêta diffusent la nouvelle application et apporteront cette compatibilité. Thaw peut passer au canal bêta et chercher une version dès maintenant. Si aucune version n’est disponible, Thaw ouvre la liste des préversions sur GitHub."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Thaw ezen verziója még nem kompatibilis a macOS %lld rendszerrel. A támogatás az újraírt alkalmazást tartalmazó alfa- és bétafrissítési csatornákon érkezik. A Thaw átválthat bétafrissítésekre, és azonnal kereshet új verziót. Ha még nem jelent meg ilyen, megnyitja a GitHubon elérhető előzetes verziókat."
           }
         },
         "ja" : {
@@ -20985,10 +21909,22 @@
             "value" : "Dadurch werden die App-Einstellungen auf ihre Standardwerte zurückgesetzt. Gespeicherte Profile und Benutzerdaten werden nicht gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto restablecerá las preferencias de la aplicación a sus valores por omisión. No se eliminarán los perfiles guardados ni los datos del usuario. Esta acción no se puede deshacer."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les réglages par défaut de l’app seront rétablis. Les profils enregistrés et les données utilisateur seront conservés. Cette opération est irréversible."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez visszaállítja az alkalmazás alapértelmezett beállításait. A mentett profilok és felhasználói adatok nem törlődnek. Ez a művelet nem vonható vissza."
           }
         },
         "ja" : {
@@ -21049,10 +21985,28 @@
             "value" : "Schwellenwert"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbral"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seuil"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küszöbérték"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閾値"
           }
         },
         "ko" : {
@@ -21583,10 +22537,28 @@
             "value" : "An"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "À"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eddig:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宛先"
           }
         },
         "ko" : {
@@ -21992,10 +22964,28 @@
             "value" : "Die Sprachänderung wird nach dem Neustart von %@ wirksam."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El cambio de idioma se aplica cuando se vuelve a abrir %@."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le changement de langue prend effet au prochain lancement de %@."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A nyelvváltás a(z) %@ újraindítása után lép életbe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語の変更は %@ の再起動後に適用されます。"
           }
         },
         "ko" : {
@@ -22287,10 +23277,28 @@
             "value" : "Was %@ sieht"
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que ve %@"
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ce que %@ voit"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit lát a(z) %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の見え方"
           }
         },
         "ko" : {
@@ -22349,6 +23357,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Si l’icône d’un élément masqué commence à clignoter, sa section s’affiche brièvement. Thaw reconnaît un clignotement quand l’icône revient à un état déjà affiché, contrairement à une horloge ou à un pourcentage de batterie. L’élément reste dans sa section, qui se masque ensuite selon le réglage habituel."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ha egy rejtett elem ikonja villogni kezd, rövid időre megjeleníti a szakaszát. A Thaw az alapján különbözteti meg a villogást az órától vagy az akkumulátor töltöttségétől, hogy az ikon ismételten visszatér-e egy korábbi állapotába. Az elem áthelyezése helyett megjeleníti a szakaszt, amelyet a szokásos automatikus elrejtés ismét elrejt."
           }
         },
         "ja" : {
@@ -22758,6 +23772,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tant que ce déclencheur est actif, il détermine la section de l’élément visé et la disposition enregistrée ne s’applique plus à celui-ci."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amíg ez az aktiválási szabály be van kapcsolva, az vezérli a célelem szakaszát, és a mentett elrendezés nem vonatkozik rá."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このトリガーがオンの間はターゲットのセクションを制御し、保存されたレイアウトは適用されなくなります。"
           }
         },
         "ko" : {
@@ -23295,6 +24321,18 @@
             "value" : "Sans l’autorisation d’enregistrer l’écran, les éléments de la barre des menus s’affichent sous la forme de l’icône de leur app. Vous pouvez toujours les réorganiser."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Képernyőrögzítés nélkül a menüsorelemek élő előnézete helyett az alkalmazásikonjuk jelenik meg. Továbbra is átrendezheti őket."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面収録がない場合、メニューバー項目はライブプレビューではなくアプリのアイコンとして表示されます。配置の変更は引き続き可能です。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23592,6 +24630,12 @@
             "value" : "Vos données restent sur votre Mac, aucune collecte ou partage."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adatai a Macjén maradnak. Semmilyen adatot nem gyűjtünk vagy osztunk meg."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23686,6 +24730,12 @@
             "value" : "Le mode Zen est désactivé"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Zen mód ki van kapcsolva"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -23748,6 +24798,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Élément surveillé"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figyelt elem"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "監視対象の項目"
           }
         },
         "ko" : {
@@ -24044,6 +25106,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser l’apparence actuelle pour cet espace"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jelenlegi megjelenés használata ezen az íróasztalon"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在の外観をこのスペースに使用"
           }
         },
         "ko" : {
@@ -24817,6 +25891,18 @@
             "value" : "Utiliser %@ dans une langue différente de celle du système. Le changement prend effet au prochain lancement."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ használata a rendszerétől eltérő nyelven. A módosítás újraindítás után lép életbe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システムとは異なる言語で %@ を使用します。再起動後に有効になります。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24876,6 +25962,18 @@
             "value" : "Utiliser une apparence distincte"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Külön megjelenés használata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の外観を使用"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -24932,6 +26030,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utiliser la position actuelle"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuális helyzet használata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在の場所を使用"
           }
         },
         "ko" : {
@@ -26079,6 +27189,12 @@
             "value" : "Hook hanya dapat dijalankan ketika profil ini diterapkan, setelah pre-hook global dan sebelum post-hook global."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これらのフックは、グローバルプレフックの後、グローバルポストフックの前に、このプロファイルが適用された時のみ実行されます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26161,6 +27277,18 @@
             "value" : "Le rapport contient les identifiants des apps installées, les titres et textes d’état des menus, ainsi que les dimensions et positions des écrans et de la barre des menus. D’autres données sensibles sont masquées dans la mesure du possible. Vérifiez le rapport avant de le partager."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A jelentés hibakeresés céljából megőrzi a telepített alkalmazások azonosítóit, a menüelemek címét és állapotszövegét, valamint a kijelző és a menüsor geometriai adatait. Megpróbálja kitakarni az egyéb potenciálisan érzékeny adatokat, de ez nem garantálható. Megosztás előtt tekintse át a jelentést."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レポートには、デバッグ用にインストール済みアプリの識別情報、メニュー項目のタイトルとステータステキスト、ディスプレイ/メニューバーのジオメトリが保持されます。その他の潜在的に機密性の高い情報の非識別化が試みられますが、非識別化は保証されません。共有する前にレポートを確認してください。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26226,6 +27354,18 @@
             "value" : "L’enregistrement de l’écran est désactivé. %@ ne lit donc aucun contenu."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A képernyőrögzítés ki van kapcsolva, ezért a(z) %@ nem olvas be semmit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面収録がオフのため、%@ は何も読み取りません。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26283,6 +27423,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher les éléments masqués sur"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejtett elemek megjelenítése ekkor:"
           }
         },
         "ja" : {
@@ -26466,6 +27612,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher « Tout désactiver » dans le menu de la barre des menus"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az Összes kikapcsolása lehetőség megjelenítése a menüsor legördülő menüjében"
           }
         },
         "ja" : {
@@ -26890,6 +28042,18 @@
             "value" : "Afficher les icônes des apps à la place des aperçus en direct"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alkalmazásikonok megjelenítése élő előnézet helyett"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブプレビューの代わりにアプリのアイコンを表示する"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27065,6 +28229,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affichez les éléments masqués en cliquant, en survolant ou en faisant défiler une zone vide de la barre des menus."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rejtett menüsorelemek megjelenítése a menüsor üres területére kattintva, az egérmutatót fölé helyezve vagy görgetéssel."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーの空白部分をクリック、ホバー、またはスクロールして、非表示のメニューバー項目を表示します。"
           }
         },
         "ko" : {
@@ -27243,6 +28419,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher les éléments masqués de la barre de menu dans une barre séparée située sous la barre de menu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rejtett menüsorelemek megjelenítése egy külön sávban, a menüsor alatt."
           }
         },
         "id" : {
@@ -27450,6 +28632,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher dans"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megjelenítés itt:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示先"
           }
         },
         "ko" : {
@@ -28815,6 +30009,18 @@
             "value" : "Défilement"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görgetés"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクロール"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29467,6 +30673,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deuxième élément"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Második elem"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2番目の項目"
           }
         },
         "ko" : {
@@ -30237,6 +31455,18 @@
             "value" : "Les réglages par défaut ont été rétablis."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az alapértelmezett beállítások visszaállítva."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定がデフォルトにリセットされました。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -30770,6 +32000,18 @@
             "value" : "L’élément a été laissé dans la section visible pour qu’il reste accessible. Réessayez de le faire glisser dans un instant."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az elem a látható szakaszban maradt, hogy ne ragadjon a képernyőn kívül. Próbálja meg egy pillanat múlva újra húzni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面外に引っかからないように、項目は表示セクションに残されました。しばらくしてからもう一度ドラッグしてみてください。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31073,6 +32315,18 @@
             "value" : "Afficher les éléments masqués qui demandent votre attention"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figyelmet igénylő rejtett elemek megjelenítése"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "注意を促している非表示項目を表面化する"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31132,6 +32386,18 @@
             "value" : "Passer aux mises à jour bêta"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Váltás bétafrissítésekre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ベータ版アップデートに切り替える"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31182,6 +32448,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réglage du système"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendszer alapértelmezése"
           }
         },
         "ja" : {
@@ -31253,6 +32525,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thaw vous offre un contrôle total sur votre barre de menus : masquez les éléments superflus, personnalisez son apparence et automatisez votre flux de travail."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Thaw teljes körű vezérlést biztosít a menüsor felett: elrejtheti a felesleges elemeket, testre szabhatja a megjelenést és automatizálhatja a munkafolyamatait."
           }
         },
         "id" : {
@@ -31341,6 +32619,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Thaw lit une bande en haut de votre écran qui couvre la barre des menus et son arrière-plan. Cette bande peut contenir les menus de l’app au premier plan."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Thaw a kijelző tetején található sávot olvassa be: a menüsort és annak hátterét. Ez a sáv az előtérben lévő alkalmazás menüit is tartalmazhatja."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thawはディスプレイの上部にある帯（メニューバーとその背景）を読み取ります。その帯には最前面のアプリのメニューを含めることができます。"
           }
         },
         "ko" : {
@@ -32109,6 +33399,18 @@
             "value" : "La section %@ est repliée et son séparateur est hors écran. Ouvrez la section et réessayez de faire glisser l’élément."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ szakasz össze van csukva, így az elválasztója a képernyőn kívül van. Nyissa meg a szakaszt, és próbálja újra áthúzni az elemet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ セクションが折りたたまれているため、区切り線が画面外にあります。セクションを開いて、もう一度項目をドラッグしてみてください。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32172,6 +33474,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’espace actif est encore en cours de chargement. Passez à un autre espace, puis revenez pour attribuer un profil."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az aktív íróasztal még nem állt be. A profil hozzárendeléséhez váltson át egy másik íróasztalra, majd vissza."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクティブなスペースはまだ安定していません。別のスペースに切り替えてから戻り、プロファイルを割り当ててください。"
           }
         },
         "ko" : {
@@ -32470,6 +33784,18 @@
             "value" : "La capture n’a renvoyé aucune image pour cet écran."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rögzítés nem adott eredményt ezen a kijelzőn."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このディスプレイのキャプチャ結果はありませんでした。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32648,6 +33974,18 @@
             "value" : "Donne une apparence propre à la barre %@ au lieu de reprendre celle de la barre des menus."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ sáv megjelenésének önálló testreszabása a menüsorhoz igazítás helyett."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーに合わせるのではなく、%@ バーを個別にスタイリングする。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -32705,6 +34043,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher la description des réglages"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beállítások leírásának megjelenítése"
           }
         },
         "ja" : {
@@ -32769,6 +34113,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Espaceur"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Térközelem"
           }
         },
         "ja" : {
@@ -33073,6 +34423,12 @@
             "value" : "Affiche uniquement les réglages essentiels. Toutes les fonctionnalités restent actives et conservent leur configuration."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csak a legfontosabb beállításokat jeleníti meg. Minden funkció továbbra is működik, és megtartja a beállításait."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33254,6 +34610,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode simple"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyszerű mód"
           }
         },
         "ja" : {
@@ -33559,6 +34921,18 @@
             "value" : "Espace"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Íróasztal"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペース"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33615,6 +34989,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couleur de l’espaceur"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Térközelem színe"
           }
         },
         "ja" : {
@@ -33800,6 +35180,12 @@
             "value" : "Espaceurs"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Térközelemek"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -33862,6 +35248,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Espaces avec une apparence distincte : %lld"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyedi beállítású íróasztalok: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上書きのあるスペース: %lld"
           }
         },
         "ko" : {
@@ -34397,6 +35795,18 @@
             "value" : "Crée un nouveau fichier journal quand le fichier actuel atteint cette taille."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Új naplófájl létrehozása, amikor az aktuális eléri ezt a méretet."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在のログファイルがこのサイズに達したら、新しいログファイルを開始する。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -34572,6 +35982,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Taille maximale du fichier journal en mégaoctets"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naplófájl maximális mérete megabájtban"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大ログファイルサイズ（MB）"
           }
         },
         "ko" : {
@@ -34831,6 +36253,36 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "[%lld éléments]"
+                }
+              }
+            }
+          }
+        },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "[%lld elem]"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "[%lld elem]"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "[%lld 個の項目]"
                 }
               }
             }
@@ -35204,6 +36656,12 @@
             "value" : "Niveau de la batterie"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akkumulátor töltöttségi szintje"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -35379,6 +36837,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comportement"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Működés"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動作"
           }
         },
         "ko" : {
@@ -36272,6 +37742,18 @@
             "value" : "Cache vidé. Fermeture…"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gyorsítótár törölve. Kilépés..."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャッシュを消去しました。終了しています…"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36687,6 +38169,18 @@
             "value" : "Capturer une image"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy képkocka rögzítése"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1フレームをキャプチャ"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -36743,6 +38237,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Capturer une référence"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referencia rögzítése"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参照をキャプチャ"
           }
         },
         "ko" : {
@@ -37039,6 +38545,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Capture en cours…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rögzítés..."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャプチャ中…"
           }
         },
         "ko" : {
@@ -37931,6 +39449,18 @@
             "value" : "Associe un profil à l’espace actif. Les espaces n’ont pas de nom dans macOS, donc chaque association indique la position de l’espace dans Mission Control au moment de sa création. Le profil de l’espace prime sur celui de l’écran. Un filtre de Concentration est prioritaire sur les deux."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profilt rendel ahhoz az íróasztalhoz, amelyet éppen használ. Az íróasztaloknak nincs rendszerben megadott nevük, ezért az egyes hozzárendelések címkéje a hozzárendeléskori Mission Control-pozíció. Az íróasztalhoz rendelt profil elsőbbséget élvez a kijelzőhöz rendelt profillal szemben; a Fókuszszűrő azonban mindkettőt felülbírálja."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在いるスペースにプロファイルを割り当てます。スペースにはシステム名がないため、各割り当てには作成時のミッションコントロールの位置によるラベルが付けられます。スペースの割り当てはディスプレイの割り当てよりも優先され、集中モードフィルターは両方に優先します。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38347,6 +39877,12 @@
             "value" : "automatique"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "automatikus"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38411,6 +39947,18 @@
             "value" : "Le masquage automatique est désactivé"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az automatikus újraelrejtés ki van kapcsolva"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動再非表示はオフです"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -38467,6 +40015,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le masquage automatique est activé"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az automatikus újraelrejtés be van kapcsolva"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動再非表示はオンです"
           }
         },
         "ko" : {
@@ -39009,6 +40569,18 @@
             "value" : "Affiche automatiquement un élément de la barre des menus tant qu’une condition est remplie, puis le masque de nouveau. Activez d’autres types de conditions dans Sources de déclenchement."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatikusan megjelenít egy menüsorelemet, amíg egy feltétel teljesül, majd ismét elrejti, amikor a feltétel már nem teljesül. További feltételtípusokat az aktiválási források között kapcsolhat be."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条件が満たされている間はメニューバー項目を自動的に表示し、条件が適用されなくなったら再度非表示にします。トリガーソースでさらに多くの条件タイプをオンにしてください。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39059,6 +40631,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Capture l’icône actuelle comme référence, puis affiche l’élément dès que l’icône change. L’autorisation d’enregistrer l’écran est requise."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referenciaként rögzíti az ikon jelenlegi állapotát, majd megjeleníti az elemet, ha az ikon eltér ettől. Képernyőrögzítési engedély szükséges."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アイコンを今すぐ参照としてキャプチャし、後でアイコンが変化したときに項目を表示します。画面収録の許可が必要です。"
           }
         },
         "ko" : {
@@ -39117,6 +40701,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifier l’espacement de la barre des menus pour un écran peut relancer les apps qui y affichent des éléments. Les saisies, les travaux et les états temporaires non enregistrés peuvent être perdus."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kijelző menüsorában az elemek térközének módosítása a menüsorelemmel rendelkező alkalmazások újraindításával járhat. A nem mentett adatok, a folyamatban lévő műveletek vagy az alkalmazások átmeneti állapota elveszhet."
           }
         },
         "ja" : {
@@ -39566,6 +41156,12 @@
             "value" : "Condition"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feltétel"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39628,6 +41224,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clic"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kattintás"
           }
         },
         "ja" : {
@@ -39814,6 +41416,18 @@
             "value" : "Cliquez sur un élément pour l’ouvrir. Les éléments masqués s’affichent temporairement."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kattintson egy elemre a megnyitásához. A rejtett elemek átmenetileg megjelennek."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリックでその項目を開く。非表示項目は一時的に表示される。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39997,6 +41611,12 @@
             "value" : "Cliquer automatiquement sur les éléments de la barre de menu, par exemple lors de l'utilisation de la barre de recherche."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A menüsorelemekre kattint az Ön nevében, például a keresősáv használatakor."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -40089,6 +41709,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Replier le déclencheur"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási szabály összecsukása"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トリガーを折りたたむ"
           }
         },
         "ko" : {
@@ -40266,6 +41898,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déclencheurs conditionnels"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feltételes aktiválási szabályok"
           }
         },
         "ja" : {
@@ -41285,6 +42923,12 @@
             "value" : "Les réglages du Centre de contrôle ont été réinitialisés."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Vezérlőközpont beállításai visszaállítva."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41465,6 +43109,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réinitialise les autorisations d’accessibilité et d’enregistrement de l’écran pour %@, puis quitte l’app. Vous pourrez les accorder au prochain lancement."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Törli a(z) %@ kisegítő lehetőségekre és képernyőrögzítésre vonatkozó engedélyezési döntéseit, majd kilép, hogy a következő indításkor ismét megadhassa őket."
           }
         },
         "ja" : {
@@ -42721,6 +44371,12 @@
             "value" : "Choisir un appareil…"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válasszon eszközt..."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42904,6 +44560,12 @@
             "value" : "Choisir une app…"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válasszon alkalmazást..."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42968,6 +44630,12 @@
             "value" : "Choisir un élément"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válasszon elemet"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43030,6 +44698,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir un élément…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válasszon elemet..."
           }
         },
         "ja" : {
@@ -43459,6 +45133,12 @@
             "value" : "Choisissez les sections de la barre de menu qui apparaissent dans le panneau de recherche, et leur ordre d'affichage. Utilisez les flèches haut et bas pour les réorganiser, et désactivez une section pour exclure ses éléments des résultats de recherche."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Válassza ki, mely menüsorszakaszok és milyen sorrendben jelenjenek meg a keresőpanelen. A fel és le gombokkal módosíthatja a sorrendet. Egy szakasz kikapcsolásával kizárhatja az elemeit a keresési eredményekből."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -43545,6 +45225,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisir…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiválasztás..."
           }
         },
         "ja" : {
@@ -43848,6 +45534,18 @@
             "value" : "Géré par un déclencheur"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási szabály vezérli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トリガーで制御"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44031,6 +45729,18 @@
             "value" : "Espaceur de %@"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ térközelem"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ スペーサー"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44093,6 +45803,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ effacera son dossier de cache et se fermera. Relancez ensuite l’app."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ törli a gyorsítótár mappáját, majd kilép. Ezután indítsa újra az alkalmazást."
           }
         },
         "ja" : {
@@ -44284,6 +46000,18 @@
             "value" : "%lld m"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld m"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44349,6 +46077,12 @@
           }
         },
         "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld"
+          }
+        },
+        "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld"
@@ -44422,6 +46156,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Un rapport de diagnostic a été enregistré dans %@."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A diagnosztikai jelentés mentési helye: %@."
           }
         },
         "ja" : {
@@ -44844,6 +46584,12 @@
             "value" : "Les autorisations d’accessibilité et d’enregistrement de l’écran seront réinitialisées pour %@. L’app se fermera. Vous pourrez accorder ces autorisations au prochain lancement."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ kisegítő lehetőségekre és képernyőrögzítésre vonatkozó engedélyei törlődnek. Az alkalmazás kilép, hogy a következő indításkor ismét megadhassa ezeket."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -44906,6 +46652,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "L’accessibilité suffit en mode simple pour masquer et réorganiser les éléments. L’autorisation d’enregistrer l’écran permet d’afficher leurs vraies icônes dans l’éditeur de disposition."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az egyszerű módnak az elemek elrejtéséhez és átrendezéséhez csak a kisegítő lehetőségek engedélyére van szüksége. A képernyőrögzítés engedélyezésével a valódi menüsorikonok jelennek meg az elrendezésszerkesztőben."
           }
         },
         "ja" : {
@@ -45448,6 +47200,18 @@
             "value" : "Dégradé adaptatif"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adaptív színátmenet"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アダプティブグラデーション"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45863,6 +47627,18 @@
             "value" : "Ajoutez un déclencheur pour afficher un élément de la barre des menus lorsqu’une condition est remplie."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjon hozzá egy aktiválási szabályt, amely megjelenít egy menüsorelemet, amikor egy feltétel teljesül."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条件を満たしたときにメニューバー項目を表示するトリガーを追加します。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46052,6 +47828,18 @@
             "value" : "%1$@ (placé par le déclencheur « %2$@ »)"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ - elhelyezve a(z) \"%2$@\" aktiválási szabály alapján"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ — トリガー「%2$@」により配置"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46116,6 +47904,18 @@
             "value" : "%@ (absent)"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (nincs jelen)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (存在しません)"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -46178,6 +47978,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ (à l’arrêt)"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (nem fut)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (実行していません)"
           }
         },
         "ko" : {
@@ -46268,6 +48080,18 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@ pt"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$@ pt"
+          }
+        },
+        "ja" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ %2$@ pt"
@@ -46949,6 +48773,12 @@
             "value" : "%1$@ pillanatnyilag nem tudja megállapítani melyik alkalmazás birtokolja ezt: \"%2$@\", ezért a mozgatás nem engedélyezett. Ez általában magától megoldódik. Az alkalmazás birtokosának újraindítása segíthet."
           }
         },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は現在 \"%2$@\" を所有しているアプリを特定できないため、移動が無効になっています。これは通常自然に解消されますが、項目を所有するアプリを再起動すると改善される場合があります。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47023,6 +48853,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ne trouve pas le séparateur de la section masquée et tente de le récupérer en arrière-plan. Réessayez dans quelques secondes."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ jelenleg nem találja a rejtett szakasz elválasztóját. A háttérben megpróbálja helyreállítani. Próbálkozzon újra néhány másodperc múlva."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は現在、非表示セクションの区切り位置を特定できません。バックグラウンドで復元を試みています。数秒後にもう一度お試しください。"
           }
         },
         "ko" : {
@@ -47345,6 +49187,18 @@
             "value" : "%1$@ a échoué avec le code de sortie %2$d : %3$@"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %1$@ sikertelenül fejeződött be, kilépési kódja: %2$d. Részletek: %3$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ が終了ステータス %2$d で失敗しました: %3$@"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -47413,6 +49267,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ a échoué avec le code de sortie %2$d."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %1$@ sikertelenül fejeződött be, kilépési kódja: %2$d."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ が終了ステータス %2$d で失敗しました。"
           }
         },
         "ko" : {
@@ -48305,6 +50171,18 @@
             "value" : "Un autre déclencheur activé cible aussi cet élément. Le premier déclencheur actif dans la liste est prioritaire."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy másik engedélyezett aktiválási szabály is erre az elemre vonatkozik. A prioritás fentről lefelé halad; az első aktív szabály érvényesül."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の有効なトリガーもこの項目を対象としています。優先度は上から下へ処理され、最初のアクティブなトリガーが適用されます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48361,6 +50239,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Langue de l’app"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alkalmazás nyelve"
           }
         },
         "ja" : {
@@ -48544,6 +50428,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Application"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alkalmazás"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリケーション"
           }
         },
         "ko" : {
@@ -50133,6 +52029,12 @@
             "value" : "Ajouter une condition"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feltétel hozzáadása"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50195,6 +52097,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactiver tous les déclencheurs"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden aktiválási funkció kikapcsolva"
           }
         },
         "ja" : {
@@ -50261,6 +52169,12 @@
             "value" : "Ajouter un espaceur"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Térközelem hozzáadása"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50325,6 +52239,12 @@
             "value" : "Ajouter un déclencheur"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási szabály hozzáadása"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -50387,6 +52307,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ajoute l’arrêt d’urgence des déclencheurs au menu à trois points. Laissez cette option désactivée tant qu’aucune source ne perturbe le fonctionnement de l’ordinateur."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hozzáadja az aktiválási funkciók vészleállítását a hárompontos menühöz. Csak akkor kapcsolja be, ha egy aktiválási forrás zavarja a számítógép szokásos használatát."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3点リーダーメニューに緊急トリガー機能の停止を追加します。トリガーソースが通常のコンピューター操作を妨げている場合を除き、オフのままにしてください。"
           }
         },
         "ko" : {
@@ -50800,6 +52732,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tout désactiver"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Összes kikapcsolása"
           }
         },
         "ja" : {
@@ -51699,6 +53637,18 @@
             "value" : "Déplacer aussi"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Együtt mozgatandó:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こちらも移動"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51757,6 +53707,18 @@
             "value" : "Déplacer aussi un autre élément"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Másik elem együttes mozgatása"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の項目も移動"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51813,6 +53775,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crée aussi un fichier journal après une heure ou un jour si le fichier actuel est toujours ouvert. La limite de taille reste applicable."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Új naplófájl létrehozása akkor is, ha az aktuális már egy órája vagy egy napja nyitva van. A méretkorlát továbbra is érvényes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在ログファイルを開いてから1時間または1日経過したら、新しいログファイルの作成も開始します。サイズ制限は引き続き適用されます。"
           }
         },
         "ko" : {
@@ -51991,6 +53965,18 @@
             "value" : "Le Centre de contrôle sera fermé et ses fichiers de réglages seront supprimés. macOS le relance généralement de lui-même."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Vezérlőközpont leáll, és a beállításfájljai törlődnek. A macOS általában automatikusan újraindítja."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コントロールセンターを終了し、その設定ファイルを削除します。通常、macOSによって自動的に再起動されます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52165,6 +54151,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Correspondance"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyezés"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一致"
           }
         },
         "ko" : {
@@ -52588,6 +54586,12 @@
             "value" : "Affichez ou masquez les éléments de la barre de menu à la demande. Faites glisser les éléments entre les sections, gardez vos favoris toujours visibles et rangez les autres dans la section toujours masquée."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igény szerint elrejtheti vagy megjelenítheti a menüsorelemeket. Húzza az elemeket a szakaszok között, tartsa kedvenceit mindig láthatóan, a többit pedig helyezze a mindig rejtett szakaszba."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -52674,6 +54678,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquer l’élément quand la condition est remplie (inverser)"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az elem elrejtése a feltétel teljesülésekor (megfordítás)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条件を満たしている間は項目を非表示にする (反転)"
           }
         },
         "ko" : {
@@ -53330,6 +55346,18 @@
             "value" : "Toutes les heures"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Óránként"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎時"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -53387,6 +55415,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Survol"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egérmutató fölé helyezése"
           }
         },
         "ja" : {
@@ -53690,6 +55724,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fréquence d’actualisation des icônes animées dans la section visible, la barre Thaw des éléments masqués, la recherche et la disposition. La section « Toujours masqués » est limitée à une image par seconde. Une fréquence élevée sollicite davantage le processeur."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az animált ikonok frissítési gyakorisága a látható szakaszban, a rejtett Thaw sávban, a keresőben és az elrendezésszerkesztőben. A mindig rejtett szakasz legfeljebb 1 fps sebességgel frissül. A magasabb értékek nagyobb processzorterhelést okoznak."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示セクション、非表示の Thaw バー、検索、およびレイアウトでアニメーションアイコンが更新される頻度です。「常に非表示」は最大 1 fps に制限されます。値が高いほど多くの CPU を使用します。"
           }
         },
         "ko" : {
@@ -54106,6 +56152,12 @@
             "value" : "Masque toutes les sections qui le permettent pendant la recopie ou le partage d’écran, puis les rétablit. macOS ne signale pas les enregistrements d’écran effectués par d’autres apps, donc ceux-ci ne déclenchent pas cette action."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden elrejthető szakasz elrejtése, amíg egy kijelző tükrözve van vagy a képernyőmegosztás aktív, majd visszaállításuk. A macOS nem teszi lehetővé más alkalmazások képernyőrögzítésének észlelését, így ez a funkció arra nem terjed ki."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54514,6 +56566,18 @@
             "value" : "De"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ettől:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54690,6 +56754,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Espace plein écran %lld"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teljes képernyős íróasztal %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フルスクリーン操作スペース %lld"
           }
         },
         "ko" : {
@@ -56060,6 +58136,12 @@
             "value" : "Nom du groupe"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csoport neve"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56123,6 +58205,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les éléments groupés restent côte à côte. Faites glisser l’un d’eux pour déplacer le groupe entier."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A csoportosított elemek egymás mellett maradnak: bármelyik elem húzásakor az egész csoport vele együtt mozog."
           }
         },
         "ja" : {
@@ -56190,6 +58278,12 @@
             "value" : "Les groupes se déplacent d’un seul bloc. Faites glisser l’un de leurs éléments dans les barres ci-dessus pour déplacer le groupe entier."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A csoportok mindig együtt mozognak: a fenti sávokban bármelyik csoporttag húzásakor az egész csoport követi."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56252,6 +58346,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aider à traduire %@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segítsen a(z) %@ fordításában"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ の翻訳に協力"
           }
         },
         "ko" : {
@@ -57726,6 +59832,12 @@
             "value" : "Langue"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyelv"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57791,6 +59903,18 @@
             "value" : "Les aperçus en direct sont désactivés"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az élő előnézetek ki vannak kapcsolva"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブプレビューはオフです"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -57847,6 +59971,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "État actuel du système"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuális rendszerállapot"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブシステム状態"
           }
         },
         "ko" : {
@@ -58261,6 +60397,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS affiche une barre des menus opaque quand « Réduire la transparence » est activé. %@ ne peut alors modifier ni sa teinte ni sa forme. Désactivez ce réglage pour voir ces effets."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az Átlátszóság csökkentése beállítás bekapcsolásakor a macOS egyszínű menüsort jelenít meg, így a(z) %@ nem tudja módosítani a színárnyalatát vagy alakját. Az effektusok megjelenítéséhez kapcsolja ki ezt a beállítást."
           }
         },
         "ja" : {
@@ -59997,6 +62139,18 @@
             "value" : "Ajoute un espace vide dans la barre des menus. Pour le placer, maintenez la touche ⌘ Commande enfoncée et faites-le glisser dans la barre."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üres térközelemet illeszt a menüsorba. Helyezze el ugyanúgy, mint bármely más elemet: tartsa lenyomva a ⌘ Command billentyűt, és húzza a menüsoron."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーに空のギャップ項目を挿入します。他の項目と同様に配置できます — ⌘ Command キーを押しながらメニューバー内でドラッグしてください。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -60053,6 +62207,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conserver les journaux pendant (jours)"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naplók megőrzése (nap)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログの保存期間 (日数)"
           }
         },
         "ko" : {
@@ -60231,6 +62397,12 @@
             "value" : "Groupes d’éléments"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elemcsoportok"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -60294,6 +62466,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les icônes sont extraites de cette bande pour alimenter la disposition, la barre Thaw et la recherche."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az elemek ikonjait ebből a sávból vágja ki az elrendezésszerkesztő, a Thaw sáv és a kereső megjelenítéséhez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイアウトエディタ、バー、検索を描画するため、項目アイコンはこの範囲から切り抜かれます。"
           }
         },
         "ko" : {
@@ -60948,6 +63132,18 @@
             "value" : "Cadre : x=%1$lld, y=%2$lld, %3$lld×%4$lld pt"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keret határai: x=%1$lld, y=%2$lld, %3$lld×%4$lld pt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フレーム境界: x=%1$lld, y=%2$lld, %3$lld×%4$lld pt"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -61483,6 +63679,12 @@
             "value" : "Bureau %lld"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. íróasztal"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -61551,6 +63753,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Détecter les éléments de la barre de menus de votre Mac et leur position."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Mac menüsorelemeinek és azok pozícióinak észlelése."
           }
         },
         "id" : {
@@ -61653,6 +63861,18 @@
             "value" : "Sources de déclenchement"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási források"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トリガーソース"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -61703,6 +63923,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Appareil"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eszköz"
           }
         },
         "ja" : {
@@ -61886,6 +64112,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les outils de diagnostic et la prise en main ne suppriment rien. La réinitialisation et le dépannage peuvent effacer des réglages, vider le cache ou quitter des apps."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A diagnosztika és a bevezető útmutató nem módosítja az adatokat. A visszaállítás és a hibaelhárítás törölheti a beállításokat vagy a gyorsítótárat, illetve leállíthatja az alkalmazásokat."
           }
         },
         "ja" : {
@@ -62188,6 +64420,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Écran"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kijelző"
           }
         },
         "ja" : {
@@ -63087,6 +65325,12 @@
             "value" : "Supprimer ce déclencheur"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási szabály törlése"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -63149,6 +65393,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprime les anciens fichiers journaux après ce nombre de jours, ou plus tôt s’il y en a plus de 50. Le fichier en cours d’écriture est toujours conservé."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A régebbi naplófájlok törlése a megadott számú nap után, vagy korábban, ha több mint 50 gyűlik össze. Az éppen írt fájl mindig megmarad."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定した日数経過後、または 50 個を超えた場合はより早く古いログファイルを削除します。書き込み中のファイルは常に保持されます。"
           }
         },
         "ko" : {
@@ -63564,6 +65820,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossible de confirmer que le groupe est en place."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem sikerült megerősíteni, hogy a csoport a helyére került."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループが定位置に収まったことを確認できませんでした。"
           }
         },
         "ko" : {
@@ -64096,6 +66364,18 @@
             "value" : "Impossible d’exécuter l’outil"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az eszköz futtatása sikertelen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ツールを実行できませんでした"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64153,6 +66433,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Créer un groupe"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csoport létrehozása"
           }
         },
         "ja" : {
@@ -64220,6 +66506,12 @@
             "value" : "Espace actuel"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktuális íróasztal"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64283,6 +66575,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Efface le dossier de cache de %@, puis quitte l’app."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Törli a(z) %@ gyorsítótárának mappáját, majd kilép az alkalmazásból."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のキャッシュフォルダを削除し、アプリを終了します。"
           }
         },
         "ko" : {
@@ -64462,6 +66766,18 @@
             "value" : "Délai personnalisé"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egyéni késleltetés"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタム遅延"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -64638,6 +66954,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tous les jours"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naponta"
           }
         },
         "ja" : {
@@ -64821,6 +67143,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nombre de jours de conservation des journaux"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naplófájlok megőrzési ideje napokban"
           }
         },
         "ja" : {
@@ -65600,6 +67928,12 @@
             "value" : "Activer le mode Zen pendant une présentation"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zen mód bekapcsolása prezentáció közben"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66021,6 +68355,18 @@
             "value" : "Toutes les positions enregistrées seront effacées et le processus qui gère la barre des menus sera arrêté. Votre disposition sera reconstruite intégralement."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az állapotjelző elemek minden mentett pozíciója törlődik, és a menüsort kezelő folyamat leáll, így a teljes menüsorelrendezés újra felépül."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存されているすべてのステータス項目の位置が削除され、メニューバーホストが終了するため、メニューバー全体の配置が最初から再構築されます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66096,6 +68442,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Contoh: pre-hook bash bisa menjalankan `defaults write com.bjango.istatmenus5 ActiveProfile -string \"$THAW_PROFILE_NAME\"` supaya iStat Menus tetap sinkron dengan Thaw."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例: bash事前フックで `defaults write com.bjango.istatmenus5 ActiveProfile -string \"$THAW_PROFILE_NAME\"` を実行し、iStat MenusをThawと同期させることができます。"
           }
         },
         "ko" : {
@@ -66180,6 +68532,18 @@
             "value" : "Développer le déclencheur"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiválási szabály kibontása"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トリガーを展開"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -66237,6 +68601,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiche une explication sous chaque réglage, comme ce texte."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Közvetlenül a beállítás alatt ismerteti annak működését, ahogyan ez a szöveg is."
           }
         },
         "ja" : {
@@ -66420,6 +68790,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activez la section « Toujours masqués » dans Disposition pour configurer les gestes associés à cette section."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az adott szakasz ikonjainak egérgesztusokkal történő vezérléséhez engedélyezze a mindig rejtett szakaszt az elrendezés beállításainál."
           }
         },
         "ja" : {
@@ -66802,6 +69178,36 @@
             }
           }
         },
+        "hu" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nem sikerült frissíteni a beállításokat [%lld profil] esetében."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Nem sikerült frissíteni a beállításokat [%lld profil] esetében."
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "[%lld 個のプロファイル] の設定の更新に失敗しました。"
+                }
+              }
+            }
+          }
+        },
         "ko" : {
           "variations" : {
             "plural" : {
@@ -67051,6 +69457,12 @@
             "value" : "Donne une couleur à l’espaceur. Un espaceur totalement transparent apparaît comme un espace vide."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kitölti a térközelemet egy színnel. Teljesen átlátszó szín esetén üres helyként jelenik meg."
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67231,6 +69643,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Premier élément"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Első elem"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初の項目"
           }
         },
         "ko" : {
@@ -67886,6 +70310,18 @@
             "value" : "Faire glisser pour modifier la priorité du déclencheur"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Húzással módosíthatja az aktiválási szabály prioritását"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグしてトリガーの優先度を変更"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -67943,6 +70379,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Affiche chaque élément de la barre des menus sous la forme de l’icône de son app partout où %@ le montre. Les éléments dont l’app est inconnue conservent leur aperçu en direct."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ minden felületén alkalmazásikonként jeleníti meg a menüsorelemeket. Az azonosíthatatlan alkalmazások elemei megtartják élő előnézetüket."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ が表示するすべての場所で、メニューバー項目を各アプリのアイコンとして描画します。アプリを特定できない項目は、ライブプレビューが維持されます。"
           }
         },
         "ko" : {
@@ -68954,6 +71402,12 @@
             "value" : "Activer"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engedélyezés"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69141,6 +71595,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activez les sources de déclenchement voulues. Chacune ajoute ses conditions à la page Déclencheurs et lance une surveillance en arrière-plan. Les conditions de batterie et d’alimentation sont toujours disponibles."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolja be a használni kívánt aktiválási forrásokat. Mindegyik hozzáadja saját feltételeit az aktiválási szabályok paneljéhez, és elindít egy háttérfigyelőt. Az akkumulátorral és tápellátással kapcsolatos feltételek mindig elérhetők."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用するトリガーソースをオンにします。それぞれが条件を「トリガー」ペインに追加し、バックグラウンドモニターを開始します。バッテリーおよび電源の条件は常時利用可能です。"
           }
         },
         "ko" : {
@@ -69790,6 +72256,12 @@
             "value" : "Le mode Zen est activé"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Zen mód be van kapcsolva"
+          }
+        },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69861,6 +72333,18 @@
             "value" : "Masquer l’icône du Dock à l’affichage des éléments"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock-ikon elrejtése a menüsor ki- és bekapcsolásakor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メニューバーの切り替え時にドックアイコンを隠す"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69920,6 +72404,18 @@
             "value" : "Garde l’icône de l’app hors du Dock quand les éléments masqués s’affichent ou se replient. S’il manque de la place, la barre Thaw s’ouvre pour laisser les menus de l’app visibles. Les fenêtres des réglages s’ouvrent normalement."
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A rejtett menüsorelemek megjelenítésekor vagy elrejtésekor az alkalmazás ikonja nem jelenik meg a Dockban. Ha az elemek több helyet igényelnek, a Thaw sávban nyílnak meg az alkalmazásmenük elrejtése helyett. A beállításablakok továbbra is a szokásos módon jelennek meg."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非表示のメニューバー項目を表示または非表示にするときに、アプリのアイコンを Dock に表示しないようにします。追加のスペースが必要な場合、アプリメニューを隠す代わりに Thaw バーで開きます。設定ウィンドウは通常通り表示されます。"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -69973,6 +72469,18 @@
             "value" : "Masquer de nouveau les éléments ouverts après"
           }
         },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megnyitott elemek újraelrejtése ennyi idő után:"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開いた項目を再度非表示にするまでの時間"
+          }
+        },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70018,6 +72526,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Durée pendant laquelle un élément masqué ouvert depuis la recherche ou la barre %@ reste dans la barre des menus après la fermeture de son menu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mennyi ideig marad a menüsoron a keresőből vagy a(z) %@ sávból megnyitott rejtett menüsorelem a menüjének bezárása után."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索または %@ バーから開いた非表示のメニューバー項目が、メニューを閉じた後もメニューバーに留まる時間。"
           }
         },
         "ko" : {
