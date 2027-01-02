@@ -352,9 +352,7 @@ struct SettingsLinkProfilesTests {
     @Test("The preview comes from the app, and an apply answers once the layout has had its turn")
     func previewsAndApplies() async throws {
         try await withWorld(profiles: ["Work", "Home"]) { world in
-            let offset = (DisplaySettingsManager.currentSystemSpacing() ?? 16) - 16
-            try #require(world.appState.spacingManager.isOnDisk(offset: offset), "spacing and padding on disk differ, so an apply would rewrite them")
-            world.appState.spacingManager.offset = offset
+            try world.appState.keepSpacingOnDisk()
             let home = world.profiles.profiles[1].id
             let original = Defaults.DefaultValue.showOnHover
             world.appState.settings.visibility.showOnHover = !original

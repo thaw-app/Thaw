@@ -285,15 +285,20 @@ struct NativeMirrorOrderTests {
         #expect(relaunched.savedSectionOrder[MenuBarSectionName.visible.rawValue] == Self.ids([Self.memory, Self.cpu, Self.network]))
     }
 
-    @Test("New items keep the bar's slots; known ones keep the saved order")
-    func newItemsKeepTheirSlots() {
-        let key = MenuBarSectionName.visible.rawValue
+    /// The order Native hiding keeps for a section when the bar shows memory, a new item, network and cpu.
+    private static func keptOrder(of section: MenuBarSectionName, withNew fresh: String) -> [String]? {
+        let key = section.rawValue
         let manager = MenuBarItemManager()
         manager.host.isNativeHidingActive = { true }
-        manager.savedSectionOrder = [key: Self.authored]
+        manager.savedSectionOrder = [key: authored]
+        let mirrored = [memory.uniqueIdentifier, fresh, network.uniqueIdentifier, cpu.uniqueIdentifier]
+        return manager.keepingAuthoredOrder([key: mirrored])[key]
+    }
+
+    @Test("New items keep the bar's slots; known ones keep the saved order")
+    func newItemsKeepTheirSlots() {
         let fresh = "com.example.new:Item-0"
-        let mirrored = [Self.memory.uniqueIdentifier, fresh, Self.network.uniqueIdentifier, Self.cpu.uniqueIdentifier]
-        let kept = manager.keepingAuthoredOrder([key: mirrored])[key]
+        let kept = Self.keptOrder(of: .visible, withNew: fresh)
         #expect(kept == [Self.cpu.uniqueIdentifier, fresh, Self.memory.uniqueIdentifier, Self.network.uniqueIdentifier])
     }
 
@@ -319,13 +324,8 @@ struct NativeMirrorOrderTests {
 
     @Test("Hidden items the saved order lacks keep the slots the mirror gave them")
     func hiddenNewItemsKeepTheirSlots() {
-        let key = MenuBarSectionName.hidden.rawValue
-        let manager = MenuBarItemManager()
-        manager.host.isNativeHidingActive = { true }
-        manager.savedSectionOrder = [key: Self.authored]
         let fresh = "com.example.new:Item-0"
-        let mirrored = [Self.memory.uniqueIdentifier, fresh, Self.network.uniqueIdentifier, Self.cpu.uniqueIdentifier]
-        let kept = manager.keepingAuthoredOrder([key: mirrored])[key]
+        let kept = Self.keptOrder(of: .hidden, withNew: fresh)
         #expect(kept == [Self.cpu.uniqueIdentifier, fresh, Self.memory.uniqueIdentifier, Self.network.uniqueIdentifier])
     }
 }

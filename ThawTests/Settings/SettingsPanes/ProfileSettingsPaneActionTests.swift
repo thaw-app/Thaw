@@ -23,13 +23,7 @@ struct ProfileSettingsPaneActionTests {
     /// so nothing a test does can restart an app.
     private static func makeAppState() throws -> AppState {
         let appState = AppState()
-        let offset = (DisplaySettingsManager.currentSystemSpacing() ?? 16) - 16
-        try #require(
-            appState.spacingManager.isOnDisk(offset: offset),
-            "spacing and padding on disk differ, so an apply would rewrite them"
-        )
-        appState.spacingManager.offset = offset
-        appState.spacingManager.spacingApplyMode = .writeOnly
+        try appState.keepSpacingOnDisk()
         appState.settings.displaySettings.spacingApplyMode = .writeOnly
         return appState
     }

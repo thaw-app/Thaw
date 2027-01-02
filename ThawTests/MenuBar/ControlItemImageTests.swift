@@ -15,13 +15,8 @@ import Testing
 struct ControlItemImageTests {
     /// The share of the image's pixels that it draws on, from 0 to 1.
     private func inkCoverage(of image: NSImage) throws -> Double {
-        let width = max(1, Int(image.size.width * 2))
-        let height = max(1, Int(image.size.height * 2))
-        let bitmap = try #require(NSBitmapImageRep.rgba(width: width, height: height))
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        image.draw(in: CGRect(x: 0, y: 0, width: width, height: height))
-        NSGraphicsContext.restoreGraphicsState()
+        let bitmap = try TestImages.bitmap(of: image)
+        let (width, height) = (bitmap.pixelsWide, bitmap.pixelsHigh)
         var inked = 0
         for x in 0 ..< width {
             for y in 0 ..< height where (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.1 {

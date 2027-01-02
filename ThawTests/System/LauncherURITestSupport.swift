@@ -44,6 +44,16 @@ final class URIDeliveryCapture {
         return try await body()
     }
 
+    /// Reads a setting over a callback and decodes the response.
+    static func response(reading key: String?, display: String? = nil) async throws -> [String: Any] {
+        let capture = URIDeliveryCapture()
+        let sent = await capture.run {
+            SettingsURIHandler.handleGet(key: key, displayUUID: display, callback: "floe://thaw-response", broadcast: false, requestId: "req", recipient: nil)
+        }
+        #expect(sent)
+        return try capture.callbackResponse()
+    }
+
     /// The response a callback receiver would decode from the data parameter.
     func callbackResponse(at index: Int = 0) throws -> [String: Any] {
         try #require(openedURLs.count > index, "No callback was opened")

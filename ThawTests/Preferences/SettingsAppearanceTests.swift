@@ -128,12 +128,7 @@ struct SettingsAppearanceTests {
     // MARK: thaw://
 
     private func get(_ key: String) async throws -> [String: Any] {
-        let capture = URIDeliveryCapture()
-        let sent = await capture.run {
-            SettingsURIHandler.handleGet(key: key, displayUUID: nil, callback: "floe://thaw-response", broadcast: false, requestId: "req", recipient: nil)
-        }
-        #expect(sent)
-        let response = try capture.callbackResponse()
+        let response = try await URIDeliveryCapture.response(reading: key)
         return try #require(response["data"] as? [String: Any])
     }
 
