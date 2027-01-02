@@ -41,7 +41,7 @@ final class MenuBarOverlayPanel: NSPanel {
     /// Retry task for show() when it fails due to unsettled Window Server.
     private var showRetryTask: Task<Void, Never>?
 
-    fileprivate let tintRecovery = MenuBarTintRecovery()
+    let tintRecovery = MenuBarTintRecovery()
 
     private(set) weak var appState: AppState?
 
@@ -231,7 +231,9 @@ final class MenuBarOverlayPanel: NSPanel {
     /// Observe effective appearance for window-level changes; wrap the task in the panel's cancellable set.
     private func observeConfigurationForWindowLevel(appearanceManager: MenuBarAppearanceManager) -> AnyCancellable {
         let task = Task { @MainActor [weak self, appearanceManager] in
-            let changes = Observations { appearanceManager.effectiveConfiguration }
+            let changes = Observations {
+                (appearanceManager.effectiveConfiguration, appearanceManager.previewConfiguration)
+            }
             for await _ in changes {
                 guard let self else { return }
                 updateWindowLevel(isFullscreenSpace: OverlaySpaceLookup.isFullscreenSpace(on: owningScreen))
@@ -352,20 +354,6 @@ final class MenuBarOverlayPanel: NSPanel {
         #if DEBUG
             diagLog.debug("Overlay panel closed. Active windows: \(NSApplication.shared.windows.count)")
         #endif
-    }
-
-    /// Moves the panel behind the menu bar whenever a tint or shape is active
-    /// so the menu bar's own blur blends the content and items stay crisp.
-    private func updateWindowLevel(isFullscreenSpace: Bool) {
-        guard let appState else { return }
-        let config = appState.appearanceManager.effectiveConfiguration
-        let hasAppearance = config.current.tintKind != .noTint
-            || config.shapeKind != .noShape
-            || config.current.backgroundKind != .none
-        let newLevel = Self.overlayLevel(hasAppearance: hasAppearance, isFullscreenSpace: isFullscreenSpace)
-        guard level != newLevel else { return }
-        level = newLevel
-        tintRecovery.follow(self)
     }
 
     override func isAccessibilityElement() -> Bool {
@@ -523,11 +511,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
         )
     )
 
-    /// The panel this view is the content of, if it has been installed in one.
-    private var overlayPanel: MenuBarOverlayPanel? {
-        window as? MenuBarOverlayPanel
-    }
-
     /// The colors to draw with: the live preview while one is up, and the
     /// stored configuration for the current appearance otherwise.
     private var configuration: MenuBarAppearancePartialConfiguration {
@@ -547,6 +530,9 @@ private final class MenuBarOverlayPanelContentView: NSView {
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
+        if let panel = overlayPanel {
+            panel.updateWindowLevel(isFullscreenSpace: OverlaySpaceLookup.isFullscreenSpace(on: panel.owningScreen))
+        }
         needsDisplay = true
     }
 
@@ -1135,6 +1121,11 @@ private extension MenuBarOverlayPanel {
 }
 
 private extension MenuBarOverlayPanelContentView {
+    /// The panel this view is the content of, if it has been installed in one.
+    var overlayPanel: MenuBarOverlayPanel? {
+        window as? MenuBarOverlayPanel
+    }
+
     func followNativeOverflowClick(at point: CGPoint, inMenuBar: Bool, withCommand: Bool) {
         guard let panel = overlayPanel, panel.showsMenuBarGeometry,
               fullConfiguration.shapeKind.followsItems
