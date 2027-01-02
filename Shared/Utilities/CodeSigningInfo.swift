@@ -41,7 +41,19 @@ nonisolated enum CodeSigningInfo {
     /// False for ad-hoc builds (no team identifier) and for systems booted with
     /// `amfi_get_out_of_my_way`, where no signed peer can pass the check.
     static var canRequireSameTeamPeer: Bool {
-        processTeamIdentifier != nil && !codeSigningEnforcementIsOff
+        canRequireSameTeamPeer(
+            teamIdentifier: processTeamIdentifier,
+            enforcementIsOff: codeSigningEnforcementIsOff
+        )
+    }
+
+    /// Pure form of `canRequireSameTeamPeer`, so all combinations of signing
+    /// identity and kernel enforcement can be unit tested.
+    static func canRequireSameTeamPeer(
+        teamIdentifier: String?,
+        enforcementIsOff: Bool
+    ) -> Bool {
+        teamIdentifier != nil && !enforcementIsOff
     }
 
     /// Parses the kernel boot arguments the same way the kernel does.

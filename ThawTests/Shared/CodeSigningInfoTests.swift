@@ -73,3 +73,26 @@ struct AMFIEnforcementDetectionTests {
         #expect(!CodeSigningInfo.bootArgumentsTurnEnforcementOff("amfi_get_out_of_my_way_zero=1"))
     }
 }
+
+@Suite("Same-team peer requirement eligibility")
+struct SameTeamPeerRequirementTests {
+    @Test("Requires both a team identifier and kernel enforcement")
+    func requiresIdentityAndEnforcement() {
+        #expect(CodeSigningInfo.canRequireSameTeamPeer(
+            teamIdentifier: "456BPWQ6U5",
+            enforcementIsOff: false
+        ))
+        #expect(!CodeSigningInfo.canRequireSameTeamPeer(
+            teamIdentifier: "456BPWQ6U5",
+            enforcementIsOff: true
+        ))
+        #expect(!CodeSigningInfo.canRequireSameTeamPeer(
+            teamIdentifier: nil,
+            enforcementIsOff: false
+        ))
+        #expect(!CodeSigningInfo.canRequireSameTeamPeer(
+            teamIdentifier: nil,
+            enforcementIsOff: true
+        ))
+    }
+}

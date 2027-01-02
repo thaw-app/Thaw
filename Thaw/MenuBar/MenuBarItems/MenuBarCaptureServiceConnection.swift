@@ -225,12 +225,15 @@ extension MenuBarCaptureService {
                         self.onInvalidate()
                     }
                 }
-                if CodeSigningInfo.canRequireSameTeamPeer {
-                    session.setPeerRequirement(.isFromSameTeam())
-                } else if CodeSigningInfo.codeSigningEnforcementIsOff {
-                    self.diagLog.notice("getOrCreateSession: code signing enforcement is off, skipping peer requirement")
+                // A same-team peer requirement needs both a Team ID and kernel
+                // enforcement. Handle and log each reason explicitly before
+                // activating a session without a peer requirement.
+                if CodeSigningInfo.codeSigningEnforcementIsOff {
+                    self.diagLog.notice("getSession: code signing enforcement is off, skipping peer requirement")
+                } else if CodeSigningInfo.processTeamIdentifier == nil {
+                    self.diagLog.notice("getSession: no team identifier (ad-hoc build), skipping peer requirement")
                 } else {
-                    self.diagLog.notice("getOrCreateSession: same-team peer requirement unavailable, skipping peer requirement")
+                    session.setPeerRequirement(.isFromSameTeam())
                 }
                 session.setTargetQueue(queue)
                 try session.activate()

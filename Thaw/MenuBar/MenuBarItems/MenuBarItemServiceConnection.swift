@@ -204,7 +204,7 @@ extension MenuBarItemService {
                     if let session {
                         return session
                     }
-                    diagLog.debug("getOrCreateSession: creating new XPC session for service '\(self.name)'")
+                    diagLog.debug("getSession: creating new XPC session for service '\(self.name)'")
                     // The handler is passed before the session exists, so it
                     // finds its session through this box.
                     let createdSession = OSAllocatedUnfairLock<XPCSession?>(initialState: nil)
@@ -214,19 +214,19 @@ extension MenuBarItemService {
                     // Same-team validation always fails in ad-hoc builds
                     // ("Peer forbidden") and when AMFI code signing enforcement
                     // is off. Mirrors the service's Listener.
-                    if CodeSigningInfo.canRequireSameTeamPeer {
-                        newSession.setPeerRequirement(.isFromSameTeam())
-                    } else if CodeSigningInfo.codeSigningEnforcementIsOff {
-                        diagLog.notice("getOrCreateSession: code signing enforcement is off, skipping peer requirement")
+                    if CodeSigningInfo.codeSigningEnforcementIsOff {
+                        diagLog.notice("getSession: code signing enforcement is off, skipping peer requirement")
+                    } else if CodeSigningInfo.processTeamIdentifier == nil {
+                        diagLog.notice("getSession: no team identifier (ad-hoc build), skipping peer requirement")
                     } else {
-                        diagLog.notice("getOrCreateSession: same-team peer requirement unavailable, skipping peer requirement")
+                        newSession.setPeerRequirement(.isFromSameTeam())
                     }
                     newSession.setTargetQueue(queue)
                     // Populated before activate(), or a quick cancellation
                     // would find it empty and leave the dead session stored.
                     createdSession.withLock { $0 = newSession }
                     try newSession.activate()
-                    diagLog.debug("getOrCreateSession: XPC session activated successfully")
+                    diagLog.debug("getSession: XPC session activated successfully")
                     session = newSession
                     return newSession
                 }
