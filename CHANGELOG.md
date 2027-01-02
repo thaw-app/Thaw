@@ -214,6 +214,7 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 - Buttons in an expanded Live Activity work where they overlap the menu bar while Click shows hidden items. Reported by @avocadoattack in [#2032](https://github.com/thaw-app/Thaw/issues/2032).
 - Show on hover and menu bar tooltips work when you control the Mac through Screen Sharing. Reported by @Yell0whead in [#2040](https://github.com/thaw-app/Thaw/issues/2040). By @gagan-baghel.
 - When macOS stops answering a screen capture, Thaw waits before trying again and says so in Layout.
+- Thaw pauses screenshots if one gets stuck, even if you close the panel that requested it. By @krxshp.
 - With more than one display, the Thaw Bar opens under Thaw's icon instead of at the right edge when macOS reports the icon's place on another display. By @AliBilen123.
 - The Thaw Bar opens under Thaw's icon right after you move the icon, instead of where it was before. By @AliBilen123.
 - After a display change, the Swap Bar stays centred under the status items. By @krxshp.
@@ -256,6 +257,7 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 - Scripts now imports global scripts on a later launch if it couldn’t read Thaw’s settings the first time. By @krxshp.
 - Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes. By @krxshp.
 - Triggers ignores duplicate replies when refreshing the list of menu bar items, so a late error can’t replace a successful result. By @krxshp.
+- Triggers reports when Thaw does not answer a menu bar item refresh. You can retry without losing the last list. By @krxshp.
 - Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
 - The icon-change trigger can show Thaw Time Machine when a backup starts while the icon is hidden. By @oops-ai.
 - Back Up Now in Thaw's Time Machine icon starts a backup even when the last one is recent. Reported by @Yell0whead in [#2010](https://github.com/thaw-app/Thaw/issues/2010). By @gagan-baghel.
@@ -285,7 +287,7 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 ### Thanks
 
 - @mackid1993 made Native hiding keep your order on a full menu bar, added Edit and Done in Layout, rearranging in the Thaw Bar and Find Removed Apps, and fixed several crashes.
-- @krxshp fixed tooltips, switching Spaces, Triggers, Scripts and `thawctl`, and split large parts of the code into smaller ones that can be tested.
+- @krxshp fixed tooltips, switching Spaces, Triggers, Scripts, screen captures and `thawctl`, and split large parts of the code into smaller ones that can be tested.
 - @EncodeTS made hidden items open on a nearly full menu bar and across displays, and kept captured icons after a restart.
 - @jon-hotaisle kept clicks and the menu background in step with the menus on macOS 27.3.
 - @MattyB95 made folders work in Hidden and open from the Thaw Bar.
@@ -296,7 +298,7 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 - @yatping and @kmshiii added previews for Settings pages.
 - @pybash1 and @stephenturner improved Punkto.
 
-Translated on [Crowdin](https://crowdin.com/project/thaw) by Loth Gabor into Hungarian, by Hideaki KAGAWA (ChadaStar) and Ryuichi Arafune into Japanese, by Sergio Suárez into Spanish, by shiQi (smile7pc) into Simplified and Traditional Chinese, by GY33 and Calvin Walker (aslindon) into Simplified Chinese, by miguel-del-Quebec and st-thomas-real into French, and by Roland Schütz and Chris-Toffi into German.
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Loth Gabor into Hungarian, by Andrea Bruno (bruand81) into Italian, by Hideaki KAGAWA (ChadaStar) and Ryuichi Arafune into Japanese, by Sergio Suárez into Spanish, by shiQi (smile7pc) into Simplified and Traditional Chinese, by GY33 and Calvin Walker (aslindon) into Simplified Chinese, by miguel-del-Quebec and st-thomas-real into French, and by Roland Schütz and Chris-Toffi into German.
 
 Thank you as well to everyone who tested the alphas, betas and release candidates and reported what went wrong.
 
@@ -304,7 +306,7 @@ Thank you as well to everyone who tested the alphas, betas and release candidate
 
 **macOS 27 only · Build 147**
 
-The fifth release candidate for 3.1.0, with seven fixes.
+The fifth release candidate for 3.1.0, with nine fixes.
 
 ### Fixed
 
@@ -315,6 +317,12 @@ The fifth release candidate for 3.1.0, with seven fixes.
 - `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command. By @krxshp.
 - Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes. By @krxshp.
 - Closing a section while Thaw puts your items back in order no longer leaves Thaw reading the menu bar. By @Matlockhole.
+- Triggers reports when Thaw does not answer a menu bar item refresh. You can retry without losing the last list. By @krxshp.
+- Thaw pauses screenshots if one gets stuck, even if you close the panel that requested it. By @krxshp.
+
+### Thanks
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Andrea Bruno (bruand81) into Italian.
 
 ## [3.1.0-rc.4] - 2027-01-01
 

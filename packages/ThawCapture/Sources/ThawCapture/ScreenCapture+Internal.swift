@@ -51,7 +51,7 @@ extension ScreenCapture {
         // Not Sendable, but built locally and used by exactly one call.
         nonisolated(unsafe) let captureFilter = filter
         nonisolated(unsafe) let captureConfiguration = configuration
-        return try await withAbandoningTimeout(screenshotTimeout) {
+        return try await captureGate.screenshot(within: screenshotTimeout) {
             guard isCaptureUITicketCurrent(visibilityGeneration) else { throw CancellationError() }
             return try await SCScreenshotManager.captureImage(contentFilter: captureFilter, configuration: captureConfiguration)
         }

@@ -282,7 +282,6 @@ public extension ScreenCapture {
             )
             return normalized
         } catch is TaskTimeoutError {
-            captureGate.noteHang()
             diagLog.error(
                 "captureMenuBarHostingWindowAsync: SCScreenshotManager.captureImage timed out after \(Self.screenshotTimeout.components.seconds)s"
             )
