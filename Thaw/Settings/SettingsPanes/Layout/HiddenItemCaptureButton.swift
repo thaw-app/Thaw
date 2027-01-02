@@ -11,7 +11,8 @@ import ThawUI
 
 /// A line of text with Capture Hidden Items at its end, beside the Layout page's editor.
 struct HiddenItemCaptureFooter<Leading: View, Trailing: View>: View {
-    let text: Text
+    /// Nil while the bars are locked, when dragging does nothing.
+    let text: Text?
     /// The rest of the explanation, behind an info button after the text.
     var more: LocalizedStringResource?
     /// Where Settings search lands for the button, on the page that has one.
@@ -24,10 +25,12 @@ struct HiddenItemCaptureFooter<Leading: View, Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.base) {
-            text
-                .font(ThawType.footnote)
-                .foregroundStyle(ThawInk.supporting)
-                .fixedSize(horizontal: false, vertical: true)
+            if let text {
+                text
+                    .font(ThawType.footnote)
+                    .foregroundStyle(ThawInk.supporting)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let more {
                 moreButton(more)
             }
@@ -63,7 +66,7 @@ struct HiddenItemCaptureFooter<Leading: View, Trailing: View>: View {
 }
 
 extension HiddenItemCaptureFooter where Leading == EmptyView {
-    init(text: Text, more: LocalizedStringResource? = nil, searchAnchor: String? = nil, @ViewBuilder trailing: () -> Trailing) {
+    init(text: Text?, more: LocalizedStringResource? = nil, searchAnchor: String? = nil, @ViewBuilder trailing: () -> Trailing) {
         self.init(text: text, more: more, searchAnchor: searchAnchor, leading: { EmptyView() }, trailing: trailing)
     }
 }

@@ -17,8 +17,6 @@ struct MenuBarLayoutSettingsPane: View {
     var editor = LayoutEditorChoice.current
     @State private var isHidingAvailable = true
     @State private var warnings = LayoutWarningState()
-    /// Refresh hidden occupancy from tags, not geometry, to avoid jitter; see MenuBarLayoutGroupsSection.
-    @State private var isNothingHidden = false
     @State private var ownEdit = NativeLayoutEdit()
     /// The quick popover's edit, which its Done ends before closing; nil keeps the pane's own.
     var sharedEdit: NativeLayoutEdit?
@@ -40,8 +38,8 @@ struct MenuBarLayoutSettingsPane: View {
     }
 
     private var showsHideByDragHint: Bool {
-        // Simple Mode's intro already says this.
-        !isSimpleMode && FirstRunHintStore.shared.isPending(.hideByDrag) && isNothingHidden
+        // Under Native hiding the Edit row says what to do, and nothing drags until Edit.
+        !usesNativeHiding && FirstRunHintStore.shared.isPending(.hideByDrag) && itemManager.inventory.isNothingHidden
     }
 
     /// Each editor hides an app its own way.
@@ -59,11 +57,6 @@ struct MenuBarLayoutSettingsPane: View {
     private var iconShowsHiddenItems: Bool {
         let settings = appState.settings
         return settings.general.showThawIcon && !settings.visibility.swapOnThawIconClick && !settings.visibility.searchOnThawIconClick
-    }
-
-    private func syncHiddenSectionOccupancy() {
-        isNothingHidden = itemManager.managedItems(for: .hidden).isEmpty
-            && itemManager.managedItems(for: .alwaysHidden).isEmpty
     }
 
     /// Show "hiding unsupported" only when the macOS 27 backend reports the visibility restriction unavailable.
@@ -104,8 +97,6 @@ struct MenuBarLayoutSettingsPane: View {
                 switch editor {
                 case .bars:
                     LayoutBarsSection(itemManager: itemManager, isOutOfRoom: warnings.barsAreOutOfRoom, isEditable: editPhase.allowsArranging)
-                        .allowsHitTesting(editPhase.allowsArranging)
-                        .modifier(LayoutLockedDim(isLocked: !editPhase.allowsArranging))
                 case .workshop:
                     LayoutWorkshopSection(itemManager: itemManager)
                         .disabled(!editPhase.allowsArranging)
@@ -123,11 +114,6 @@ struct MenuBarLayoutSettingsPane: View {
         .modifier(LayoutUndoShortcuts(history: appState.layoutHistory))
         .modifier(LayoutRemovalUndoBar(undo: appState.layoutHistory))
         .modifier(LayoutWarningSync(state: $warnings, itemManager: itemManager))
-        .modifier(
-            HiddenSectionOccupancySync(itemManager: itemManager) {
-                syncHiddenSectionOccupancy()
-            }
-        )
         .onAppear {
             syncHidingAvailability()
         }
@@ -151,18 +137,6 @@ struct MenuBarLayoutSettingsPane: View {
             syncHidingAvailability()
         }
         .environment(\.layoutEditPhase, editPhase)
-    }
-}
-
-/// Isolates membership-change observation here so tag updates do not re-diff the whole pane.
-private struct HiddenSectionOccupancySync: ViewModifier {
-    let itemManager: MenuBarItemManager
-    let sync: () -> Void
-
-    func body(content: Content) -> some View {
-        content.onChange(of: itemManager.inventory.managedItemTags, initial: true) {
-            sync()
-        }
     }
 }
 

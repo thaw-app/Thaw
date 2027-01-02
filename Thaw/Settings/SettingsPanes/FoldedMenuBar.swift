@@ -89,6 +89,7 @@ struct FoldedMenuBar: View {
                 }
             }
         }
+        .layoutBarsLocked(!isEditable)
         .layoutBarsLoading(itemManager: itemManager)
         .onReceive(NotificationCenter.default.publisher(for: .layoutBarDragTargetChanged), perform: noteIncomingWidth)
     }
@@ -124,6 +125,7 @@ struct FoldedMenuBar: View {
                 .strokeBorder(.separator.opacity(0.5), lineWidth: 0.5)
         }
         .thawShadow(.raised)
+        .layoutBarsLocked(!isEditable)
         .layoutBarsLoading(itemManager: itemManager)
         .onReceive(NotificationCenter.default.publisher(for: .layoutBarDragTargetChanged), perform: noteIncomingWidth)
     }

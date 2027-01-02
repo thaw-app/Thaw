@@ -118,8 +118,15 @@ struct NativeLayoutEditRow: View {
     /// False for a host with a Done of its own, which then has Return and closes; the row's button ends the edit under another name.
     var ownsDefaultAction = true
 
+    /// An edit ended while this row showed, so the line says how to see what was hidden.
+    @State private var hasFinishedEdit = false
+
     private var isEditing: Bool {
         edit.isEditing
+    }
+
+    private var finishTitle: String {
+        ownsDefaultAction ? String(localized: "Done") : String(localized: "Stop Editing")
     }
 
     /// VoiceOver reads it as it changes, since focus stays on the button.
@@ -127,9 +134,28 @@ struct NativeLayoutEditRow: View {
         if edit.isCapturingPictures {
             return String(localized: "Capturing pictures of icons that have none. The menu bar may change for a moment.")
         }
-        return isEditing
-            ? String(localized: "Arrange freely; nothing is hidden until you finish.")
-            : String(localized: "Edit to arrange the menu bar.")
+        return Self.hint(
+            isEditing: isEditing,
+            isNothingHidden: itemManager.inventory.isNothingHidden,
+            finish: finishTitle,
+            wayBack: hasFinishedEdit ? appState.map { SimpleModeHowItWorks.show(settings: $0.settings) } : nil
+        )
+    }
+
+    /// The next step: Edit, then a first drag, then how to see the hidden items again once an edit has ended.
+    nonisolated static func hint(isEditing: Bool, isNothingHidden: Bool, finish: String, wayBack: String?) -> String {
+        switch (isEditing, isNothingHidden) {
+        case (true, true):
+            return String(localized: "Drag an item to Hidden, then choose \(finish).")
+        case (true, false):
+            return String(localized: "Arrange freely; nothing is hidden until you finish.")
+        case (false, false):
+            guard let wayBack else { break }
+            return String(localized: "Items in Hidden stay off the menu bar.") + " " + wayBack
+        case (false, true):
+            break
+        }
+        return String(localized: "Choose Edit to move items between sections.")
     }
 
     var body: some View {
@@ -140,7 +166,9 @@ struct NativeLayoutEditRow: View {
             }
             Text(status)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
                 .onChange(of: status) { AccessibilityAnnouncements.post(status) }
+                .onChange(of: isEditing) { _, isEditing in hasFinishedEdit = !isEditing }
             Spacer()
             Button {
                 if isEditing {
@@ -152,7 +180,7 @@ struct NativeLayoutEditRow: View {
                 }
             } label: {
                 if isEditing {
-                    Label(ownsDefaultAction ? "Done" : "Stop Editing", systemImage: "checkmark")
+                    Label(finishTitle, systemImage: "checkmark")
                 } else {
                     Label("Edit", systemImage: "pencil")
                 }

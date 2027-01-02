@@ -30,9 +30,17 @@ the items under New and Fixed.
 
 ### Changed
 
-#### Layout
-
 - Capture Hidden Items and Pop Out Editor are now above your sections, next to new Undo and Redo buttons.
+- The first time you set up Thaw, it opens Layout, where you can hide your first item.
+- With Native hiding, Layout tells you to choose Edit, then Done, and how to see your hidden items again.
+- When Layout can't load your items, you can try again without closing the window.
+
+### Fixed
+
+- A shortcut you set in the welcome is still there after you reopen Thaw.
+- Pressing Return in a group's name without changing it no longer erases the name.
+- Continue in the permissions window no longer makes macOS ask for Screen Recording when you haven't asked for it.
+- Layout loads your items without Screen Recording, and Pop Out Editor works before you choose Edit.
 
 ## [3.2.0-alpha.1] - 2027-01-01
 

@@ -49,7 +49,7 @@ struct LayoutBar: View {
     var selection: LayoutSelectionModel?
     /// Wraps the items onto as many rows as the width needs, instead of scrolling one row.
     var wrapsRows = false
-    /// The section holds no items, so the bar says what a drop there does.
+    /// The section holds no items, so the bar says what a drop there does while it takes one.
     var isEmpty = false
     /// Under Native hiding only while the user edits.
     var isEditable = true
@@ -94,7 +94,7 @@ struct LayoutBar: View {
         // Concealed items may lack captures; keep placeholders draggable rather than hiding the interactive bar.
         Representable(appState: appState, section: section, selection: selection, wrapsRows: wrapsRows, isEditable: isEditable)
             .overlay {
-                if isEmpty {
+                if isEmpty, isEditable {
                     LayoutSectionInvitation(section: section)
                 }
             }

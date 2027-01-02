@@ -30,6 +30,10 @@ final class MenuBarItemInventory {
     /// yes-or-no question would rebuild on every walk.
     private(set) var hasNoManagedItems = true
 
+    /// Whether Hidden and Always Hidden hold no items. Stored for the same reason, and because an item crossing
+    /// from the end of one section to the start of the next leaves managedItemTags as it was.
+    private(set) var isNothingHidden = true
+
     /// The managed items' tags, in bar order, across every section.
     ///
     /// Membership and order with the geometry left out. Views that care only
@@ -51,6 +55,10 @@ final class MenuBarItemInventory {
         let isEmpty = itemCache.isEmpty
         if hasNoManagedItems != isEmpty {
             hasNoManagedItems = isEmpty
+        }
+        let hidesNothing = itemCache.managedItems(for: .hidden).isEmpty && itemCache.managedItems(for: .alwaysHidden).isEmpty
+        if isNothingHidden != hidesNothing {
+            isNothingHidden = hidesNothing
         }
         let tags = itemCache.managedItems.map(\.tag)
         if managedItemTags != tags {

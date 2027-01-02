@@ -51,6 +51,9 @@ struct LayoutBarsSection: View {
                     .font(ThawType.footnote)
                     .foregroundStyle(ThawInk.supporting)
                     .help(Text(Self.dragHint))
+                    // Keeps its line while locked, so Edit doesn't move the bars.
+                    .opacity(isEditable ? 1 : 0)
+                    .accessibilityHidden(!isEditable)
                     // The same width as the bars, which the form would otherwise centre at its row width.
                     .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in FormCardWidth.inColumn(width, capped: !isInLayoutWindow) }
             }
@@ -70,7 +73,7 @@ struct LayoutBarsSection: View {
 
     /// The hint and the page's actions above the bars, which several selected items swap for their own.
     private var toolRow: some View {
-        HiddenItemCaptureFooter(text: Text("Drag items between sections."), more: Self.dragHint, searchAnchor: "layout.captureHiddenItems") {
+        HiddenItemCaptureFooter(text: isEditable ? Text("Drag items between sections.") : nil, more: Self.dragHint, searchAnchor: "layout.captureHiddenItems") {
             LayoutUndoButtons(history: appState.layoutHistory)
         } trailing: {
             LayoutPopOutButton()

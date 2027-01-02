@@ -42,6 +42,14 @@ struct LayoutLockedDim: ViewModifier {
     }
 }
 
+extension View {
+    /// Dims locked bars and takes no clicks on them. Apply it under anything drawn over the bars that should still work.
+    func layoutBarsLocked(_ isLocked: Bool) -> some View {
+        allowsHitTesting(!isLocked)
+            .modifier(LayoutLockedDim(isLocked: isLocked))
+    }
+}
+
 extension LayoutSelectionInteraction {
     /// Presses on a locked bar go nowhere. Keys and presses elsewhere in the window pass.
     static func passingLocked(_ event: NSEvent, hitsBar: Bool) -> NSEvent? {

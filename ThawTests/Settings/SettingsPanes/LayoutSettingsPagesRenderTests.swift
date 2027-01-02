@@ -114,6 +114,18 @@ struct LayoutSettingsPagesRenderTests {
         #expect(page.views(LayoutSectionDropZoneView.self).count == bars.count)
     }
 
+    @Test("Locked bars offer no drag but keep Pop Out Editor, and say how to drag once unlocked", arguments: [false, true])
+    func lockedBars(isEditable: Bool) async {
+        let appState = AppState()
+        appState.itemManager.itemCache[.visible] = [Self.visibleItem]
+        let page = page(ThawForm { LayoutBarsSection(itemManager: appState.itemManager, isEditable: isEditable) }, appState: appState)
+        _ = await page.texts(once: "Visible")
+        #expect(page.shows("Drag items here to hide them.") == isEditable)
+        #expect(page.shows("Drag items between sections.") == isEditable)
+        #expect(!page.elements(role: .button, label: "Pop Out Editor").isEmpty)
+        #expect(!page.elements(role: .button, label: "More about moving items").isEmpty)
+    }
+
     @Test("Without the bars, the tabs offer only Options and Spacers")
     func detailTabsWithoutBars() async {
         let appState = seededAppState()
@@ -273,34 +285,27 @@ struct LayoutSettingsPagesRenderTests {
         #expect(buttons.count == 2, "one button per footer")
     }
 
-    /// The grant starts false, so the empty bars resolve without a preload, which would read the
-    /// live bar and take pictures of it. It is passed in, so this Mac's real grant plays no part.
-    @Test("Empty bars explain missing dividers, a missing grant, or a failed load")
-    func barsLoadingStates() async {
-        var granted = false
+    /// The load is the test's own, since the app's reads the live bar.
+    @Test("Empty bars explain missing dividers or a failed load, never Screen Recording, and Try Again loads anew")
+    func barsLoadingStates() async throws {
+        var loads = 0
         let appState = AppState()
         let manager = appState.itemManager
         manager.areControlItemsMissing = true
-        let bars = Text(verbatim: "Bars").modifier(LayoutBarsLoading(itemManager: manager) { granted })
+        let bars = Text(verbatim: "Bars").modifier(LayoutBarsLoading(itemManager: manager, loadTimeout: .milliseconds(20)) { loads += 1 })
         let page = page(bars, appState: appState)
         let missing = await page.texts(once: "The section dividers are not on the menu bar yet")
         #expect(missing.contains { $0.contains("is trying to place them") })
 
         manager.areControlItemsMissing = false
-        let denied = await page.texts(once: "Screen Recording")
-        #expect(denied.contains { $0.contains("Couldn’t load menu bar items") })
-        #expect(denied.contains { $0.contains("Privacy & Security") })
+        let failed = await page.texts(once: "Couldn’t load menu bar items")
+        #expect(failed.contains { $0.contains("Couldn’t load menu bar items") })
+        #expect(!failed.contains { $0.contains("Screen Recording") }, "pictures need it, the list doesn't")
+        #expect(loads == 1)
 
-        // With the grant, the same deadline means the load failed. The dividers go and come back
-        // only so the overlay draws again and reads the grant, which nothing observes.
-        granted = true
-        manager.areControlItemsMissing = true
-        _ = await page.texts(once: "The section dividers are not on the menu bar yet")
-        manager.areControlItemsMissing = false
-        let failed = await page.texts(once: "Close and reopen this window to try again")
-        // texts(once:) returns what shows at its timeout, so the caption itself is the check.
-        #expect(failed.contains { $0.contains("Close and reopen this window to try again") })
-        #expect(!failed.contains { $0.contains("Privacy & Security") }, "the failed load, not the missing grant")
+        try page.press("Try Again")
+        await page.settle { loads == 2 }
+        #expect(loads == 2)
 
         manager.itemCache[.visible] = [Self.visibleItem]
         await page.settle { !page.texts().contains { $0.contains("Couldn’t load menu bar items") } }
@@ -323,6 +328,26 @@ struct LayoutSettingsPagesRenderTests {
         let page = page(ThawForm { MenuBarLayoutGroupsSection() }, appState: appState)
         let texts = await page.texts(once: "No item groups")
         #expect(texts.contains { $0.contains("No item groups") })
+    }
+
+    @Test("Return in an untouched name field keeps the group's name, and an emptied field clears it")
+    func groupNameSubmit() async throws {
+        let appState = seededAppState()
+        let manager = appState.itemGroupManager
+        _ = try #require(manager.createGroup(name: "Work", items: [Self.visibleItem, Self.hiddenItem]))
+        let page = page(ThawForm { MenuBarLayoutGroupsSection() }, appState: appState)
+        _ = await page.texts(once: "Groups always move and hide together")
+        let field = try #require(page.views(NSTextField.self).first { $0.isEditable })
+
+        page.submit(field)
+        await page.settle(within: .milliseconds(200)) { manager.groupSet.groups.first?.name != "Work" }
+        #expect(manager.groupSet.groups.first?.name == "Work")
+
+        page.type("", into: field)
+        page.submit(field)
+        await page.settle { manager.groupSet.groups.first?.name == nil }
+        #expect(manager.groupSet.groups.count == 1)
+        #expect(manager.groupSet.groups.first?.name == nil)
     }
 
     @Test("A group lists its members, renames, collapses, drops a member and ungroups")
