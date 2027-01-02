@@ -95,8 +95,9 @@ final nonisolated class Listener: @unchecked Sendable {
 
     /// Activates the listener.
     ///
-    /// Peers must share the service's team identifier. Ad-hoc builds skip the
-    /// peer requirement, since .isFromSameTeam() can never pass there.
+    /// Peers must share the service's team identifier. Ad-hoc builds and systems
+    /// booted with `amfi_get_out_of_my_way` skip the peer requirement, since
+    /// .isFromSameTeam() can never pass there.
     ///
     /// Before macOS 26 the listener stays down: each item window belongs to its
     /// source app, so nothing needs the service.
@@ -114,11 +115,15 @@ final nonisolated class Listener: @unchecked Sendable {
         diagLog.debug("Activating listener")
 
         do {
-            if CodeSigningInfo.processTeamIdentifier == nil {
-                diagLog.notice("Listener: no team identifier (ad-hoc build), activating without peer requirement")
+            if !CodeSigningInfo.canRequireSameTeamPeer {
+                if CodeSigningInfo.codeSigningEnforcementIsOff {
+                    diagLog.notice("Listener: code signing enforcement is off, activating without peer requirement")
+                } else {
+                    diagLog.notice("Listener: same-team peer requirement unavailable, activating without peer requirement")
+                }
                 xpcListener = try XPCListener(service: name) { self.acceptSession($0) }
                 diagLog.warning(
-                    "Listener is active WITHOUT peer validation (ad-hoc/teamless build): any local process may connect"
+                    "Listener is active WITHOUT peer validation: any local process may connect"
                 )
             } else {
                 xpcListener = try XPCListener(service: name, requirement: .isFromSameTeam()) { self.acceptSession($0) }

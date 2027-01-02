@@ -49,3 +49,27 @@ struct CodeSigningInfoTests {
         #expect(team.allSatisfy { $0.isUppercase || $0.isNumber })
     }
 }
+
+@Suite("AMFI boot argument detection")
+struct AMFIEnforcementDetectionTests {
+    @Test("Detects nonzero amfi_get_out_of_my_way values")
+    func detectsNonzeroValues() {
+        #expect(CodeSigningInfo.bootArgumentsTurnEnforcementOff(
+            "nvfb=1 amfi_get_out_of_my_way=0x1 amfi=0x80 ipc_control_port_options=0"
+        ))
+        #expect(CodeSigningInfo.bootArgumentsTurnEnforcementOff("amfi_get_out_of_my_way=1"))
+        #expect(CodeSigningInfo.bootArgumentsTurnEnforcementOff("amfi_get_out_of_my_way"))
+        #expect(CodeSigningInfo.bootArgumentsTurnEnforcementOff("amfi_get_out_of_my_way=0x10"))
+        #expect(CodeSigningInfo.bootArgumentsTurnEnforcementOff("amfi_get_out_of_my_way=2k"))
+    }
+
+    @Test("Ignores zero values and unrelated arguments")
+    func ignoresZeroAndUnrelatedArguments() {
+        #expect(!CodeSigningInfo.bootArgumentsTurnEnforcementOff(""))
+        #expect(!CodeSigningInfo.bootArgumentsTurnEnforcementOff("nvfb=1 nvaccel=1 amfi=0x80"))
+        #expect(!CodeSigningInfo.bootArgumentsTurnEnforcementOff("amfi_get_out_of_my_way=0"))
+        #expect(!CodeSigningInfo.bootArgumentsTurnEnforcementOff("amfi_get_out_of_my_way=0x0"))
+        #expect(!CodeSigningInfo.bootArgumentsTurnEnforcementOff("amfi_get_out_of_my_way=0b0"))
+        #expect(!CodeSigningInfo.bootArgumentsTurnEnforcementOff("amfi_get_out_of_my_way_zero=1"))
+    }
+}
