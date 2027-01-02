@@ -41,6 +41,7 @@ struct LayoutWorkshopSection: View {
         } footer: {
             HiddenItemCaptureFooter(text: Text(Self.hint(for: model?.style ?? .current)), searchAnchor: "layout.captureHiddenItems") {
                 LayoutPopOutButton(purpose: .arrangement)
+                    .labelStyle(.titleOnly)
             }
         }
         LayoutRefusalNotice()

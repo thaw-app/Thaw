@@ -28,6 +28,12 @@ the items under New and Fixed.
 
 - Your Items is one list for as many apps, files, links and Shortcuts as you like, in groups. All of it opens in a panel under the menu bar, with your battery's time left at the top.
 
+### Changed
+
+#### Layout
+
+- Capture Hidden Items and Pop Out Editor are now above your sections, next to new Undo and Redo buttons.
+
 ## [3.2.0-alpha.1] - 2027-01-01
 
 **macOS 27 only · Build 150**

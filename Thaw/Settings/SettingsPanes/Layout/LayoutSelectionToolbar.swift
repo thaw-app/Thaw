@@ -8,7 +8,7 @@
 import SwiftUI
 import ThawUI
 
-/// Acts on several selected items under the Layout bars, in the hint's room so nothing moves as it comes and goes.
+/// Acts on several selected items above the Layout bars, in the hint's room so nothing moves as it comes and goes.
 struct LayoutSelectionToolbar: View {
     @Environment(AppState.self) private var appState
     let selection: LayoutSelectionModel
@@ -42,7 +42,7 @@ struct LayoutSelectionToolbar: View {
     }
 }
 
-/// Swaps a footer for the selection's toolbar while several items are selected, in a row as tall as the taller of
+/// Swaps a row for the selection's toolbar while several items are selected, in a row as tall as the taller of
 /// the two.
 struct LayoutSelectionToolbarSwap: ViewModifier {
     let selection: LayoutSelectionModel

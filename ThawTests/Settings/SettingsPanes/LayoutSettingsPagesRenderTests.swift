@@ -40,7 +40,7 @@ struct LayoutSettingsPagesRenderTests {
 
     // MARK: Page
 
-    @Test("The Layout page draws its bars with the Pop Out Editor under them, and opens each tab a search result asks for")
+    @Test("The Layout page draws its bars with the Pop Out Editor above them, and opens each tab a search result asks for")
     func layoutPane() async throws {
         let appState = seededAppState()
         let page = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager), appState: appState)
@@ -217,6 +217,38 @@ struct LayoutSettingsPagesRenderTests {
         await page.settle { !layout.controlCenterReplacements.isReplaced(.focus) }
         #expect(!layout.controlCenterReplacements.isReplaced(.focus))
         #expect(layout.controlCenterReplacements.isReplaced(.airDrop), "the others stay replaced")
+    }
+
+    @Test("The row above the bars takes a layout step back and puts it again, but not while the bars are locked")
+    func undoButtons() async throws {
+        let appState = AppState()
+        let target = NSObject()
+        var isMoved = true
+        func register(_ moved: Bool) {
+            appState.layoutUndo.registerUndo(withTarget: target) { _ in
+                MainActor.assumeIsolated {
+                    isMoved = moved
+                    register(!moved)
+                }
+            }
+        }
+        register(false)
+        let history = appState.layoutHistory
+        history.refresh()
+        #expect(history.canUndo)
+
+        let locked = page(LayoutUndoButtons(history: history).environment(\.layoutEditPhase, .locked), appState: appState)
+        #expect(locked.elements(role: .button, label: "Undo").count == 1)
+        try? locked.press("Undo")
+        #expect(isMoved)
+
+        let row = page(LayoutUndoButtons(history: history), appState: appState)
+        try row.press("Undo")
+        await row.settle { history.canRedo }
+        #expect(!isMoved && history.canRedo)
+        try row.press("Redo")
+        await row.settle { isMoved }
+        #expect(isMoved)
     }
 
     // MARK: Capture and loading
