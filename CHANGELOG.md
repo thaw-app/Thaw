@@ -28,7 +28,7 @@ the items under New and Fixed.
 
 **macOS 27 only · Build 147**
 
-The fifth release candidate for 3.1.0, with seven fixes.
+The fifth release candidate for 3.1.0, with nine fixes.
 
 ### Fixed
 
@@ -39,6 +39,12 @@ The fifth release candidate for 3.1.0, with seven fixes.
 - `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command. By @krxshp.
 - Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes. By @krxshp.
 - Closing a section while Thaw puts your items back in order no longer leaves Thaw reading the menu bar. By @Matlockhole.
+- Triggers reports when Thaw does not answer a menu bar item refresh. You can retry without losing the last list. By @krxshp.
+- Thaw pauses screenshots if one gets stuck, even if you close the panel that requested it. By @krxshp.
+
+### Thanks
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Andrea Bruno (bruand81) into Italian.
 
 ## [3.1.0-rc.4] - 2027-01-01
 
