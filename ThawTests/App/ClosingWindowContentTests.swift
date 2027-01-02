@@ -45,7 +45,9 @@ struct ClosingWindowContentTests {
         let appState = AppState()
         let window = NSWindow(
             contentRect: CGRect(x: -4000, y: -4000, width: 40, height: 40),
-            styleMask: .borderless, backing: .buffered, defer: false
+            styleMask: .borderless,
+            backing: .buffered,
+            defer: false
         )
         window.isReleasedWhenClosed = false
         window.orderFrontRegardless()

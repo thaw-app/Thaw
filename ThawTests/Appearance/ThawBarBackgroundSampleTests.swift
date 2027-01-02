@@ -16,8 +16,13 @@ struct ThawBarBackgroundSampleTests {
     @Test("Inherited appearance uses the full display sample, not the gray right-edge crop")
     func inheritedAppearanceMatchesMenuBar() throws {
         let context = try #require(CGContext(
-            data: nil, width: 1920, height: 1, bitsPerComponent: 8, bytesPerRow: 1920 * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            data: nil,
+            width: 1920,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: 1920 * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         context.setFillColor(CGColor(srgbRed: 0.29, green: 0.45, blue: 0.63, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: 1620, height: 1))
@@ -88,7 +93,10 @@ struct ThawBarBackgroundSampleTests {
         let sample = MenuBarAverageColorInfo(color: NSColor.gray.cgColor, source: .menuBarWindow)
         let ink = ThawBarAppearanceForeground.resolve(
             appearance: configuration.resolvedThawBarAppearance,
-            sampledInfo: sample, adaptiveInfo: nil, palette: nil, screen: nil
+            sampledInfo: sample,
+            adaptiveInfo: nil,
+            palette: nil,
+            screen: nil
         )
         #expect(ink == (isLight ? Color.black : Color.white))
     }

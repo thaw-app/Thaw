@@ -1,6 +1,7 @@
 included:
   - packages/MenuBarModel
   - Thaw
+  - ThawTests
   - packages/ThawCapture
   - packages/ThawCtl
   - packages/ThawAutomation
@@ -41,7 +42,15 @@ excluded:
   - packages/ThawAX/.build
   - packages/ThawLayout/.build
   - packages/Punkto/App/Icon
-  - ThawTests
+  - ThawTests/Input
+  - ThawTests/Items
+  - ThawTests/MenuBar
+  - ThawTests/Modules
+  - ThawTests/Panels
+  - ThawTests/Settings
+  - ThawTests/System
+  - ThawTests/UI
+  - ThawTests/Utilities
   - packages/MenuBarModel/Package.swift
   - packages/ThawCapture/Package.swift
   - packages/ThawCtl/Package.swift

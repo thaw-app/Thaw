@@ -157,12 +157,18 @@ struct PrimaryActivationSequenceTests {
         )
         return [
             ControlItem.primaryActionIntent(
-                identifier: identifier, modifierFlags: modifiers, clickCount: clickCount,
-                usesDoubleClick: usesDoubleClick, usesOptionClick: isSectionEnabled
+                identifier: identifier,
+                modifierFlags: modifiers,
+                clickCount: clickCount,
+                usesDoubleClick: usesDoubleClick,
+                usesOptionClick: isSectionEnabled
             ),
             ControlItem.menuBarAgentPrimaryActionIntent(
-                identifier: identifier, modifierFlags: modifiers, clickCount: clickCount,
-                usesDoubleClick: usesDoubleClick, usesOptionClick: isSectionEnabled
+                identifier: identifier,
+                modifierFlags: modifiers,
+                clickCount: clickCount,
+                usesDoubleClick: usesDoubleClick,
+                usesOptionClick: isSectionEnabled
             ),
         ]
     }

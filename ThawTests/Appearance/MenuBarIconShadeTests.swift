@@ -113,8 +113,13 @@ struct MenuBarIconShadeTests {
     @Test
     func `a real image is read through the same decision`() throws {
         let context = try #require(CGContext(
-            data: nil, width: 40, height: 10, bitsPerComponent: 8, bytesPerRow: 160,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            data: nil,
+            width: 40,
+            height: 10,
+            bitsPerComponent: 8,
+            bytesPerRow: 160,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: 20, height: 10))
