@@ -104,6 +104,11 @@ push after step 6 leaves a public release without a feed item; re-running the
 workflow is refused for a published tag, so push the appcast by hand from the
 run's generated file in that case.
 
+Once the release is public, `comment-shipped` comments on each issue that the
+tag's changelog section names and closes the open ones named under Fixed,
+pre-releases included. Reopen an issue by hand if its fix turns out incomplete.
+A failed appcast push skips it, so close those issues by hand.
+
 Workflow: [`.github/workflows/release.yml`](../.github/workflows/release.yml).  
 Shared Sparkle action: [`thaw-app/org-ci` `sparkle-release`](https://github.com/thaw-app/org-ci/tree/main/actions/sparkle-release).
 
