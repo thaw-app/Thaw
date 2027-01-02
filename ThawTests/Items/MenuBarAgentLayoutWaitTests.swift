@@ -59,6 +59,7 @@ private final class FakeAgentBar {
         fallback: Duration = .seconds(10),
         interval: Duration = .milliseconds(250),
         earlyBailProbe: Duration? = nil,
+        isCurrent: () -> Bool = { true },
         isSatisfied: ([MenuBarItem]) -> Bool = { _ in false }
     ) async -> MenuBarAgentLayoutWait.Result {
         await MenuBarAgentLayoutWait.run(
@@ -67,6 +68,7 @@ private final class FakeAgentBar {
             interval: interval,
             earlyBailProbe: earlyBailProbe,
             timing: MenuBarAgentLayoutWait.Timing(now: { self.now }, sleep: { try self.sleep($0) }),
+            isCurrent: isCurrent,
             enumerate: { read() },
             isSatisfied: isSatisfied
         )
@@ -96,6 +98,36 @@ struct MenuBarAgentLayoutWaitTests {
     }
 
     // MARK: Poll loop
+
+    @Test("An obsolete reveal skips the initial read")
+    func staleBeforeRead() async {
+        let bar = FakeAgentBar(script: [[Self.a]])
+        let outcome = await bar.wait(isCurrent: { false })
+        #expect(outcome.cancelled)
+        #expect(!outcome.observationUnavailable)
+        #expect(bar.reads == 0)
+        #expect(bar.sleeps.isEmpty)
+    }
+
+    @Test("A reveal that ends during a read skips the next sleep")
+    func staleAfterRead() async {
+        let bar = FakeAgentBar(script: [[Self.a]])
+        let outcome = await bar.wait(isCurrent: { bar.reads == 0 })
+        #expect(outcome.cancelled)
+        #expect(bar.reads == 1)
+        #expect(bar.sleeps.isEmpty)
+    }
+
+    @Test("A reveal that ends during sleep skips the next read and preserves observed motion")
+    func staleDuringSleep() async {
+        let bar = FakeAgentBar(script: [[Self.a, Self.b], [Self.aShifted, Self.b]])
+        let outcome = await bar.wait(isCurrent: { bar.sleeps.count < 2 })
+        #expect(outcome.cancelled)
+        #expect(!outcome.observationUnavailable)
+        #expect(outcome.barMoved)
+        #expect(bar.reads == 2)
+        #expect(bar.sleeps.count == 2)
+    }
 
     @Test("An unreadable bar on the first read ends the wait without sleeping or asking for a deadline")
     func unreadableFirstRead() async {
