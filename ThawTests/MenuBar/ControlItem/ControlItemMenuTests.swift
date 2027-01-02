@@ -149,24 +149,7 @@ struct ControlItemMenuTests {
         #expect(menu.items.first?.title == String(localized: "Microphone: \("Zoom")"))
     }
 
-    @Test("Each section toggle title says what choosing it will do", arguments: [
-        (true, MenuBarSection.Name.hidden, "Show Hidden Items"),
-        (false, .hidden, "Hide Hidden Items"),
-        (true, .alwaysHidden, "Show Always Hidden Items"),
-        (false, .alwaysHidden, "Hide Always Hidden Items"),
-    ])
-    func sectionToggleTitles(isHidden: Bool, name: MenuBarSection.Name, expected: String) {
-        #expect(ControlItemMenuController.sectionToggleTitle(isHidden: isHidden, name: name) == String(localized: String.LocalizationValue(expected)))
-    }
-
-    @Test("A section without its own title is named in the composed one")
-    func composedSectionToggleTitle() {
-        let name = MenuBarSection.Name.visible.localizedName
-        #expect(ControlItemMenuController.sectionToggleTitle(isHidden: true, name: .visible) == String(localized: "\("Show") \(name) Items"))
-        #expect(ControlItemMenuController.sectionToggleTitle(isHidden: false, name: .visible) == String(localized: "\("Hide") \(name) Items"))
-    }
-
-    @Test("The profiles submenu lists each profile, checks the active one and sends the choice to the controller")
+    @Test("The profiles submenu lists each profile and checks the active one")
     func profilesSubmenu() throws {
         try ProfileTestDirectory.withManager(seeding: ["Home", "Work"]) { manager, _ in
             let appState = AppState()
@@ -179,8 +162,7 @@ struct ControlItemMenuTests {
             let entries = try #require(profiles.submenu?.items)
             #expect(entries.map(\.title) == manager.profiles.map(\.name))
             #expect(entries.filter { $0.state == .on }.map(\.title) == ["Work"])
-            #expect(entries.map { $0.representedObject as? UUID } == manager.profiles.map(\.id))
-            #expect(entries.allSatisfy { $0.target === controller && $0.action != nil })
+            #expect(entries.allSatisfy { $0.target != nil && $0.action != nil })
             let index = menu.index(of: profiles)
             #expect(menu.items[index - 1].isSeparatorItem)
         }

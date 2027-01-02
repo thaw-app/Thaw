@@ -363,7 +363,7 @@ final class MenuBarManager {
         )
         menu.addItem(editLayoutItem)
 
-        if let profilesItem = makeProfilesMenuItem() {
+        if let appState, let profilesItem = ProfilesMenu.item(appState: appState) {
             menu.addItem(.separator())
             menu.addItem(profilesItem)
         }
@@ -430,38 +430,6 @@ final class MenuBarManager {
         return item
     }
 
-    /// Checks the active profile; returns nil when no profiles exist.
-    private func makeProfilesMenuItem() -> NSMenuItem? {
-        guard let appState, appState.profilesFeature.isOn, !appState.profileManager.profiles.isEmpty else {
-            return nil
-        }
-
-        // Profiles lists named destinations rather than one common action; keep parent and entries text-only.
-        let profilesItem = NSMenuItem(
-            title: String(localized: "Profiles"),
-            action: nil,
-            keyEquivalent: ""
-        )
-
-        let submenu = NSMenu()
-        for metadata in appState.profileManager.profiles {
-            let item = NSMenuItem(
-                title: metadata.name,
-                action: #selector(applyProfileFromMenu(_:)),
-                keyEquivalent: ""
-            )
-            item.target = self
-            item.representedObject = metadata.id
-            if metadata.id == appState.profileManager.activeProfileID {
-                item.state = .on
-            }
-            submenu.addItem(item)
-        }
-        profilesItem.submenu = submenu
-
-        return profilesItem
-    }
-
     @objc private func quitFromSecondaryContextMenu() {
         // popUp tracks in a nested run loop inside a MainActor task; defer termination to default mode after both unwind.
         // This lets the termination wait loop drain applicationShouldTerminate's restore and timeout tasks.
@@ -469,29 +437,7 @@ final class MenuBarManager {
     }
 
     @objc private func restartFromSecondaryContextMenu() {
-        RunLoop.main.perform(inModes: [.default]) { [weak self] in
-            MainActor.assumeIsolated {
-                self?.appState?.restartSelf()
-            }
-        }
-    }
-
-    @objc private func applyProfileFromMenu(_ menuItem: NSMenuItem) {
-        guard
-            let profileID = menuItem.representedObject as? UUID,
-            let appState,
-            appState.profileManager.layoutTask == nil,
-            profileID != appState.profileManager.activeProfileID
-        else { return }
-        Task { [weak self] in
-            do {
-                try appState.profileManager.switchToProfile(id: profileID, on: appState)
-            } catch {
-                // The menu is gone; report failure like the Profiles pane so the pick does not appear successful.
-                self?.diagLog.error("Failed to apply profile \(profileID): \(error)")
-                NSAlert(error: error).runModal()
-            }
-        }
+        ApplicationTermination.scheduleOnDefaultRunLoop { [weak self] in self?.appState?.restartSelf() }
     }
 
     // MARK: - Zen Mode
