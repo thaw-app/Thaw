@@ -3,7 +3,6 @@ name: "PR Metadata"
 # Labels and shape checks via pull_request_target, never checking out PR code.
 # Crowdin and bot PRs skip by branch or login, never title. Reruns on `edited`, so
 # ticking the tested box reopens a PR that was closed for it.
-# scripts/check-area-rules.ts checks the area labels below against the repo's folders.
 
 on:
   pull_request_target:

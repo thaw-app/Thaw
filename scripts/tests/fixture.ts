@@ -34,7 +34,6 @@ export class FixtureRepository {
   }
 }
 
-/** A package manifest with one target and local dependencies. */
 export function manifest(target: string, ...dependencies: string[]): string {
   const packages = dependencies.map((name) => `.package(path: "../${name}")`).join(", ");
   return `let package = Package(name: "Any", dependencies: [${packages}], targets: [.target(name: "${target}"), .testTarget(name: "${target}Tests")])`;

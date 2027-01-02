@@ -1,5 +1,4 @@
-// Checks the area rules in pr-metadata.yml against the files in the repository.
-// Fails when a rule matches nothing, or when an app folder gets no label and isn't listed here.
+// Fails when an area rule in pr-metadata.yml matches no file, or an app folder gets no label and isn't listed here.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";

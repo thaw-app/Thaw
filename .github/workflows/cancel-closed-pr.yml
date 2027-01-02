@@ -1,0 +1,19 @@
+name: Cancel closed PR
+# Joins the CI group of the pull request that closed, which cancels the run in progress.
+# pull_request would not run for one with conflicts. Nothing is checked out.
+on:
+  pull_request_target:
+    types: [closed]
+
+concurrency:
+  group: CI-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  cancel:
+    if: github.repository == 'thaw-app/Thaw'
+    runs-on: ubuntu-slim
+    steps:
+      - run: echo "Cancelled any CI run still going for this pull request."
