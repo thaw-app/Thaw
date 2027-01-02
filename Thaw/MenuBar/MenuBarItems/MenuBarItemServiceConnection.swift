@@ -219,7 +219,7 @@ extension MenuBarItemService {
                     } else if CodeSigningInfo.codeSigningEnforcementIsOff {
                         diagLog.notice("getOrCreateSession: code signing enforcement is off, skipping peer requirement")
                     } else {
-                        diagLog.notice("getOrCreateSession: no team identifier (ad-hoc build), skipping peer requirement")
+                        diagLog.notice("getOrCreateSession: same-team peer requirement unavailable, skipping peer requirement")
                     }
                     newSession.setTargetQueue(queue)
                     // Populated before activate(), or a quick cancellation

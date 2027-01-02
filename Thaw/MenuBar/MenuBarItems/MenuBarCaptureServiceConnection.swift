@@ -229,6 +229,8 @@ extension MenuBarCaptureService {
                     session.setPeerRequirement(.isFromSameTeam())
                 } else if CodeSigningInfo.codeSigningEnforcementIsOff {
                     self.diagLog.notice("getOrCreateSession: code signing enforcement is off, skipping peer requirement")
+                } else {
+                    self.diagLog.notice("getOrCreateSession: same-team peer requirement unavailable, skipping peer requirement")
                 }
                 session.setTargetQueue(queue)
                 try session.activate()

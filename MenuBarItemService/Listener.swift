@@ -119,7 +119,7 @@ final nonisolated class Listener: @unchecked Sendable {
                 if CodeSigningInfo.codeSigningEnforcementIsOff {
                     diagLog.notice("Listener: code signing enforcement is off, activating without peer requirement")
                 } else {
-                    diagLog.notice("Listener: no team identifier (ad-hoc build), activating without peer requirement")
+                    diagLog.notice("Listener: same-team peer requirement unavailable, activating without peer requirement")
                 }
                 xpcListener = try XPCListener(service: name) { self.acceptSession($0) }
                 diagLog.warning(

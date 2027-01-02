@@ -274,7 +274,7 @@ final nonisolated class Listener: @unchecked Sendable {
                 if CodeSigningInfo.codeSigningEnforcementIsOff {
                     diagLog.notice("Capture listener: code signing enforcement is off, activating without peer requirement")
                 } else {
-                    diagLog.notice("Capture listener: no team identifier (ad-hoc build), activating without peer requirement")
+                    diagLog.notice("Capture listener: same-team peer requirement unavailable, activating without peer requirement")
                 }
                 try uncheckedActivateWithoutPeerRequirement()
             } else {
