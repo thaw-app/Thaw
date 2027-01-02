@@ -17,30 +17,27 @@ import Testing
 @MainActor
 @Suite("Profile overflow persistence")
 struct ProfileOverflowPersistenceTests {
-    /// A profile manager whose profiles live in a throwaway directory, so the
-    /// test never reads or rewrites the tester's real profiles.
-    private func withManager<T>(_ body: (ProfileManager) throws -> T) throws -> T {
-        let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent(ScratchDefaults.name("ProfileOverflowPersistenceTests"), isDirectory: true)
-        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: tmp) }
-        return try body(ProfileManager(profilesDirectory: tmp))
+    private let a = MenuBarItem.fixture("A", x: 10)
+    private let b = MenuBarItem.fixture("B", x: 40)
+    private let c = MenuBarItem.fixture("C", x: 70)
+
+    /// A manager whose cache shows A and C Visible and B Hidden, whatever the authored layout says.
+    private func manager(authored layout: AuthoredLayoutSource) -> MenuBarItemManager {
+        let manager = MenuBarItemManager()
+        manager.itemCache[.visible] = [a, c]
+        manager.itemCache[.hidden] = [b]
+        manager.authoredLayoutSourceOverride = layout
+        return manager
     }
 
     @Test("Profile capture keeps an overflowed Visible item in Visible")
     func captureKeepsOverflowedItemVisible() throws {
-        let a = MenuBarItem.fixture("A", x: 10)
-        let b = MenuBarItem.fixture("B", x: 40)
-        let c = MenuBarItem.fixture("C", x: 70)
-        let manager = MenuBarItemManager()
-        manager.itemCache[.visible] = [a, c]
-        manager.itemCache[.hidden] = [b]
-        manager.authoredLayoutSourceOverride = AuthoredLayoutSource(
+        let manager = manager(authored: AuthoredLayoutSource(
             sectionAssignment: [:],
             sectionItemOrder: [.visible: [a, b, c].map(\.uniqueIdentifier)]
-        )
+        ))
 
-        try withManager { _ in
+        try ProfileTestDirectory.withManager(seeding: []) { _, _ in
             let snapshot = ProfileLiveState.captureCurrentLayout(from: manager, groups: .empty)
 
             #expect(snapshot.itemOrder?[MenuBarSectionName.visible.rawValue] == [a, b, c].map(\.uniqueIdentifier))
@@ -54,18 +51,12 @@ struct ProfileOverflowPersistenceTests {
     @Test("Profile capture after overflow clears still keeps the item Visible")
     func captureAfterOverflowClearKeepsItemVisible() throws {
         // The controller cleared overflow but the cache still shows B Hidden.
-        let a = MenuBarItem.fixture("A", x: 10)
-        let b = MenuBarItem.fixture("B", x: 40)
-        let c = MenuBarItem.fixture("C", x: 70)
-        let manager = MenuBarItemManager()
-        manager.itemCache[.visible] = [a, c]
-        manager.itemCache[.hidden] = [b]
-        manager.authoredLayoutSourceOverride = AuthoredLayoutSource(
+        let manager = manager(authored: AuthoredLayoutSource(
             sectionAssignment: [:],
             sectionItemOrder: [.visible: [a, b, c].map(\.uniqueIdentifier)]
-        )
+        ))
 
-        try withManager { _ in
+        try ProfileTestDirectory.withManager(seeding: []) { _, _ in
             let snapshot = ProfileLiveState.captureCurrentLayout(from: manager, groups: .empty)
 
             #expect(snapshot.itemOrder?[MenuBarSectionName.visible.rawValue] == [a, b, c].map(\.uniqueIdentifier))
@@ -75,18 +66,12 @@ struct ProfileOverflowPersistenceTests {
 
     @Test("Profile capture keeps an authored-Hidden item Hidden")
     func captureKeepsAuthoredHiddenItemHidden() throws {
-        let a = MenuBarItem.fixture("A", x: 10)
-        let b = MenuBarItem.fixture("B", x: 40)
-        let c = MenuBarItem.fixture("C", x: 70)
-        let manager = MenuBarItemManager()
-        manager.itemCache[.visible] = [a, c]
-        manager.itemCache[.hidden] = [b]
-        manager.authoredLayoutSourceOverride = AuthoredLayoutSource(
+        let manager = manager(authored: AuthoredLayoutSource(
             sectionAssignment: [b.uniqueIdentifier: .hidden],
             sectionItemOrder: [.visible: [a, c].map(\.uniqueIdentifier), .hidden: [b.uniqueIdentifier]]
-        )
+        ))
 
-        try withManager { _ in
+        try ProfileTestDirectory.withManager(seeding: []) { _, _ in
             let snapshot = ProfileLiveState.captureCurrentLayout(from: manager, groups: .empty)
 
             #expect(snapshot.itemOrder?[MenuBarSectionName.visible.rawValue] == [a, c].map(\.uniqueIdentifier))
