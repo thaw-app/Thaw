@@ -15,13 +15,43 @@ public final class ThawItemSource {
     public private(set) var items: [ThawItem] = []
     public private(set) var problem: String?
     @ObservationIgnored public var request: ((String) -> Void)?
-    @ObservationIgnored private var pendingRequestID: String?
+    private var pendingRequestID: String?
+    @ObservationIgnored private var deadline: Task<Void, Never>?
+    private let replyTimeout: Duration
 
-    public init() {}
+    /// Whether the current request is still waiting for Thaw.
+    public var isRefreshing: Bool {
+        pendingRequestID != nil
+    }
+
+    public convenience init() {
+        self.init(replyTimeout: .seconds(10))
+    }
+
+    init(replyTimeout: Duration) {
+        self.replyTimeout = replyTimeout
+    }
+
+    deinit {
+        deadline?.cancel()
+    }
 
     public func refresh() {
         let requestID = UUID().uuidString
         pendingRequestID = requestID
+        problem = nil
+        deadline?.cancel()
+        deadline = Task { [weak self, replyTimeout] in
+            do {
+                try await Task.sleep(for: replyTimeout)
+            } catch {
+                return
+            }
+            guard let self, pendingRequestID == requestID else { return }
+            pendingRequestID = nil
+            deadline = nil
+            problem = String(localized: "Thaw did not send the menu bar item list. Try Refresh again.")
+        }
         request?(requestID)
     }
 
@@ -30,6 +60,8 @@ public final class ThawItemSource {
     public func receive(_ reply: ThawItemList.Reply) {
         guard let pendingRequestID, reply.requestID == pendingRequestID else { return }
         self.pendingRequestID = nil
+        deadline?.cancel()
+        deadline = nil
         switch reply.items {
         case let .success(items):
             self.items = items

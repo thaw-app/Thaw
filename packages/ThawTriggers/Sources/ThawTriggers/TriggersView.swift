@@ -159,6 +159,9 @@ private struct TriggerEditor: View {
                     if let problem = itemSource.problem {
                         Text(problem)
                             .foregroundStyle(.orange)
+                    } else if itemSource.isRefreshing {
+                        Text("Refreshing menu bar items…")
+                            .foregroundStyle(.secondary)
                     } else if targets.isEmpty {
                         Text("Launch an app with a menu bar item to make it available here.")
                     }
