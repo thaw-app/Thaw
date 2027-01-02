@@ -31,19 +31,19 @@ nonisolated enum SettingsProperty: Hashable {
 /// Fuzzy matching uses the localized title, and titleText as well where it differs.
 ///
 /// Unchecked Sendable because LocalizedStringKey is not Sendable; every
-/// field is an immutable let, except the flags a row is filtered by.
+/// field is a plain value, and nothing changes an entry once it is made.
 nonisolated struct SearchEntry: Identifiable, @unchecked Sendable {
     let id: String
     let titleKey: LocalizedStringResource
     /// The English text the title is matched by; for some rows fuller than the title the page shows.
     let titleText: String
-    let descriptionText: String?
+    var descriptionText: String?
     let pane: SettingsNavigationIdentifier
-    let sectionKey: LocalizedStringKey?
-    let sectionText: String?
+    var sectionKey: LocalizedStringKey?
+    var sectionText: String?
     /// Other words someone might type to find the row, translated as one list.
     let keywords: [String]
-    let property: SettingsProperty?
+    var property: SettingsProperty?
     /// The row only exists while diagnostic logging is on, so search hides the
     /// entry with the row rather than jumping to nothing.
     var needsDiagnosticLogging = false
@@ -93,11 +93,11 @@ nonisolated extension SearchEntry {
     init(
         id: String,
         title: String.LocalizationValue,
-        descriptionText: String?,
+        descriptionText: String? = nil,
         pane: SettingsNavigationIdentifier,
         section: String.LocalizationValue? = nil,
         keywords: [String],
-        property: SettingsProperty?,
+        property: SettingsProperty? = nil,
         needsDiagnosticLogging: Bool = false,
         needsBuiltInDisplayOffer: Bool = false,
         needsFullHiding: Bool = false
@@ -169,8 +169,7 @@ nonisolated enum SearchIndex {
             keywords: String(
                 localized: "capture, screenshot, picture, sync, images, hidden, always hidden, icons, app icon",
                 comment: "Words that find the Capture hidden items setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         // Displays › Spaces rows: stored by SpaceMenuBarKeeper rather than a
         // settings property, indexed so the pane's controls are findable.
@@ -183,8 +182,7 @@ nonisolated enum SearchIndex {
             keywords: String(
                 localized: "hide, space, menu bar, per-space, desktop, global, every space, everywhere",
                 comment: "Words that find the Hide the menu bar setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "spaces.disableHoverReveal",
@@ -195,8 +193,7 @@ nonisolated enum SearchIndex {
             keywords: String(
                 localized: "hover, reveal, auto show, space, top edge",
                 comment: "Words that find the Disable hover reveal in this Space setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "spaces.revealStripHeight",
@@ -207,8 +204,7 @@ nonisolated enum SearchIndex {
             keywords: String(
                 localized: "reveal, strip, height, edge, hidden, autohide",
                 comment: "Words that find the Reveal strip height setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "spaces.showSpaceIndicator",
@@ -231,8 +227,7 @@ nonisolated enum SearchIndex {
             keywords: String(
                 localized: "fullscreen, appearance, everywhere, spaces",
                 comment: "Words that find the Use the full-screen menu bar appearance everywhere setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
     ]
 

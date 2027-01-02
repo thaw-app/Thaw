@@ -22,8 +22,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "accessibility, permission, grant, access, privacy, required",
                 comment: "Words that find the Accessibility setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "privacy.screenRecording",
@@ -34,8 +33,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "screen recording, permission, grant, capture, privacy, optional, images",
                 comment: "Words that find the Screen Recording setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "privacy.notifications",
@@ -46,8 +44,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "notifications, alerts, permission, banner, update, optional",
                 comment: "Words that find the Notifications setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "privacy.captureInspector",
@@ -59,8 +56,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "capture, crop, inspector, privacy, screen, screen recording, band, pixels, sees",
                 comment: "Words that find the What Thaw sees setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "privacy.automaticUpdates",
@@ -71,8 +67,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "network, update, check, download, automatic, internet, privacy, sparkle, server, offline",
                 comment: "Words that find the Automatic updates setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "privacy.fetchReleaseNotes",

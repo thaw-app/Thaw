@@ -15,10 +15,7 @@ import Observation
 final class SpacesSettings: SettingsURIHandling {
     /// Whether a menu bar item shows the active Space's name.
     var showSpaceIndicator = Defaults.DefaultValue.showSpaceIndicator {
-        didSet {
-            guard oldValue != showSpaceIndicator else { return }
-            Defaults.set(showSpaceIndicator, forKey: .showSpaceIndicator)
-        }
+        didSet { Defaults.save(showSpaceIndicator, replacing: oldValue, for: .showSpaceIndicator) }
     }
 
     @ObservationIgnored

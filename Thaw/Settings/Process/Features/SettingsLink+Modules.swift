@@ -117,16 +117,11 @@ extension SettingsAppFeature {
             ],
             commands: [
                 ModulesLink.refresh: { _ in host.refresh() },
-                ModulesLink.setEnabled: { payload in
-                    guard let change = SettingsLinkPayload.decode(ModulesLink.Switch.self, from: payload) else { return }
+                ModulesLink.setEnabled: SettingsLinkPayload.reading(ModulesLink.Switch.self) { change in
                     Task { await host.setEnabled(change.enabled, identifier: change.identifier) }
                 },
-                ModulesLink.start: { payload in
-                    guard let request = SettingsLinkPayload.decode(ModulesLink.Start.self, from: payload),
-                          let url = host.url(ofModule: request.identifier)
-                    else {
-                        return
-                    }
+                ModulesLink.start: SettingsLinkPayload.reading(ModulesLink.Start.self) { request in
+                    guard let url = host.url(ofModule: request.identifier) else { return }
                     Task { await host.start(url, showingWindow: request.showingWindow) }
                 },
             ],
@@ -142,8 +137,7 @@ extension SettingsChildFeature {
     static func modules(host: ModuleHost, profiles: ProfilesFeature) -> SettingsChildFeature {
         SettingsChildFeature(
             statuses: [
-                ModulesLink.state: { payload in
-                    guard let state = SettingsLinkPayload.decode(ModulesLink.State.self, from: payload) else { return }
+                ModulesLink.state: SettingsLinkPayload.reading(ModulesLink.State.self) { state in
                     host.mirror(modules: state.modulesByURL, enabledIdentifiers: Set(state.enabled))
                 },
             ],

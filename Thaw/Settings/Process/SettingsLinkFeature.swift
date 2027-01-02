@@ -58,6 +58,25 @@ nonisolated enum SettingsLinkPayload {
     static func decode<Value: Decodable>(_: Value.Type = Value.self, from data: Data) -> Value? {
         try? JSONDecoder().decode(Value.self, from: data)
     }
+
+    /// What a status or a command does with its payload: keep gets the value, and a payload that can't be read is dropped.
+    @MainActor
+    static func reading<Value: Decodable>(_: Value.Type, _ keep: @escaping (Value) -> Void) -> (Data) -> Void {
+        { payload in decode(Value.self, from: payload).map(keep) }
+    }
+
+    /// How a request is answered. An unreadable request, or a nil answer, throws unreadable.
+    @MainActor
+    static func answering<Request: Decodable, Answer: Encodable>(
+        _: Request.Type, _ answer: @escaping @MainActor (Request) async throws -> Answer?
+    ) -> (Data) async throws -> Data {
+        { payload in
+            guard let request = decode(Request.self, from: payload), let value: Answer = try await answer(request), let data = encode(value) else {
+                throw SettingsRequestError.unreadable
+            }
+            return data
+        }
+    }
 }
 
 /// In the settings process, how a page reaches the running app, which has the menu bar engine.

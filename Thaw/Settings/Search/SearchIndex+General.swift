@@ -14,13 +14,11 @@ nonisolated extension SearchIndex {
         SearchEntry(
             id: "general.launchAtLogin",
             title: "Launch at Login",
-            descriptionText: nil,
             pane: .general,
             keywords: String(
                 localized: "launch, login, startup, auto, start",
                 comment: "Words that find the Launch at Login setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "general.simpleMode",
@@ -92,8 +90,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "text, font, size, zoom, bigger, smaller, larger, scale, readability",
                 comment: "Words that find the Text size setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "general.showThawIcon",
@@ -101,8 +98,6 @@ nonisolated extension SearchIndex {
             titleText: "Show \(Constants.displayName) icon",
             descriptionText: String(localized: "Show the \(Constants.displayName) icon in the menu bar, and choose what a click, double-click or right-click on it does."),
             pane: .general,
-            sectionKey: nil,
-            sectionText: nil,
             keywords: String(
                 localized: "icon, show, menu bar, status item",
                 comment: "Words that find the Show Thaw icon setting in Settings search, separated by commas."
@@ -115,8 +110,6 @@ nonisolated extension SearchIndex {
             titleText: "Show notification badges from hidden apps on the \(Constants.displayName) icon",
             descriptionText: String(localized: "When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on the \(Constants.displayName) icon and the \(Constants.displayName) Bar and the right-click pane show the badge."),
             pane: .general,
-            sectionKey: nil,
-            sectionText: nil,
             keywords: String(
                 localized: "badge, notification, unread, dock, dot, count, hidden",
                 comment: "Words that find the Show notification badges from hidden apps setting in Settings search, separated by commas."
@@ -132,8 +125,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "icon, pack, library, image, custom, import, folder, svg, png",
                 comment: "Words that find the Icon packs setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "general.searchOnThawIconClick",
@@ -141,8 +133,6 @@ nonisolated extension SearchIndex {
             titleText: "Click the \(Constants.displayName) icon to search",
             descriptionText: String(localized: "A click on the icon opens Search Menu Bar Items instead of showing the hidden items."),
             pane: .general,
-            sectionKey: nil,
-            sectionText: nil,
             keywords: String(
                 localized: "search, find, click, icon, gesture",
                 comment: "Words that find the Click the Thaw icon to search setting in Settings search, separated by commas."
@@ -188,8 +178,6 @@ nonisolated extension SearchIndex {
             titleText: "\(Constants.displayName) icon",
             descriptionText: String(localized: "Choose a custom icon to show in the menu bar."),
             pane: .general,
-            sectionKey: nil,
-            sectionText: nil,
             keywords: String(
                 localized: "icon, picker, custom, image",
                 comment: "Words that find the Thaw icon setting in Settings search, separated by commas."

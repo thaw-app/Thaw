@@ -17,27 +17,18 @@ final class ThawBarSettings: SettingsURIHandling {
     /// A Boolean value that indicates whether the Thaw Bar is pinned in
     /// place instead of being draggable by its background.
     var lockThawBarPosition = Defaults.DefaultValue.lockThawBarPosition {
-        didSet {
-            guard oldValue != lockThawBarPosition else { return }
-            Defaults.set(lockThawBarPosition, forKey: .lockThawBarPosition)
-        }
+        didSet { Defaults.save(lockThawBarPosition, replacing: oldValue, for: .lockThawBarPosition) }
     }
 
     /// Whether items notch overflow pushes out of the menu bar open in the Thaw Bar.
     /// Off, they stay out of reach until the bar has room.
     var useThawBarOnNotchOverflow = Defaults.DefaultValue.useThawBarOnNotchOverflow {
-        didSet {
-            guard oldValue != useThawBarOnNotchOverflow else { return }
-            Defaults.set(useThawBarOnNotchOverflow, forKey: .useThawBarOnNotchOverflow)
-        }
+        didSet { Defaults.save(useThawBarOnNotchOverflow, replacing: oldValue, for: .useThawBarOnNotchOverflow) }
     }
 
     /// Whether an approved app that draws the Thaw Bar's items shows them in the Thaw Bar's place.
     var thawBarHandOff = Defaults.DefaultValue.thawBarHandOff {
-        didSet {
-            guard oldValue != thawBarHandOff else { return }
-            Defaults.set(thawBarHandOff, forKey: .thawBarHandOff)
-        }
+        didSet { Defaults.save(thawBarHandOff, replacing: oldValue, for: .thawBarHandOff) }
     }
 
     // MARK: - Deprecated (Per-Display Migration)
@@ -48,36 +39,24 @@ final class ThawBarSettings: SettingsURIHandling {
     /// A Boolean value that indicates whether to show hidden items
     /// in a separate bar below the menu bar.
     var useThawBar = Defaults.DefaultValue.useThawBar {
-        didSet {
-            guard oldValue != useThawBar else { return }
-            Defaults.set(useThawBar, forKey: .useThawBar)
-        }
+        didSet { Defaults.save(useThawBar, replacing: oldValue, for: .useThawBar) }
     }
 
     /// A Boolean value that indicates whether to use the Thaw Bar
     /// only on displays with a notch.
     var useThawBarOnlyOnNotchedDisplay = Defaults.DefaultValue.useThawBarOnlyOnNotchedDisplay {
-        didSet {
-            guard oldValue != useThawBarOnlyOnNotchedDisplay else { return }
-            Defaults.set(useThawBarOnlyOnNotchedDisplay, forKey: .useThawBarOnlyOnNotchedDisplay)
-        }
+        didSet { Defaults.save(useThawBarOnlyOnNotchedDisplay, replacing: oldValue, for: .useThawBarOnlyOnNotchedDisplay) }
     }
 
     /// The location where the Thaw Bar appears.
     var thawBarLocation = Defaults.DefaultValue.thawBarLocation {
-        didSet {
-            guard oldValue != thawBarLocation else { return }
-            Defaults.set(thawBarLocation.rawValue, forKey: .thawBarLocation)
-        }
+        didSet { Defaults.save(thawBarLocation.rawValue, replacing: oldValue.rawValue, for: .thawBarLocation) }
     }
 
     /// A Boolean value that indicates whether the Thaw Bar should
     /// appear at the mouse pointer's location when shown by a hotkey.
     var thawBarLocationOnHotkey = Defaults.DefaultValue.thawBarLocationOnHotkey {
-        didSet {
-            guard oldValue != thawBarLocationOnHotkey else { return }
-            Defaults.set(thawBarLocationOnHotkey, forKey: .thawBarLocationOnHotkey)
-        }
+        didSet { Defaults.save(thawBarLocationOnHotkey, replacing: oldValue, for: .thawBarLocationOnHotkey) }
     }
 
     @ObservationIgnored

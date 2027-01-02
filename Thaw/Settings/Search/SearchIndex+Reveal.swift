@@ -22,8 +22,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "ice bar, thaw bar, use thaw bar, separate bar, hidden, turn on, turn off, off, in the menu bar, inline, don't fit, no room",
                 comment: "Words that find the Where hidden items appear setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "visibility.showOnHoverDelay",

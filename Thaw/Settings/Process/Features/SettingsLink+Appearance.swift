@@ -64,12 +64,10 @@ enum AppearanceSettingsLink {
                 },
             ],
             commands: [
-                look: { payload in
-                    guard let look = SettingsLinkPayload.decode(Look.self, from: payload) else { return }
+                look: SettingsLinkPayload.reading(Look.self) { look in
                     appearance.adopt(configuration: look.configuration, spaceOverrides: look.spaceOverrides)
                 },
-                preview: { payload in
-                    guard let preview = SettingsLinkPayload.decode(Preview.self, from: payload) else { return }
+                preview: SettingsLinkPayload.reading(Preview.self) { preview in
                     appearance.previewConfiguration = preview.configuration
                 },
             ],
@@ -97,8 +95,7 @@ enum AppearanceSettingsLink {
         }
         return SettingsChildFeature(
             statuses: [
-                surroundings: { payload in
-                    guard let surroundings = SettingsLinkPayload.decode(Surroundings.self, from: payload) else { return }
+                surroundings: SettingsLinkPayload.reading(Surroundings.self) { surroundings in
                     appearance.mirrorActiveSpace(id: surroundings.activeSpaceID, key: surroundings.activeSpaceKey, name: surroundings.activeSpaceName)
                     if menuBar.isMenuBarHiddenBySystemUserDefaults != surroundings.isMenuBarHiddenBySystem {
                         menuBar.isMenuBarHiddenBySystemUserDefaults = surroundings.isMenuBarHiddenBySystem

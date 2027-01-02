@@ -24,8 +24,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "missing, icon, gone, wrong order, order, hidden items, won't show, thaw bar, opens, looks different, appearance, problem, symptom, check, troubleshoot, help",
                 comment: "Words that find the What's happening? setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "advanced.enableDiagnosticLogging",
@@ -87,8 +86,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "export, logs, zip, bug report, attach, capture samples, diagnostics",
                 comment: "Words that find the Export logs setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "tools.saveItemList",
@@ -99,8 +97,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "item list, dump, items, menu bar items, bug report, diagnostics",
                 comment: "Words that find the Save item list setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "tools.settingsBackup",
@@ -111,8 +108,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "export, import, backup, restore, save, file, settings, profiles, another Mac, recover",
                 comment: "Words that find the Export or import settings setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "tools.resetAllSettings",
@@ -123,8 +119,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "reset, defaults, settings, tools",
                 comment: "Words that find the Reset all settings setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "tools.restoreMissingMenuBarItems",
@@ -135,8 +130,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "missing, icons, visibility, recovery, native, hidden, control center",
                 comment: "Words that find the Restore missing menu bar items setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "tools.restartMenuBar",
@@ -147,8 +141,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "restart, menu bar, stuck, full screen, fullscreen, killall, MenuBarAgent, tools",
                 comment: "Words that find the Restart the menu bar setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "tools.resetMenuBarLayoutPositions",
@@ -159,8 +152,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "layout, positions, reset, backup, restore, rebuild, menu bar host, tools",
                 comment: "Words that find the Rebuild macOS's saved menu bar layout setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "tools.removeStaleMenuBarEntries",
@@ -171,8 +163,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "stale, removed, deleted, uninstalled, apps, menu bar, Control Center, clean up, tools",
                 comment: "Words that find the Find removed apps in the menu bar list tool in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "tools.resetPermissions",
@@ -183,8 +174,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "permissions, accessibility, screen recording, tccutil, tools",
                 comment: "Words that find the Reset permissions setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
     ]
 }
