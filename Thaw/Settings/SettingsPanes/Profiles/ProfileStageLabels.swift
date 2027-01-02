@@ -1,5 +1,5 @@
 //
-//  WorkshopStageFeedback.swift
+//  ProfileStageLabels.swift
 //  Project: Thaw
 //
 //  Copyright (Thaw) © 2026 Toni Förster
@@ -9,17 +9,17 @@ import MenuBarModel
 import SwiftUI
 import ThawUI
 
-/// The section names under a revealed bar, each under its run, placed by WorkshopRunLabels.
-struct WorkshopRunLabelsRow: View {
+/// The section names under the bar, each under its run, placed by ProfileSectionLabels.
+struct ProfileSectionLabelsRow: View {
     static let height: CGFloat = 18
 
-    let bar: WorkshopBar
+    let bar: ProfileStageBar
 
     var body: some View {
         let runs = bar.sections.compactMap { section in bar.span(of: section).map { (section: section, span: $0) } }
-        WorkshopRunLabelsLayout(runs: runs) {
+        ProfileSectionLabelsLayout(runs: runs) {
             ForEach(runs, id: \.section) { run in
-                WorkshopStageNote(text: Text(run.section.localized), font: ThawType.micro)
+                ProfileStageNote(text: Text(run.section.localized), font: ThawType.micro)
             }
         }
         .frame(width: bar.contentWidth, height: Self.height, alignment: .topLeading)
@@ -27,8 +27,8 @@ struct WorkshopRunLabelsRow: View {
 }
 
 /// The washes behind the hidden sections' runs, which tell them from Visible.
-struct WorkshopSectionWashes: View {
-    let bar: WorkshopBar
+struct ProfileSectionWashes: View {
+    let bar: ProfileStageBar
     let barHeight: CGFloat
 
     var body: some View {
@@ -45,7 +45,7 @@ struct WorkshopSectionWashes: View {
 }
 
 /// The bar's material at its real height, fading out toward the leading edge where an app's menus would be.
-struct WorkshopBarMaterial: View {
+struct ProfileStageBarMaterial: View {
     @Environment(AppState.self) private var appState
     let height: CGFloat
     let fadeWidth: CGFloat
@@ -65,8 +65,8 @@ struct WorkshopBarMaterial: View {
     }
 }
 
-/// Measures each label and puts it where WorkshopRunLabels says.
-private struct WorkshopRunLabelsLayout: Layout {
+/// Measures each label and puts it where ProfileSectionLabels says.
+private struct ProfileSectionLabelsLayout: Layout {
     let runs: [(section: MenuBarSectionName, span: ClosedRange<CGFloat>)]
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
@@ -76,7 +76,7 @@ private struct WorkshopRunLabelsLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
         let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let xs = WorkshopRunLabels.minXs(runs: runs, widths: sizes.map(\.width))
+        let xs = ProfileSectionLabels.minXs(runs: runs, widths: sizes.map(\.width))
         for (index, subview) in subviews.enumerated() where xs.indices.contains(index) {
             subview.place(at: CGPoint(x: bounds.minX + xs[index], y: bounds.minY), proposal: ProposedViewSize(sizes[index]))
         }
@@ -84,7 +84,7 @@ private struct WorkshopRunLabelsLayout: Layout {
 }
 
 /// A capsule of text on the desktop under the bar.
-struct WorkshopStageNote: View {
+struct ProfileStageNote: View {
     let text: Text
     var font = ThawType.footnote
 
@@ -98,38 +98,26 @@ struct WorkshopStageNote: View {
     }
 }
 
-/// Under the bar while an app that can be hidden is dragged from it: the stage where letting go hides it.
-struct WorkshopHideArea: View {
-    /// Inside the stage's edge and the bar's band, so the area reads as a place and not as the stage.
-    static let inset: CGFloat = 8
+/// Where the section names under the bar sit, each under its run: Visible's starts at its run's leading edge and the
+/// others end at their run's trailing edge, so the two names at a boundary read as its two sides.
+nonisolated enum ProfileSectionLabels {
+    /// From the boundary to a label's near end.
+    static let inset: CGFloat = 6
+    /// Between two labels that a narrow run pushes together.
+    static let gap: CGFloat = 4
 
-    let name: String
-    let isTargeted: Bool
-
-    var body: some View {
-        WorkshopStageNote(text: Text("Drop here to hide \(name)"))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(WorkshopDropMark(isTargeted: isTargeted))
-            .padding(Self.inset)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
-
-/// A place a dragged app can be let go, dashed while the drag could go there and filled in while it is over it.
-struct WorkshopDropMark: View {
-    let isTargeted: Bool
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: ThawRadius.control, style: .continuous)
-        shape.fill(Color.accentColor.opacity(isTargeted ? 0.2 : 0.06))
-            .overlay {
-                shape.strokeBorder(
-                    isTargeted ? Color.accentColor : Color.primary.opacity(0.4),
-                    style: StrokeStyle(lineWidth: isTargeted ? 2 : 1, dash: [5, 4])
-                )
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+    /// Each label's leading x, in bar order. A label that would run into the one after it moves left.
+    static func minXs(runs: [(section: MenuBarSectionName, span: ClosedRange<CGFloat>)], widths: [CGFloat]) -> [CGFloat] {
+        var xs = [CGFloat](repeating: 0, count: runs.count)
+        var limit = CGFloat.infinity
+        for index in runs.indices.reversed() {
+            let run = runs[index]
+            let x = run.section == .visible
+                ? run.span.lowerBound + inset
+                : min(run.span.upperBound - inset, limit - gap) - widths[index]
+            xs[index] = x
+            limit = x
+        }
+        return xs
     }
 }

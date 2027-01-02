@@ -27,7 +27,7 @@ the items under New and Fixed.
 ### Changed
 
 - Reduced mode is gone. [Punkto](https://www.getthaw.app/punkto) replaces it and can bring over the apps you chose. If you still use it, Thaw says so once when it opens.
-- The hidden `enableRevealMotion` switch is gone. Showing and hiding looks as it does without it.
+- The hidden `enableRevealMotion` and `enableLayoutWorkshop` switches are gone. Showing and hiding, and Layout, look as they do without them.
 
 ## [3.2.0-alpha.1] - 2027-01-01
 

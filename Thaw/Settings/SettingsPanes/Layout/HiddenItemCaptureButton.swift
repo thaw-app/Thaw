@@ -62,12 +62,6 @@ struct HiddenItemCaptureFooter<Hint: View, Leading: View, Trailing: View>: View 
     }
 }
 
-extension HiddenItemCaptureFooter where Hint == Text, Leading == EmptyView {
-    init(text: Text, more: LocalizedStringResource? = nil, searchAnchor: String? = nil, @ViewBuilder trailing: () -> Trailing) {
-        self.init(more: more, searchAnchor: searchAnchor, hint: { text }, leading: { EmptyView() }, trailing: trailing)
-    }
-}
-
 /// Takes new pictures of the Hidden and Always Hidden items, and says how it went.
 struct HiddenItemCaptureButton: View {
     @Environment(AppState.self) private var appState

@@ -66,28 +66,6 @@ struct LayoutSettingsPagesRenderTests {
         }
     }
 
-    @Test("With the workshop flag the page edits on one menu bar, in the Pocket until Sections is chosen, and pops out for groups; without it, on the section cards")
-    func editors() async {
-        let appState = seededAppState()
-        let workshop = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .workshop), appState: appState)
-        let workshopTexts = await workshop.texts(once: "Drag an app up onto the menu bar")
-        #expect(workshopTexts.contains { $0.contains("Known macOS 27 limitations") } == HidingMethod.isFullAvailable)
-        #expect(!workshopTexts.contains { $0.contains("Menu Bar Items") })
-        #expect(!workshopTexts.contains { $0.contains("Drag items between sections") })
-        #expect(!workshop.elements(role: .button, label: "Groups, Spacers and Modules").isEmpty)
-        #expect(workshop.elements(role: .button, label: "Pop Out Editor").isEmpty)
-
-        WorkshopStyle.sections.remember()
-        let sections = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .workshop), appState: appState)
-        let sectionsTexts = await sections.texts(once: "Drag an app along the menu bar")
-        #expect(sectionsTexts.contains { $0.contains("Menu Bar Items") })
-
-        let cards = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .bars), appState: appState)
-        let cardTexts = await cards.texts(once: "Drag items between sections")
-        #expect(!cardTexts.contains { $0.contains("Drag an app along the menu bar") })
-        #expect(!cards.elements(role: .button, label: "Pop Out Editor").isEmpty)
-    }
-
     @Test("Visible's heading reads the menu bar's room with its count", arguments: [LayoutRoom.roomFor(4), .full, .overflowing])
     func roomInHeading(room: LayoutRoom) async {
         let page = page(LayoutSectionTitle(section: .visible, count: 2, room: room), appState: AppState())
@@ -293,8 +271,18 @@ struct LayoutSettingsPagesRenderTests {
         let appState = AppState()
         let page = page(
             VStack {
-                HiddenItemCaptureFooter(text: Text(verbatim: "Plain footer"), searchAnchor: nil) { EmptyView() }
-                HiddenItemCaptureFooter(text: Text(verbatim: "Anchored footer"), searchAnchor: "layout.captureHiddenItems") {
+                HiddenItemCaptureFooter {
+                    Text(verbatim: "Plain footer")
+                } leading: {
+                    EmptyView()
+                } trailing: {
+                    EmptyView()
+                }
+                HiddenItemCaptureFooter(searchAnchor: "layout.captureHiddenItems") {
+                    Text(verbatim: "Anchored footer")
+                } leading: {
+                    EmptyView()
+                } trailing: {
                     Text(verbatim: "Trailing")
                 }
             },

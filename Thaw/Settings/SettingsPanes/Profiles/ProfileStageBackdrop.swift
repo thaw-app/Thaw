@@ -1,5 +1,5 @@
 //
-//  WorkshopBackdrop.swift
+//  ProfileStageBackdrop.swift
 //  Project: Thaw
 //
 //  Copyright (Thaw) © 2026 Toni Förster
@@ -10,7 +10,7 @@ import ImageIO
 import SwiftUI
 import ThawUI
 
-/// The desktop picture the Layout editor's stage shows, read only where macOS asks no permission for it.
+/// The desktop picture a profile's menu bar is drawn over, read only where macOS asks no permission for it.
 nonisolated enum DesktopPicture {
     /// Where macOS keeps the pictures it ships and the wallpapers it sets up. A picture anywhere else may be where macOS
     /// asks before an app reads it, such as Desktop, Documents or iCloud Drive, so the stage leaves it unread.
@@ -62,7 +62,7 @@ nonisolated enum DesktopPicture {
 
 /// Behind the stage: the desktop picture of the display the menu bar is on, softened, or, where it can't be read, a
 /// gradient in the colors sampled from that desktop, or in the accent color.
-struct WorkshopBackdrop: View {
+struct ProfileStageBackdrop: View {
     @Environment(AppState.self) private var appState
     let displayID: CGDirectDisplayID?
     @State private var picture: CGImage?

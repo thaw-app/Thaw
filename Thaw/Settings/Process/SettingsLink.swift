@@ -73,13 +73,11 @@ nonisolated enum SettingsProcessRoute {
     static let layout = SettingsNavigationIdentifier.menuBarLayout.rawValue
 
     /// Layout runs here in alphas, and elsewhere once the hidden layoutInSettingsProcess flag is on.
-    /// The workshop reads the running menu bar, so it keeps Layout in the app.
     static func runsLayout(
         chosen: Bool? = Defaults.object(forKey: .layoutInSettingsProcess) as? Bool,
-        version: String = Bundle.main.versionString ?? "",
-        showsWorkshop: Bool = Defaults.bool(forKey: .enableLayoutWorkshop)
+        version: String = Bundle.main.versionString ?? ""
     ) -> Bool {
-        !showsWorkshop && (chosen ?? (UpdateChannel(version: version) == .alpha))
+        chosen ?? (UpdateChannel(version: version) == .alpha)
     }
 
     /// Windows rather than panes. Welcome Again replays the

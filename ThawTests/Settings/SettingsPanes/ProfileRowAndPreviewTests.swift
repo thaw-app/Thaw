@@ -19,7 +19,7 @@ struct ProfileRowAndPreviewTests {
     private static let itemNamespace = "com.example.thawtests.preview"
     private static let itemIdentifier = "\(itemNamespace):Wide"
     /// No desktop picture to load, so every drawing of the bar is the same.
-    private static let display = WorkshopDisplay(id: nil, barHeight: 24)
+    private static let display = ProfileStageDisplay(id: nil, barHeight: 24)
 
     /// Draws the view and returns its pixels once it has put something on screen.
     private func drawn(_ render: OffscreenRender<some View>) async throws -> Data {
@@ -96,7 +96,7 @@ struct ProfileRowAndPreviewTests {
         let bar = ProfileMenuBarStage.bar(for: sections, liveImages: images, barHeight: 24, stageWidth: 400)
         #expect(bar.sections == [.hidden, .visible], "an empty Always Hidden isn't drawn")
         #expect(bar.entries.map(\.id) == [Self.itemIdentifier, clock], "an item not on the bar now isn't drawn")
-        #expect(bar.entries.map(\.width) == [WorkshopBar.widestItem, 40])
+        #expect(bar.entries.map(\.width) == [ProfileStageBar.widestItem, 40])
 
         let noneOnBar = ProfileMenuBarStage.bar(for: [sections[1]], liveImages: [:], barHeight: 24, stageWidth: 400)
         #expect(noneOnBar.sections.isEmpty, "a hidden section none of whose items are on the bar isn't drawn")
