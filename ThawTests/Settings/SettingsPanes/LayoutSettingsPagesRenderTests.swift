@@ -274,11 +274,10 @@ struct LayoutSettingsPagesRenderTests {
         #expect(history.canUndo)
 
         let locked = page(LayoutUndoButtons(history: history).environment(\.layoutEditPhase, .locked), appState: appState)
-        #expect(locked.elements(role: .button, label: "Undo").count == 1)
-        try? locked.press("Undo")
-        #expect(isMoved)
+        #expect(locked.elements(role: .button, label: "Undo").map(OffscreenAccessibility.isEnabled) == [false])
 
         let row = page(LayoutUndoButtons(history: history), appState: appState)
+        #expect(row.elements(role: .button, label: "Undo").map(OffscreenAccessibility.isEnabled) == [true])
         try row.press("Undo")
         await row.settle { history.canRedo }
         #expect(!isMoved && history.canRedo)
