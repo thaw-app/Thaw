@@ -78,7 +78,8 @@ struct HookStoreTests {
         let catalog = try ProfileCatalog(directory: profilesFolder([(work, "Work", workHooks), (home, "Home", nil)]))
         let store = HookStore(defaults: freshDefaults())
 
-        store.importFromThaw(hostDefaults: host, catalog: catalog)
+        let importHooks: @MainActor (UserDefaults?, ProfileCatalog) -> Void = store.importFromThaw
+        importHooks(host, catalog)
 
         #expect(store.configuration.globalPreHook == HookScript(path: "/tmp/global-pre.sh"))
         #expect(store.configuration.globalPostHook == HookScript(path: "/tmp/global-post.sh", isEnabled: false))
@@ -118,6 +119,30 @@ struct HookStoreTests {
 
         #expect(reloaded.configuration.globalPreHook == nil)
         #expect(reloaded.configuration.globalPostHook == hook)
+    }
+
+    @Test("Readable host defaults without new hooks do not rewrite saved settings")
+    func skipsEmptyImport() throws {
+        let defaults = freshDefaults()
+        let host = freshDefaults()
+        let catalog = ProfileCatalog(directory: URL(filePath: "/nonexistent"))
+        let store = HookStore(defaults: defaults)
+        store.importFromThaw(hostDefaults: host, catalog: catalog)
+        #expect(defaults.data(forKey: SavedScripts.configurationKey) == nil)
+        #expect(defaults.stringArray(forKey: SavedScripts.knownProfilesKey) == nil)
+
+        let hook = HookScript(path: "/tmp/global.sh")
+        try host.set(JSONEncoder().encode(hook), forKey: HookStore.thawGlobalPreKey)
+        store.importFromThaw(hostDefaults: host, catalog: catalog)
+        #expect(store.configuration.globalPreHook == hook)
+
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .prettyPrinted
+        let saved = try encoder.encode(store.configuration)
+        defaults.set(saved, forKey: SavedScripts.configurationKey)
+        store.importFromThaw(hostDefaults: host, catalog: catalog)
+        #expect(defaults.data(forKey: SavedScripts.configurationKey) == saved)
+        #expect(defaults.stringArray(forKey: SavedScripts.knownProfilesKey) == nil)
     }
 
     @Test("Missing and unreadable global scripts can arrive on separate launches")
@@ -169,6 +194,26 @@ struct HookStoreTests {
         store.importFromThaw(hostDefaults: host, catalog: catalog)
 
         #expect(store.configuration.globalPreHook == nil)
+    }
+
+    @Test("The Scripts editor loads a new profile's hooks before an edit and its first switch")
+    func editsBeforeFirstSwitch() throws {
+        let store = HookStore(defaults: freshDefaults())
+        let before = HookScript(path: "/tmp/before.sh", isEnabled: false)
+        let after = HookScript(path: "/tmp/after.sh")
+        let folder = try profilesFolder([(work, "Work", ProfileAutomation(preHook: before))])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let catalog = ProfileCatalog(directory: folder)
+        store.importFromThaw(hostDefaults: nil, catalog: ProfileCatalog(directory: URL(filePath: "/nonexistent")))
+        #expect(store.configuration.profileHooks[work] == nil)
+        let profiles = store.profilesForEditing(in: catalog)
+        let id = try #require(profiles.first?.id)
+        #expect(store.configuration.profileHooks[id]?.preHook == before)
+
+        store.update { $0.profileHooks[id, default: ProfileAutomation()].postHook = after }
+        store.importFromThaw(hostDefaults: nil, catalog: catalog)
+
+        #expect(store.configuration.profileHooks[id] == ProfileAutomation(preHook: before, postHook: after))
     }
 
     @Test("A profile's hooks are taken when the module first sees it, and not again")

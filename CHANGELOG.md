@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - The Modules page now warns when Triggers can’t read its saved rules instead of listing rules that won’t run.
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes.
 
 ## [3.1.0-rc.4] - 2027-01-01
 
