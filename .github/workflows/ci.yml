@@ -50,6 +50,8 @@ jobs:
       # to confirm, it leaves the filter's answer.
       code: ${{ steps.since-last-run.outputs.code == 'false' && 'false' || steps.filter.outputs.code }}
       build: ${{ steps.since-last-run.outputs.build == 'false' && 'false' || steps.build-filter.outputs.build }}
+      # The test areas the build runs, or "all".
+      areas: ${{ steps.build-filter.outputs.areas }}
       packages: ${{ steps.since-last-run.outputs.packages == 'false' && 'false' || steps.packages-filter.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,6 +77,8 @@ jobs:
           patterns: ${{ format('{0}|{1}', env.PACKAGE_PATTERNS, steps.linked.outputs.patterns) }}
       # The shared action matches one pattern and cannot leave paths out, so this
       # compares the same range itself, and answers true whenever it cannot tell.
+      # A pull request runs only the test areas its files need. Every other run tests
+      # them all, so a failure the areas miss shows after the merge.
       - name: Detect paths the build uses
         id: build-filter
         env:
@@ -85,6 +89,7 @@ jobs:
         run: |
           set -uo pipefail
           build=true
+          areas=all
           range=""
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             range="origin/${BASE_REF}...HEAD"
@@ -103,9 +108,16 @@ jobs:
                 build=false
                 echo "Nothing the build or its tests use changed; the macOS build will no-op."
               fi
+              if (( status == 0 )) && [[ "$EVENT_NAME" == "pull_request" ]]; then
+                areas=$(grep -E -e "$CODE_PATTERNS" <<<"$rest" | node scripts/test-areas.ts affected) || areas=all
+                echo "Test areas: $areas"
+              fi
             fi
           fi
-          echo "build=$build" >> "$GITHUB_OUTPUT"
+          {
+            echo "build=$build"
+            echo "areas=$areas"
+          } >> "$GITHUB_OUTPUT"
       # The filters compare the whole pull request with its base, so a push that only
       # fixes the changelog would build and test again. When the files changed since
       # the previous push are not code, and CI passed on that push, nothing new needs
@@ -332,7 +344,11 @@ jobs:
         timeout-minutes: 20
         env:
           SPM_CACHE_HIT: ${{ steps.spm-cache.outputs.cache-hit }}
+          AREAS: ${{ needs.changes.outputs.areas }}
         run: |
+          read -ra areas <<<"$AREAS"
+          excluded=$(node scripts/test-areas.ts excluded "${areas[@]}")
+          echo "Test areas: $AREAS"
           package_updates=()
           if [[ "$SPM_CACHE_HIT" == "true" ]]; then
             package_updates=(-skipPackageUpdates)
@@ -346,6 +362,7 @@ jobs:
             -onlyUsePackageVersionsFromResolvedFile \
             ${package_updates[@]+"${package_updates[@]}"} \
             -showBuildTimingSummary \
+            "EXCLUDED_SOURCE_FILE_NAMES=$excluded" \
             COMPILER_INDEX_STORE_ENABLE=NO \
             THAW_SKIP_XCODE_LINT=1 \
             CODE_SIGN_IDENTITY="" \
