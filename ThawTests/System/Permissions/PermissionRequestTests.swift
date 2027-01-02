@@ -107,11 +107,15 @@ struct PermissionRequestTests {
         #expect(probe.changes == 2)
     }
 
-    @Test("The asynchronous refresh asks the slower probe only when the quick check says no")
+    @Test("The asynchronous refresh asks the slower probe, which can prompt, only after a request and when the quick check says no")
     func asyncRefresh() async {
         let probe = PermissionProbe()
         let permission = makePermission(probe: probe, asyncCheck: true)
+        defer { permission.stopCheck() }
         probe.asyncGranted = true
+        await permission.refreshStatus()
+        #expect(!permission.hasPermission, "Continue alone never probes a permission nobody asked for")
+        permission.performRequest()
         await permission.refreshStatus()
         #expect(permission.hasPermission)
 

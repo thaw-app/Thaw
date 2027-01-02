@@ -22,6 +22,11 @@ nonisolated struct OnboardingOutcome: Equatable, Sendable {
         hasSeenOnboarding ? current : true
     }
 
+    /// A first onboarding ends on Layout, where the first item gets hidden; anyone else returns to their last page.
+    static func landingPage(current: SettingsNavigationIdentifier, hasSeenOnboarding: Bool) -> SettingsNavigationIdentifier {
+        hasSeenOnboarding ? current : .menuBarLayout
+    }
+
     /// The update choice the last page starts on: the one in use once someone has made it, else checking and downloading.
     static func startingUpdates(current: AutomaticUpdates, hasChosen: Bool) -> AutomaticUpdates {
         hasChosen ? current : .download

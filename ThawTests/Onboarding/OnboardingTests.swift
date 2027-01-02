@@ -157,6 +157,12 @@ struct OnboardingOutcomeTests {
         #expect(OnboardingOutcome.simpleMode(current: current, hasSeenOnboarding: true) == current)
     }
 
+    @Test("A first onboarding opens Layout, and a replay or an upgrade the last page")
+    func landingPage() {
+        #expect(OnboardingOutcome.landingPage(current: .general, hasSeenOnboarding: false) == .menuBarLayout)
+        #expect(OnboardingOutcome.landingPage(current: .privacy, hasSeenOnboarding: true) == .privacy)
+    }
+
     @Test("A replay starts on the update choice in use; without one it starts on Check and download", arguments: AutomaticUpdates.allCases)
     func updatesStartOnTheChoiceInUse(current: AutomaticUpdates) {
         #expect(OnboardingOutcome.startingUpdates(current: current, hasChosen: true) == current)

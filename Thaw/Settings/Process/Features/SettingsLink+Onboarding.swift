@@ -61,6 +61,8 @@ extension AppState {
             _ = completeFinish(request)
             return
         }
+        // A first onboarding ends on Layout, which the app itself can be the one to show.
+        LayoutRemote.yieldActivation()
         Task { [weak self] in
             // Settings, when finishing opens it, arrives before this answer, so the process always keeps a window.
             let answer: OnboardingLink.Answer? = try? await SettingsRemote.current?.request(OnboardingLink.finish, request)
@@ -79,5 +81,28 @@ extension AppState {
             completeFirstLaunchSetup()
         }
         return OnboardingLink.Answer(closesWindow: permissions.permissionsState != .missing || ReducedModeController.isChosen)
+    }
+
+    private func completeOnboarding(outcome: OnboardingOutcome) {
+        let hasSeenOnboarding = Defaults.bool(forKey: .hasSeenOnboarding)
+        settings.general.simpleMode = OnboardingOutcome.simpleMode(
+            current: settings.general.simpleMode,
+            hasSeenOnboarding: hasSeenOnboarding
+        )
+        navigationState.settingsNavigationIdentifier = OnboardingOutcome.landingPage(
+            current: navigationState.settingsNavigationIdentifier,
+            hasSeenOnboarding: hasSeenOnboarding
+        )
+
+        if Constants.supportsSparkleUpdates {
+            Defaults.set(true, forKey: .hasSeenUpdateConsent)
+            updatesManager.automaticUpdates = outcome.automaticUpdates
+            startUpdaterIfNeeded()
+        }
+
+        Defaults.set(true, forKey: .hasSeenOnboarding)
+        Defaults.set(Constants.currentOnboardingVersion, forKey: .onboardingVersion)
+        permissions.refreshPermissionsState()
+        completeFirstLaunchSetup()
     }
 }

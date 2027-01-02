@@ -18,6 +18,8 @@ struct OnboardingDoneView: View {
 
     /// The choice made here, or nil while the picker shows the one it started with.
     @State private var chosenUpdates: AutomaticUpdates?
+    /// Read once, since finishing sets it while the page still shows.
+    @State private var hasSeenOnboarding = Defaults.bool(forKey: .hasSeenOnboarding)
 
     private var automaticUpdates: AutomaticUpdates {
         chosenUpdates ?? OnboardingOutcome.startingUpdates(
@@ -33,7 +35,7 @@ struct OnboardingDoneView: View {
             }
         } footer: {
             Spacer()
-            OnboardingContinueButton(title: "Open \(Constants.displayName)", action: finish)
+            OnboardingContinueButton(title: hasSeenOnboarding ? "Open \(Constants.displayName)" : "Open Layout", action: finish)
         }
     }
 
@@ -49,13 +51,26 @@ struct OnboardingDoneView: View {
         choices
             .padding(.top, ThawSpacing.section)
 
-        Text("Settings opens next in Simple Mode. For everything else, click All Settings in its toolbar.")
-            .font(ThawType.caption)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: 420)
-            .padding(.top, ThawSpacing.gutter)
+        if let whatOpensNext {
+            Text(whatOpensNext)
+                .font(ThawType.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 420)
+                .padding(.top, ThawSpacing.gutter)
+        }
+    }
+
+    /// Nothing for a replay outside Simple Mode, which stays as it is.
+    private var whatOpensNext: LocalizedStringResource? {
+        if !hasSeenOnboarding {
+            "Layout opens next, where you can hide your first item. For everything else, click All Settings in its toolbar."
+        } else if appState.settings.general.simpleMode {
+            "Settings opens next in Simple Mode. For everything else, click All Settings in its toolbar."
+        } else {
+            nil
+        }
     }
 
     private var howItWorks: some View {

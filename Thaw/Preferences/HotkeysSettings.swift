@@ -41,12 +41,23 @@ final class HotkeysSettings {
     /// Stands every hotkey down while a recorder listens, in the app or in the settings process.
     let standDown = HotkeyStandDown()
 
+    @ObservationIgnored
+    private var savesChanges = false
+
     /// Performs the initial setup of the model.
     func performSetup(with appState: AppState) {
         self.appState = appState
+        loadAndSaveChanges()
         for hotkey in hotkeys {
             hotkey.performSetup(with: appState)
         }
+    }
+
+    /// Loads the saved shortcuts and saves every change from here on, without claiming any keys.
+    /// The welcome offers a shortcut before performSetup(with:) runs, which waits for Accessibility.
+    func loadAndSaveChanges() {
+        guard !savesChanges else { return }
+        savesChanges = true
         loadInitialState()
         configureCancellables()
     }

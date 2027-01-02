@@ -302,6 +302,8 @@ final class AppState {
                 ReducedModeController.shared.start(with: self)
                 return
             }
+            // The welcome's last page offers a shortcut, and bootstrap only runs once it is finished.
+            settings.hotkeys.loadAndSaveChanges()
             Task {
                 // The delegate is still inside its launch callback here;
                 // changing the activation policy out from under it races.
@@ -345,24 +347,6 @@ final class AppState {
             activate(withPolicy: userWindowActivationPolicy)
             openWindow(.settings)
         }
-    }
-
-    func completeOnboarding(outcome: OnboardingOutcome) {
-        settings.general.simpleMode = OnboardingOutcome.simpleMode(
-            current: settings.general.simpleMode,
-            hasSeenOnboarding: Defaults.bool(forKey: .hasSeenOnboarding)
-        )
-
-        if Constants.supportsSparkleUpdates {
-            Defaults.set(true, forKey: .hasSeenUpdateConsent)
-            updatesManager.automaticUpdates = outcome.automaticUpdates
-            startUpdaterIfNeeded()
-        }
-
-        Defaults.set(true, forKey: .hasSeenOnboarding)
-        Defaults.set(Constants.currentOnboardingVersion, forKey: .onboardingVersion)
-        permissions.refreshPermissionsState()
-        completeFirstLaunchSetup()
     }
 
     /// Overrides stored "seen" state to replay onboarding; opening the permissions window brings Thaw forward.
