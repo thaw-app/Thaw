@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### New
 
 - Your Items is one list for as many apps, files, links and Shortcuts as you like, in groups. All of it opens in a panel under the menu bar, with your battery's time left at the top.
+- Choose whether the CPU and network widgets update every 2 or 4 seconds, in Settings > Widgets.
 
 ### Changed
 

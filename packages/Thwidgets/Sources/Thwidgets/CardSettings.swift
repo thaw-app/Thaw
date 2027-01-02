@@ -111,6 +111,8 @@ enum CardOption: String {
     case peek = "option.peek"
     /// A card the menu bar's manager hides asks to be shown while something is wrong.
     case asksForAttention = "option.asksForAttention"
+    /// The cards that measure a rate are read half as often.
+    case readsRatesSlowly = "option.readsRatesSlowly"
 }
 
 /// An option is saved as if it were a card, since a version from before there were any keeps the cards it doesn't know.

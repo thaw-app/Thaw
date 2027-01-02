@@ -65,6 +65,7 @@ public final class CardEngine {
     @ObservationIgnored private var charted: Set<Card> = []
     /// How long the cards that nobody can see go between two readings.
     @ObservationIgnored var quietInterval = Duration.seconds(60)
+    @ObservationIgnored private(set) var readsRatesSlowly = false
 
     /// Cards nobody can see, though the others can be. They are read when the system announces something about them,
     /// and those it tells nothing about at a slow pace, all together.
@@ -111,7 +112,9 @@ public final class CardEngine {
 
     /// Takes over what was saved. Cards that stay keep their model and with it their reading.
     public func reload() {
-        let chosen = store.load().cards(on: surface)
+        let settings = store.load()
+        readsRatesSlowly = settings.isOn(.readsRatesSlowly)
+        let chosen = settings.cards(on: surface)
         let present = Set(chosen.filter(reader.has))
         let cards = chosen.filter { $0.isRemovable || present.contains($0) }
         defer {
@@ -187,7 +190,7 @@ public final class CardEngine {
 
     /// The cards nobody can see share their moment, so together they wake the app once.
     private func next(_ card: Card, after now: ContinuousClock.Instant) -> ContinuousClock.Instant? {
-        guard quiet.contains(card) else { return card.interval.map { now + $0 } }
+        guard quiet.contains(card) else { return card.interval(readsRatesSlowly: readsRatesSlowly).map { now + $0 } }
         guard card.isSampledUnseen else { return nil }
         let shared = due.filter { quiet.contains($0.key) && $0.value > now + Self.leeway }.values.min()
         return shared ?? now + quietInterval

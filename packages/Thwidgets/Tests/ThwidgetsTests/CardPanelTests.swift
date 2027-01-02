@@ -298,6 +298,32 @@ struct CardOptionTests {
         #expect(store.load().alertReason(for: .devices) == .usual)
     }
 
+    @Test func `only the cards that measure a rate slow down`() {
+        #expect(Card.cpu.interval(readsRatesSlowly: false) == .seconds(2) && Card.network.interval(readsRatesSlowly: false) == .seconds(2))
+        #expect(Card.cpu.interval(readsRatesSlowly: true) == .seconds(4) && Card.network.interval(readsRatesSlowly: true) == .seconds(4))
+        for card in Card.allCases where !card.isRate {
+            #expect(card.interval(readsRatesSlowly: true) == card.interval)
+        }
+    }
+
+    @Test @MainActor func `the pace is offered only with a widget it changes`() throws {
+        try store.place(.memory, .menuBar)
+        #expect(!CardChoices(store: store, reader: CountingReader()).hasMenuBarRates)
+        try store.place(.network, .menuBar)
+        #expect(CardChoices(store: store, reader: CountingReader()).hasMenuBarRates)
+    }
+
+    @Test @MainActor func `a chosen pace reaches a running engine and survives a restart`() async throws {
+        let store = try temporaryStore()
+        let engine = CardEngine(surface: .menuBar, store: store, reader: CountingReader(), firstReadingDelay: .zero)
+        let bar = MenuBarCards(engine: engine, store: store, host: FakeHost())
+        bar.start()
+        #expect(!engine.readsRatesSlowly)
+        CardChoices(store: store, reader: CountingReader()).set(.readsRatesSlowly, true)
+        try await wait { engine.readsRatesSlowly }
+        #expect(CardEngine(surface: .menuBar, store: store, reader: CountingReader()).readsRatesSlowly)
+    }
+
     @Test func `a state only a newer version knows reads as off`() throws {
         try Data(#"[{"card":"option.peek","placement":"sometimes"}]"#.utf8).write(to: URL(filePath: store.path))
         #expect(!store.load().isOn(.peek))
