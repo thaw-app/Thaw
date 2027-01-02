@@ -41,7 +41,7 @@ Before the first launch, explain the permissions: Accessibility lets Thaw read a
 
 - Explain your plan and your results in plain words. When you use a technical term, say what it means.
 - When the request is unclear or conflicts with this file, say so and ask. Don't guess.
-- Read the files you are about to change first. Keep the change small and about one thing. For a bug, change as few lines as you can and leave unrelated code alone.
+- Read the files you are about to change first. Keep each commit small and about one thing. For a bug, change as few lines as you can and leave unrelated code alone.
 - Ask before running anything that resets permissions or preferences, changes the live menu bar layout, or quits other apps. This includes command-line tools and `thaw://` links. Use separate test data, never the person's own settings.
 - Don't turn a bug fix into a refactor or dependency update. If the fix needs a wider change, explain why before expanding the scope.
 - Keep notes, plans and session logs out of the change. If a decision matters later, put it in the right document.
@@ -81,7 +81,7 @@ The [contribution guidelines](https://github.com/thaw-app/.github/blob/main/.git
 2. **Title the pull request as a Conventional Commit,** such as `fix(layout): preserve item order`.
 3. **Fill in the whole [PR template](.github/pull_request_template.md),** also when you open the pull request with `gh`. Keep its sections, put `Closes: #123` on its own line (or `Closes: N/A`), and leave a checklist item unchecked when you didn't do it or it doesn't apply. Ask the person whether they ran the app with this change and whether it worked, and tick "I've built and run the app locally" only when both are true: a pull request that changes the app without it is closed.
 4. **Write the description from the actual diff and commits.** Never invent an issue link, a test result or a macOS version you didn't test on. Under Notes for the reviewer, say that AI helped, which tool and model, and with what.
-5. **Keep it small.** Aim for at most 500 changed lines and 20 files, and explain anything larger.
+5. **Keep it to one topic.** Aim for at most 1,000 changed lines and 30 files. A larger one is fine when it is still one topic: say why it isn't split, and give each part its own commit. Put small related fixes in one pull request, with a commit each. Send a risky change on its own, such as a migration of saved data, so it can be reverted alone.
 
 ## After the pull request opens
 
