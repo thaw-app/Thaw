@@ -15,9 +15,14 @@ public final class ThawItemSource {
     public private(set) var items: [ThawItem] = []
     public private(set) var problem: String?
     @ObservationIgnored public var request: ((String) -> Void)?
-    @ObservationIgnored private var pendingRequestID: String?
+    private var pendingRequestID: String?
     @ObservationIgnored private var deadline: Task<Void, Never>?
     private let replyTimeout: Duration
+
+    /// Whether the current request is still waiting for Thaw.
+    public var isRefreshing: Bool {
+        pendingRequestID != nil
+    }
 
     public convenience init() {
         self.init(replyTimeout: .seconds(10))
@@ -34,6 +39,7 @@ public final class ThawItemSource {
     public func refresh() {
         let requestID = UUID().uuidString
         pendingRequestID = requestID
+        problem = nil
         deadline?.cancel()
         deadline = Task { [weak self, replyTimeout] in
             do {

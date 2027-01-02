@@ -78,6 +78,7 @@ struct ThawItemSourceTests {
         try source.receive(ThawItemList.Reply(requestID: #require(lastRequest()), items: .success([item])))
         source.refresh()
         let expired = try #require(lastRequest())
+        #expect(source.isRefreshing)
 
         let (changes, change) = AsyncStream<Void>.makeStream()
         withObservationTracking {
@@ -88,6 +89,7 @@ struct ThawItemSourceTests {
         }
         var iterator = changes.makeAsyncIterator()
         _ = await iterator.next()
+        #expect(!source.isRefreshing)
         #expect(source.problem == String(localized: "Thaw did not send the menu bar item list. Try Refresh again."))
         #expect(source.items == [item])
 
@@ -95,7 +97,11 @@ struct ThawItemSourceTests {
         #expect(source.items == [item])
 
         source.refresh()
+        #expect(source.problem == nil)
+        #expect(source.isRefreshing)
+        #expect(source.items == [item])
         try source.receive(ThawItemList.Reply(requestID: #require(lastRequest()), items: .success([])))
+        #expect(!source.isRefreshing)
         #expect(source.items.isEmpty)
         #expect(source.problem == nil)
     }
