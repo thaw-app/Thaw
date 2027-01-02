@@ -511,11 +511,6 @@ private final class MenuBarOverlayPanelContentView: NSView {
         )
     )
 
-    /// The panel this view is the content of, if it has been installed in one.
-    private var overlayPanel: MenuBarOverlayPanel? {
-        window as? MenuBarOverlayPanel
-    }
-
     /// The colors to draw with: the live preview while one is up, and the
     /// stored configuration for the current appearance otherwise.
     private var configuration: MenuBarAppearancePartialConfiguration {
@@ -1126,6 +1121,11 @@ private extension MenuBarOverlayPanel {
 }
 
 private extension MenuBarOverlayPanelContentView {
+    /// The panel this view is the content of, if it has been installed in one.
+    var overlayPanel: MenuBarOverlayPanel? {
+        window as? MenuBarOverlayPanel
+    }
+
     func followNativeOverflowClick(at point: CGPoint, inMenuBar: Bool, withCommand: Bool) {
         guard let panel = overlayPanel, panel.showsMenuBarGeometry,
               fullConfiguration.shapeKind.followsItems

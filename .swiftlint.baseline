@@ -950,9 +950,9 @@
    "location": {
     "character": 15,
     "file": "Thaw/Panels/Appearance/MenuBarOverlayPanel.swift",
-    "line": 362
+    "line": 385
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 628 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 625 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
