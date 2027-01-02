@@ -120,9 +120,9 @@ extension MenuBarSectionControlling {
     func revealItemTemporarily(_ identifier: String, alongside companions: [String], ledger: SharedSwitchReveals = .shared) {
         // The companions go first, so the item's own reveal finds the switch free.
         for companion in companions {
-            revealItemTemporarily(companion)
+            revealItemForAWhile(companion)
         }
-        revealItemTemporarily(identifier)
+        revealItemForAWhile(identifier)
         ledger.note(companions, revealedWith: identifier)
     }
 }

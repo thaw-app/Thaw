@@ -7,7 +7,9 @@
 
 import AppKit
 import Combine
+import Synchronization
 import Testing
+import Thwidgets
 @testable import WidgetsCore
 
 /// Returns once condition holds, checking it again at each change rather than polling against a deadline.
@@ -55,26 +57,6 @@ struct StatusIconNetworkTests {
         let samples = StatusIconSamples(network: .ethernet)
         #expect(StatusIconComposition.Center.bolt.symbolName(for: samples) == "bolt.fill")
         #expect(StatusIconComposition.Center.none.symbolName(for: samples) == nil)
-    }
-
-    @Test("The click menu describes the same connection as the icon and offers Network Settings")
-    func clickMenu() throws {
-        let publisher = StatusItemPublisher()
-        var state = StatusIconPreviewState(composition: .init(), samples: .init(network: .wifi), isLive: false)
-        let initialMenu = publisher.makeMenu(for: state)
-        state.samples.network = .ethernet
-        state.isLive = true
-        let updatedMenu = publisher.makeMenu(for: state)
-        // NSMenuItem stores a no-break space, as in French "75 %", as a plain one.
-        func plain(_ text: String) -> String {
-            text.replacingOccurrences(of: "\u{00A0}", with: " ")
-        }
-        #expect(Array(updatedMenu.items.map(\.title).prefix(1 + state.details.count)).map(plain) == ([state.title] + state.details).map(plain))
-        #expect(initialMenu.items.map(\.title) != updatedMenu.items.map(\.title))
-        let action = try #require(updatedMenu.items.last)
-        #expect(action.action != nil)
-        #expect(action.target === publisher)
-        #expect(action.isEnabled)
     }
 
     @Test("The widget keeps one identifier while its readings change")
@@ -145,5 +127,70 @@ struct StatusIconNetworkTests {
         let stopped = sampler.samples
         try await Task.sleep(for: .milliseconds(100))
         #expect(sampler.samples == stopped)
+    }
+
+    @Test("The live volume follows each output the Mac announces", .timeLimit(.minutes(1)), arguments: [
+        (SoundOutput(name: "Speakers", volume: 0.3, isMuted: false), 0.3, nil, "Volume: 30%"),
+        (SoundOutput(name: "Speakers", volume: 0.3, isMuted: true), 0, .muted, "Volume: Muted"),
+        (SoundOutput(name: "MSI", volume: nil, isMuted: false), 1, .fixed, "Volume: Fixed"),
+        (nil, 0, .noOutput, "Volume: No output"),
+    ] as [(SoundOutput?, Double, StatusIconVolumeState?, String)])
+    func liveVolume(output: SoundOutput?, volume: Double, state: StatusIconVolumeState?, detail: String) async {
+        let (outputs, announce) = AsyncStream.makeStream(of: SoundOutput?.self)
+        let sampler = StatusIconLiveSampler { outputs }
+        sampler.readings = [.volume]
+        sampler.start()
+        defer { sampler.stop() }
+        announce.yield(SoundOutput(name: "Before", volume: 0.9, isMuted: false))
+        await waitUntil({ sampler.samples.volume == 0.9 }, wakingOn: sampler.$samples.dropFirst())
+        announce.yield(output)
+        await waitUntil({ sampler.samples.volume == volume }, wakingOn: sampler.$samples.dropFirst())
+        #expect(sampler.samples.volumeState == state)
+        let composition = StatusIconComposition(outer: .none, center: .none, bottom: .bars, bottomSource: .volume)
+        #expect(StatusIconPreviewState(composition: composition, samples: sampler.samples, isLive: true).details == [detail])
+    }
+
+    @Test("The volume is listened to only while the icon shows it and the sampler runs")
+    func volumeIsFollowedOnlyWhenShown() {
+        var listeners = 0
+        let sampler = StatusIconLiveSampler {
+            listeners += 1
+            return AsyncStream { _ in }
+        }
+        sampler.readings = [.volume]
+        #expect(listeners == 0)
+        sampler.readings = []
+        sampler.start()
+        defer { sampler.stop() }
+        #expect(listeners == 0)
+        sampler.readings = [.volume]
+        #expect(listeners == 1)
+    }
+
+    @Test("A sampler that starts again waits for the audio read still running", .timeLimit(.minutes(1)))
+    func oneAudioReadAtATime() async throws {
+        let reads = Mutex(0)
+        let gate = DispatchSemaphore(value: 0)
+        let sampler = StatusIconLiveSampler(defaultOutput: {
+            reads.withLock { $0 += 1 }
+            gate.wait()
+            return StatusIconAudioOutput(name: "AirPods", isBluetooth: true)
+        })
+        sampler.readings = [.audioOutput]
+        sampler.start()
+        defer {
+            sampler.stop()
+            // One for each read there could be, so none is left waiting.
+            (0 ..< 10).forEach { _ in gate.signal() }
+        }
+        while reads.withLock({ $0 }) == 0 {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        sampler.stop()
+        sampler.start()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(reads.withLock { $0 } == 1)
+        gate.signal()
+        await waitUntil({ sampler.samples.audioOutput?.name == "AirPods" }, wakingOn: sampler.$samples.dropFirst())
     }
 }

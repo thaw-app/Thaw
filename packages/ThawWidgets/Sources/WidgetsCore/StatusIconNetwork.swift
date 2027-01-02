@@ -53,8 +53,8 @@ nonisolated enum StatusIconNetwork: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// One snapshot drives the builder's preview, the menu bar image, the click
-/// menu and the accessibility text, so changes to the recipe and to readings take the same path.
+/// One snapshot drives the builder's preview, the menu bar image
+/// and the accessibility text, so changes to the recipe and to readings take the same path.
 struct StatusIconPreviewState: Equatable {
     var composition: StatusIconComposition
     var samples: StatusIconSamples
@@ -83,12 +83,9 @@ struct StatusIconPreviewState: Equatable {
             parts.append(String(localized: "Symbol: \(composition.center.title)"))
         }
         for source in sources {
-            let value = samples[source].formatted(.percent.precision(.fractionLength(0)))
-            if isLive, source == .volume {
-                parts.append(String(localized: "Volume: \(value) (manual)"))
-            } else {
-                parts.append(String(localized: "\(source.title): \(value)"))
-            }
+            let level = samples[source].formatted(.percent.precision(.fractionLength(0)))
+            let value = source == .volume ? samples.volumeState?.title ?? level : level
+            parts.append(String(localized: "\(source.title): \(value)"))
         }
         return parts
     }

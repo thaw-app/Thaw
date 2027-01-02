@@ -10,11 +10,16 @@ import MenuBarModel
 
 /// Hides Thaw's extra and module bundles itself: Control Center's app list may have no record of
 /// them, and native hiding never switches off a bundle under Thaw's own identifier.
+///
+/// The file holds one entry a line: a bundle identifier hides everything the bundle shows, and
+/// "<bundle identifier>:<item>" hides one item. Only the Widgets module takes the second kind.
 /// Must match ExtraVisibilityChannel in ThawExtraHelper and WidgetVisibility in the Widgets module.
 @MainActor
 enum ExtraVisibilityChannel {
     private static let log = DiagLog(category: "SystemExtraStandIn")
     private static var lastHidden: Set<String>?
+    /// What native hiding asked for last, or nil before it asked for anything.
+    private static var requested: Set<String>?
 
     static func ownsBundle(_ bundleID: String) -> Bool {
         let own = ThawMenuBarIdentity.bundleIdentifier
@@ -40,7 +45,35 @@ enum ExtraVisibilityChannel {
     }
 
     static func hide(_ bundleIDs: Set<String>) {
-        hide(bundleIDs, folder: ItemStandInSlot.folder, announce: announceChange)
+        requested = bundleIDs
+        publish(bundleIDs)
+    }
+
+    /// Lists the module's items anew, for a change native hiding isn't asked about.
+    static func itemsChanged() {
+        if let requested {
+            publish(requested)
+        }
+    }
+
+    private static func publish(_ bundleIDs: Set<String>) {
+        let items = ModuleItemHiding.current
+        hide(
+            entries(bundles: bundleIDs, hiddenItems: items?.hiddenItems ?? [], revealedItems: items?.revealedItems ?? []),
+            folder: ItemStandInSlot.folder,
+            announce: announceChange
+        )
+    }
+
+    /// What to list. A bundle that hides whole needs no items beside it, unless one of them is shown for a while.
+    static func entries(bundles: Set<String>, hiddenItems: Set<String>, revealedItems: Set<String>) -> Set<String> {
+        func bundle(of item: String) -> String {
+            String(item.prefix { $0 != ":" })
+        }
+        let whole = bundles.subtracting(revealedItems.map(bundle))
+        // A name from an imported layout could hold a line break, and with it an entry of its own.
+        let items = hiddenItems.filter { !whole.contains(bundle(of: $0)) && !$0.contains(where: \.isNewline) }
+        return whole.union(items)
     }
 
     /// The folder and the announcement are parameters so tests write to a scratch folder and post nothing.

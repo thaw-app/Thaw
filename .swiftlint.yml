@@ -7,6 +7,7 @@ included:
   - packages/ThawModuleKit
   - packages/ThawTriggers
   - packages/ThawWidgets
+  - packages/Thwidgets
   - packages/ThawBar
   - packages/Punkto
   - packages/ThawAXProvider
@@ -33,6 +34,7 @@ excluded:
   - packages/ThawModuleKit/.build
   - packages/ThawTriggers/.build
   - packages/ThawWidgets/.build
+  - packages/Thwidgets/.build
   - packages/ThawBar/.build
   - packages/Punkto/.build
   - packages/ThawAXProvider/.build
@@ -49,6 +51,7 @@ excluded:
   - packages/ThawModuleKit/Package.swift
   - packages/ThawTriggers/Package.swift
   - packages/ThawWidgets/Package.swift
+  - packages/Thwidgets/Package.swift
   - packages/ThawBar/Package.swift
   - packages/Punkto/Package.swift
   - packages/ThawAXProvider/Package.swift

@@ -24,6 +24,8 @@ final class StatusItemPublisher: NSObject {
 
     static let autosaveName = MenuBarItemTag.thawWidgetIdentifier
     private var statusItem: NSStatusItem?
+    /// Opens the Widgets window.
+    var onClick: (() -> Void)?
     /// What the icon shows now.
     var lastState: StatusIconPreviewState?
     private var appearanceObservation: NSKeyValueObservation?
@@ -31,7 +33,6 @@ final class StatusItemPublisher: NSObject {
     private var renderedDark: Bool?
     /// What the image on the button was drawn from.
     private var rendered: StatusIconDrawnContent?
-    private var menuTitles: [String] = []
     private var hasContent = false
     /// Thaw's choice to hide the icon, which outlives every reading published after it.
     var isHiddenByThaw = false {
@@ -57,6 +58,7 @@ final class StatusItemPublisher: NSObject {
             item.isVisible = false
             item.button?.imagePosition = .imageOnly
             item.button?.imageScaling = .scaleProportionallyDown
+            item.button.map(openWindowOnClick(of:))
             statusItem = item
             appearanceObservation = item.button.map(observeAppearance(of:))
         }
@@ -71,11 +73,6 @@ final class StatusItemPublisher: NSObject {
                 renderedDark = dark
             }
             Self.describe(button, for: state)
-        }
-        let titles = [state.title] + state.details
-        if titles != menuTitles || statusItem?.menu == nil {
-            statusItem?.menu = makeMenu(for: state)
-            menuTitles = titles
         }
         applyVisibility()
     }
@@ -129,34 +126,18 @@ final class StatusItemPublisher: NSObject {
         button.toolTip = description
     }
 
-    /// The menu a click opens: the same readings the image shows.
-    func makeMenu(for state: StatusIconPreviewState) -> NSMenu {
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-        for title in [state.title] + state.details {
-            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            item.isEnabled = false
-            menu.addItem(item)
-        }
-        if state.composition.center.showsNetwork(for: state.samples) || state.composition.activeSources.contains(.wifi) {
-            menu.addItem(.separator())
-            let settingsItem = NSMenuItem(
-                title: String(localized: "Open Network Settings…"),
-                action: #selector(openNetworkSettings),
-                keyEquivalent: ""
-            )
-            settingsItem.target = self
-            menu.addItem(settingsItem)
-        }
-        return menu
+    /// Either button, as both opened the menu there was before.
+    func openWindowOnClick(of button: NSButton) {
+        button.target = self
+        button.action = #selector(clicked)
+        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
     }
 
-    @objc private func openNetworkSettings() {
-        guard let url = URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension") else { return }
-        NSWorkspace.shared.open(url)
+    @objc private func clicked() {
+        onClick?()
     }
 
-    /// Hides the preview item without destroying it (so a re-publish is instant).
+    /// Hides the icon without destroying it (so a re-publish is instant).
     func hide() {
         hasContent = false
         applyVisibility()

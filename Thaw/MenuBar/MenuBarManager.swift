@@ -207,18 +207,17 @@ final class MenuBarManager {
             section.performSetup(with: appState, displays: displays)
         }
         // Divider reflow cannot hide items; a separate assignment model drives the restriction set.
-        nativeAppHidingExperiment.recoverPreviousSession(in: self)
+        nativeAppHidingExperiment.recoverPreviousSession(in: self, settings: appState.settings.layout)
         systemExtraTakeover.recoverPreviousSession()
         // Recovery and overflow need notch coverage kept current across display changes.
         MenuBarNotchGeometry.refresh()
-        let controller = RuntimeSectionController(
-            context: RuntimeSectionContextAdapter(appState: appState, revealAttribution: revealAttribution)
-        )
+        let context = RuntimeSectionContextAdapter(appState: appState, revealAttribution: revealAttribution)
+        let controller = RuntimeSectionController(context: context)
         controller.start()
         sectionController = controller
         runtimeSectionController = controller
         revealAttribution.observe(revealedSectionChanges)
-        nativeAppHidingExperiment.start(controller: controller, settings: appState.settings.layout, beforeStopping: { [weak appState] in await appState?.itemManager.seatAppsOutForNowBackAndSettle() })
+        nativeAppHidingExperiment.start(controller: controller, settings: appState.settings.layout, context: context, beforeStopping: { [weak appState] in await appState?.itemManager.seatAppsOutForNowBackAndSettle() })
         systemExtraTakeover.start(controller: controller, settings: appState.settings.layout) { [weak appState] identifier in
             guard let itemManager = appState?.itemManager,
                   itemManager.knownItemIdentifiers.insert(identifier).inserted

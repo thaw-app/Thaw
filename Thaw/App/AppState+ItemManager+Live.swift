@@ -33,7 +33,8 @@ extension AppState {
         host.noteRevealStarting = { [weak self] alreadyRevealed in
             guard let menuBarManager = self?.menuBarManager else { return }
             menuBarManager.nativeAppHidingExperiment.noteRevealStarting(
-                hiddenBundleIDs: menuBarManager.nativeHiddenBundleIDs,
+                hiddenBundleIDs: menuBarManager.nativeHiddenBundleIDs
+                    .union(menuBarManager.nativeAppHidingExperiment.partlyHiddenBundleIDs),
                 alreadyRevealed: alreadyRevealed
             )
         }

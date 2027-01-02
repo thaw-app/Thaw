@@ -71,7 +71,8 @@ where new code goes instead.
 | `packages/ThawModuleKit/` | Script settings and profile switch events shared by Thaw and its modules | Nothing |
 | `packages/ThawAutomation/` | The Scripts module runs the user's scripts when Thaw switches profiles | `ThawModuleKit`, `ThawConcurrency`, `swift-subprocess` |
 | `packages/ThawTriggers/` | The Triggers module shows selected menu bar items while a chosen app is running | `ThawModuleKit` |
-| `packages/ThawWidgets/` | The Widgets module combines readings such as battery level and Wi-Fi signal in one menu bar icon | `MenuBarModel`, `ThawModuleKit`, ThawUI |
+| `packages/ThawWidgets/` | The Widgets module combines readings such as battery level and Wi-Fi signal in one menu bar icon. Settings › Widgets shows its settings, from the `WidgetsCore` library, and a notification tells the module what changed | `MenuBarModel`, `ThawModuleKit`, `Thwidgets`, ThawUI |
+| `packages/Thwidgets/` | The cards: one reading each as a menu bar item of its own, with its menu, panel and settings. Only the Widgets module uses it | Nothing |
 | `targets/ThawControls/` | Control Center controls that show hidden items or toggle Zen Mode | Nothing |
 | `packages/ThawCtl/` | A command-line tool that turns commands into `thaw://` URLs | Nothing |
 | `targets/MenuBarCaptureService/` | The XPC service that hosts capture | `ThawCapture` |
@@ -208,6 +209,9 @@ windows of their own to move. Thaw works with it in four ways.
 - Stand-ins: macOS hides by the bundle that owns an item, so each
   replacement for an Apple item comes from its own small app built from
   `ThawExtraHelper`.
+- Thaw's own extras and modules hide themselves: `ExtraVisibilityChannel`
+  lists what to hide in a file, by bundle or, for the Widgets module, by item
+  (`ModuleItemHiding`), and posts a notification when the list changes.
 
 ### Layout writes
 

@@ -15,9 +15,15 @@ import ThawModuleTestSupport
 @MainActor
 final class RecordingPublisher: StatusIconPublishing {
     var published: [StatusIconPreviewState] = []
+    var isShown = false
 
     func publish(_ state: StatusIconPreviewState) {
+        isShown = true
         published.append(state)
+    }
+
+    func hide() {
+        isShown = false
     }
 }
 
@@ -90,6 +96,40 @@ struct StatusIconWidgetControllerTests {
         controller.setLive(false)
     }
 
+    @Test("Nothing is read while the icon can't be seen, unless the builder shows it")
+    func hiddenIconDoesNotSample() throws {
+        let controller = try makeController()
+        controller.start()
+        controller.isHidden = true
+        #expect(!controller.isSampling)
+        controller.isPreviewed = true
+        #expect(controller.isSampling)
+        controller.setAwake(false)
+        #expect(!controller.isSampling)
+        controller.setAwake(true)
+        #expect(controller.isSampling)
+        controller.setLive(false)
+    }
+
+    @Test("Turned off, the icon leaves the menu bar and reads nothing, and comes back with its design")
+    func turnedOffIconKeepsItsDesign() throws {
+        let controller = try makeController()
+        controller.defaults.set(StatusIconComposition.Center.moon.rawValue, forKey: WidgetKeys.center)
+        controller.start()
+        #expect(publisher.isShown, "on unless somebody turned it off")
+
+        controller.setShowsInMenuBar(false)
+        controller.absorb(StatusIconSamples(network: .ethernet, battery: 0.3))
+        #expect(!publisher.isShown)
+        #expect(!controller.isSampling)
+
+        controller.setShowsInMenuBar(true)
+        #expect(publisher.isShown)
+        #expect(controller.isSampling)
+        #expect(publisher.published.last?.composition.center == .moon)
+        controller.setLive(false)
+    }
+
     @Test("A module started in manual mode does not sample")
     func startInManualModeDoesNotSample() throws {
         let controller = try makeController()
@@ -126,8 +166,8 @@ struct StatusIconWidgetControllerTests {
         #expect(controller.storedSamples() == manual)
     }
 
-    @Test("The current state decodes the stored recipe and merges manual volume into live readings")
-    func currentStateMerging() throws {
+    @Test("The current state decodes the stored recipe and takes every reading from the chosen mode")
+    func currentStateFollowsMode() throws {
         let controller = try makeController()
         controller.defaults.set(StatusIconComposition.Outer.ring.rawValue, forKey: "StatusIconPrototype.outer")
         controller.defaults.set(StatusIconComposition.Center.moon.rawValue, forKey: "StatusIconPrototype.center")
@@ -148,7 +188,7 @@ struct StatusIconWidgetControllerTests {
         let liveState = controller.currentState()
         #expect(liveState.isLive)
         #expect(liveState.samples.network == .wifi, "Live mode uses the sampler's connection")
-        #expect(liveState.samples.volume == 0.62, "Volume stays manual in live mode")
+        #expect(liveState.samples.volume == 0.1, "Live mode uses the Mac's volume")
     }
 
     @Test("The icon's size, thickness and status colours come back from settings, with defaults first")
@@ -176,6 +216,33 @@ struct StatusItemRenderingTests {
         let colored = StatusItemPublisher.image(for: state, darkMenuBar: true)
         #expect(!colored.isTemplate)
         #expect(colored.size == CGSize(width: 22, height: 22))
+    }
+
+    @Test("A click on the icon opens the window")
+    func clickOpensTheWindow() {
+        let publisher = StatusItemPublisher()
+        let button = NSButton()
+        var clicks = 0
+        publisher.onClick = { clicks += 1 }
+        publisher.openWindowOnClick(of: button)
+        button.performClick(nil)
+        #expect(clicks == 1)
+    }
+
+    @Test("The overview keeps the readings it opened with until the window opens again")
+    func overviewIsFrozen() throws {
+        let defaults = try #require(ScratchSuites(prefix: "WidgetsOverviewTests").make())
+        let controller = StatusIconWidgetController(defaults: defaults, publisher: StatusItemPublisher())
+        let overview = WidgetsOverview(controller: controller)
+        overview.take()
+        #expect(overview.icon == nil, "nothing has been read yet")
+        controller.liveSamples.battery = 0.4
+        overview.takeFirstReading()
+        controller.liveSamples.battery = 0.9
+        overview.takeFirstReading()
+        #expect(overview.icon?.samples.battery == 0.4)
+        overview.take()
+        #expect(overview.icon?.samples.battery == 0.9)
     }
 
     @Test("An appearance set again without changing, as AppKit does to snapshot the item, redraws nothing")
@@ -230,21 +297,6 @@ struct StatusItemRenderingTests {
         #expect(StatusItemPublisher.shows(hasContent: true, hiddenByThaw: false))
         #expect(!StatusItemPublisher.shows(hasContent: true, hiddenByThaw: true))
         #expect(!StatusItemPublisher.shows(hasContent: false, hiddenByThaw: false))
-    }
-
-    @Test("Thaw's list of hidden bundles names this module's bundle, or doesn't")
-    func hiddenListIsRead() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "WidgetVisibilityTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let own = "com.example.thaw.module.widgets"
-        #expect(!WidgetVisibility.isHidden(own, in: folder), "no file hides nothing")
-
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try "com.example.thaw.extra.space\n\(own)".write(to: folder.appending(path: "hidden-extras.txt"), atomically: true, encoding: .utf8)
-        #expect(WidgetVisibility.isHidden(own, in: folder))
-        #expect(!WidgetVisibility.isHidden("com.example.thaw.module.widget", in: folder), "a whole line, not a prefix")
-        #expect(WidgetVisibility.notification(host: "com.example.thaw").rawValue == "com.example.thaw.extra.visibility")
-        #expect(WidgetVisibility.folder(host: "com.example.thaw").path.hasSuffix("com.example.thaw/StandIns"))
     }
 
     @Test("A coloured icon is redrawn when the menu bar turns light or dark")

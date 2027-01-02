@@ -101,8 +101,54 @@ struct StatusIconComposition: Equatable {
     }
 }
 
+/// Something the live sampler can read. The connection isn't one, as it is always followed.
+enum StatusIconReading: CaseIterable {
+    case battery, wifi, cpu, audioOutput, volume
+}
+
+extension StatusIconComposition {
+    /// What the icon needs to draw and describe itself.
+    var readings: Set<StatusIconReading> {
+        var readings = Set(activeSources.map { source -> StatusIconReading in
+            switch source {
+            case .battery: .battery
+            case .wifi: .wifi
+            case .volume: .volume
+            case .cpu: .cpu
+            }
+        })
+        // The volume's colour follows the output.
+        if readings.contains(.volume) {
+            readings.insert(.audioOutput)
+        }
+        if center == .wifi || center == .bluetooth {
+            readings.insert(.wifi)
+        }
+        if center == .bluetooth {
+            readings.insert(.audioOutput)
+        }
+        return readings
+    }
+}
+
+/// Why the volume of a live reading is not a level the Mac set.
+enum StatusIconVolumeState {
+    case muted, fixed, noOutput
+
+    var title: String {
+        switch self {
+        case .muted: String(localized: "Muted")
+        case .fixed: String(localized: "Fixed")
+        case .noOutput: String(localized: "No output")
+        }
+    }
+}
+
 /// A value snapshot supplied by either the manual controls or live sampler.
 struct StatusIconSamples: Codable, Equatable {
+    /// What stands in for live readings until the first one, as while the icon is off.
+    static let unread = StatusIconSamples(network: .unknown)
+
     var network: StatusIconNetwork = .wifi
     var battery = 0.75
     var wifi = 1.0
@@ -114,6 +160,8 @@ struct StatusIconSamples: Codable, Equatable {
     /// False on a Mac with no battery, where the charge reads 0 for want of a source.
     /// Without it that 0 would look like an empty battery and force a fixed bitmap.
     var hasBattery = true
+    /// Nil for an ordinary level. Only live readings have one, so it isn't saved with the manual ones.
+    var volumeState: StatusIconVolumeState?
 
     /// The saved key names; a test pins them, since renaming one would drop saved readings.
     enum CodingKeys: String, CodingKey {

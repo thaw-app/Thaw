@@ -5,6 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
+import AppKit
 import Combine
 import Foundation
 import SwiftUI
@@ -13,6 +14,7 @@ import SwiftUI
 @MainActor
 protocol StatusIconPublishing: AnyObject {
     func publish(_ state: StatusIconPreviewState)
+    func hide()
 }
 
 extension StatusItemPublisher: StatusIconPublishing {}
@@ -24,14 +26,30 @@ extension StatusItemPublisher: StatusIconPublishing {}
 final class StatusIconWidgetController {
     static let shared = StatusIconWidgetController()
 
-    /// The sampler's latest readings. Volume is manual and never lives here.
-    var liveSamples = StatusIconSamples(network: .unknown)
+    /// The sampler's latest readings.
+    var liveSamples = StatusIconSamples.unread
 
     let defaults: UserDefaults
     private let publisher: any StatusIconPublishing
     private let sampler = StatusIconLiveSampler()
     private var samplerCancellable: AnyCancellable?
     private var isStarted = false
+    @ObservationIgnored private var isAwake = true
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+    /// Whether Thaw hides the icon.
+    @ObservationIgnored var isHidden = false {
+        didSet { updateSampling() }
+    }
+
+    /// Whether the builder window, which shows the same readings, is open.
+    @ObservationIgnored var isPreviewed = false {
+        didSet { updateSampling() }
+    }
+
+    /// Runs after each choice made in the builder.
+    @ObservationIgnored var onEdit: () -> Void = { /* Nobody else to tell. */ }
+
     private var lastPublished: PublishedContent?
 
     /// What a publication shows: the text and tints, and the image to the precision it draws.
@@ -40,7 +58,7 @@ final class StatusIconWidgetController {
         let drawn: StatusIconDrawnContent
     }
 
-    /// Whether the live sampler is polling. Manual mode shows the sliders' values, so it stops.
+    /// Whether the live sampler is reading. Manual mode shows the sliders' values, so it stops.
     var isSampling: Bool {
         sampler.isRunning
     }
@@ -54,9 +72,9 @@ final class StatusIconWidgetController {
     /// "on" means for this module, so there is no matching stop.
     func start() {
         isStarted = true
-        if isLive {
-            sampler.start()
-        }
+        sampler.readings = storedComposition().readings
+        observeDisplays()
+        updateSampling()
         if samplerCancellable == nil {
             samplerCancellable = sampler.$samples
                 .removeDuplicates()
@@ -78,7 +96,16 @@ final class StatusIconWidgetController {
         if !state.isLive, let data = try? JSONEncoder().encode(state.samples) {
             defaults.set(data, forKey: WidgetKeys.samples)
         }
+        sampler.readings = state.composition.readings
         publish(state)
+        onEdit()
+    }
+
+    /// Takes up what Thaw's Settings saved.
+    func reload() {
+        sampler.readings = storedComposition().readings
+        updateSampling()
+        republish()
     }
 
     /// The manual readings last used in the builder, restored for the sliders.
@@ -95,11 +122,41 @@ final class StatusIconWidgetController {
 
     func setLive(_ newValue: Bool) {
         defaults.set(newValue, forKey: WidgetKeys.live)
-        guard isStarted else { return }
-        if newValue {
+        updateSampling()
+    }
+
+    /// Whether the icon is in the menu bar at all. Its design stays saved while it is off.
+    var showsInMenuBar: Bool {
+        defaults.object(forKey: WidgetKeys.showsInMenuBar) as? Bool ?? true
+    }
+
+    func setShowsInMenuBar(_ newValue: Bool) {
+        defaults.set(newValue, forKey: WidgetKeys.showsInMenuBar)
+        updateSampling()
+        republish()
+        onEdit()
+    }
+
+    /// Reads only while somebody can see the result.
+    private func updateSampling() {
+        if isStarted, isLive, isAwake, (showsInMenuBar && !isHidden) || isPreviewed {
             sampler.start()
         } else {
             sampler.stop()
+        }
+    }
+
+    func setAwake(_ isAwake: Bool) {
+        self.isAwake = isAwake
+        updateSampling()
+    }
+
+    private func observeDisplays() {
+        guard observers.isEmpty else { return }
+        observers = [(NSWorkspace.screensDidSleepNotification, false), (NSWorkspace.screensDidWakeNotification, true)].map { name, isAwake in
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.setAwake(isAwake) }
+            }
         }
     }
 
@@ -110,6 +167,11 @@ final class StatusIconWidgetController {
     /// Redraws the icon only when what it shows changed: most samples differ in a reading it doesn't use.
     /// Both halves count, as 24.9% and 25.1% read as 25% but light one dot and two.
     private func publish(_ state: StatusIconPreviewState) {
+        guard showsInMenuBar else {
+            lastPublished = nil
+            publisher.hide()
+            return
+        }
         let content = PublishedContent(displayed: state.displayed, drawn: state.drawn)
         guard content != lastPublished else { return }
         lastPublished = content
@@ -118,9 +180,7 @@ final class StatusIconWidgetController {
 
     /// Rebuilds the snapshot from defaults and the sampler.
     func currentState() -> StatusIconPreviewState {
-        let manual = storedSamples()
-        var samples = isLive ? liveSamples : manual
-        samples.volume = manual.volume
+        let samples = isLive ? liveSamples : storedSamples()
         return StatusIconPreviewState(composition: storedComposition(), samples: samples, isLive: isLive, style: storedStyle())
     }
 

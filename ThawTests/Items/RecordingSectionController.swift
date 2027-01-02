@@ -140,8 +140,11 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
         sectionsByIdentifier[identifier] ?? .hidden
     }
 
-    func isSectionHidden(_: MenuBarSectionName) -> Bool {
-        true
+    /// The sections isSectionHidden(_:) answers false for.
+    var shownSections: Set<MenuBarSectionName> = []
+
+    func isSectionHidden(_ section: MenuBarSectionName) -> Bool {
+        !shownSections.contains(section)
     }
 
     func isNativeOverflowActive(on _: CGDirectDisplayID) -> Bool {

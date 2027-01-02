@@ -11,10 +11,12 @@ let package = Package(
     ],
     products: [
         .executable(name: "ThawWidgets", targets: ["ThawWidgets"]),
+        .library(name: "WidgetsCore", targets: ["WidgetsCore"]),
     ],
     dependencies: [
         .package(path: "../MenuBarModel"),
         .package(path: "../ThawModuleKit"),
+        .package(path: "../Thwidgets"),
         .package(url: "https://github.com/thaw-app/ThawUI", exact: "2.3.3"),
     ],
     targets: [
@@ -23,6 +25,7 @@ let package = Package(
             dependencies: [
                 .product(name: "MenuBarModel", package: "MenuBarModel"),
                 .product(name: "ThawModuleKit", package: "ThawModuleKit"),
+                .product(name: "Thwidgets", package: "Thwidgets"),
                 .product(name: "ThawUI", package: "ThawUI"),
             ],
             swiftSettings: [.swiftLanguageMode(.v6)]
