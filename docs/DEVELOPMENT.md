@@ -122,6 +122,16 @@ xcodebuild test -project Thaw.xcodeproj -scheme Thaw -destination 'platform=macO
   CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
 ```
 
+The app's tests are in five areas by folder: `items`, `settings`, `menubar`, `panels` and `rest`, which holds every folder the others don't name. CI runs only the areas a pull request's files need, which `git diff --name-only --no-renames origin/development...HEAD | node scripts/test-areas.ts affected` prints. A change to shared code, such as `Thaw/System`, `Thaw/UI` or `packages/MenuBarModel`, runs them all, and so does every merge to `development`. A package needs the areas of the files that import it. [test-areas.ts](../scripts/test-areas.ts) lists the folders in each area.
+
+To build and run only some areas, add this to the command above. It needs Node.js 24 or later:
+
+```sh
+"EXCLUDED_SOURCE_FILE_NAMES=$(node scripts/test-areas.ts excluded items panels)"
+```
+
+An area also builds the helpers and the few test files its own tests use.
+
 The app tests don't run a package's own test targets. To test a package you changed, name its folder:
 
 ```sh
