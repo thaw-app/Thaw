@@ -8,7 +8,7 @@ interface AreaRule {
   label: string;
   prefixes?: string[];
   paths?: string[];
-  patterns?: string[];
+  patterns?: RegExp[];
 }
 
 const WORKFLOW = ".github/workflows/pr-metadata.yml";
@@ -39,7 +39,8 @@ function readRules(): AreaRule[] {
   const workflow = readFileSync(WORKFLOW, "utf8");
   const block = /area-rules: \|\n([\s\S]*?\n {12}\])/.exec(workflow);
   if (!block) throw new Error(`no area-rules block in ${WORKFLOW}`);
-  return JSON.parse(block[1]);
+  const rules: (Omit<AreaRule, "patterns"> & { patterns?: string[] })[] = JSON.parse(block[1]);
+  return rules.map((rule) => ({ ...rule, patterns: rule.patterns?.map((pattern) => new RegExp(pattern, "i")) }));
 }
 
 /** The same matching as thaw-app/org-ci's pr-metadata action. */
@@ -47,7 +48,7 @@ function matches(rule: AreaRule, path: string): boolean {
   return (
     (rule.prefixes ?? []).some((prefix) => path.startsWith(prefix)) ||
     (rule.paths ?? []).includes(path) ||
-    (rule.patterns ?? []).some((pattern) => new RegExp(pattern, "i").test(path))
+    (rule.patterns ?? []).some((pattern) => pattern.test(path))
   );
 }
 

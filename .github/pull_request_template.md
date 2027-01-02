@@ -12,7 +12,7 @@ Closes: N/A
 
 ## Tested
 
-<!-- A pull request that changes the app is closed when the first box isn't ticked. Tick it once you have run the app, and the pull request reopens by itself. Not ready yet? Open it as a draft. -->
+<!-- A pull request that changes the app is closed when the first box isn't ticked. Tick it once you have run the app and your change works, and the pull request reopens by itself. Not ready yet? Open it as a draft. -->
 
 - [ ] I've built and run the app locally and verified that it works as expected.
 - [ ] I've added or updated tests, or explained below why not.
