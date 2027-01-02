@@ -37,14 +37,6 @@
 
 Thaw hides the menu bar items you don't need, brings them back on demand, and finds any of them in a keystroke. Free, and free to keep: there is no subscription, no account and no tracking, and a new macOS never costs an upgrade. The code is open source under GPL-3.0.
 
-Beyond hiding items, Thaw lets you organize them into groups, switch between profiles, customize your layout, and keep distractions away with Zen Mode. Every action is also a thaw:// link, so Raycast, Floe, Shortcuts or a shell script can drive Thaw.
-
-[Explore all features →](https://www.getthaw.app/features)
-
-The [Trust Center](https://www.getthaw.app/trust) lists what Thaw asks macOS for, what it sends, the risks that remain, and the outside checks on how it is built.
-
-If you only want to hide menu bar items, [Punkto](https://www.getthaw.app/punkto) is Thaw at its smallest.
-
 ## Install
 
 <p>
@@ -68,6 +60,24 @@ brew install thaw-app/tap/thaw@2
 For the beta, or on macOS 15, install `thaw-app/tap/thaw@2-beta` instead.
 
 Or download the disk image from the [releases](https://github.com/thaw-app/Thaw/releases) and drag Thaw to Applications.
+
+The first time it opens, Thaw asks for the Accessibility permission, which it needs to hide and move items. [Getting started](docs/GETTING_STARTED.md) walks you through the first steps, and [Permissions](docs/PERMISSIONS.md) says what each one is for.
+
+On another macOS, [find your version](docs/VERSIONS.md#find-your-version). To remove Thaw, see [Uninstall](docs/RESET_AND_UNINSTALL.md#uninstall).
+
+## Features
+
+- Group items so they move and hide as one, or show them as a folder.
+- Save a whole setup as a profile, and switch in one step.
+- See hidden items in the Thaw Bar, a bar of their own below the menu bar.
+- Hide every section with Zen Mode, from a shortcut or while you share your screen.
+- Run any action from a [`thaw://` link](docs/URI_SCHEMES.md), in Raycast, Floe, Shortcuts or a shell script.
+
+[Explore all features →](https://www.getthaw.app/features)
+
+The [Trust Center](https://www.getthaw.app/trust) lists what Thaw asks macOS for, what it sends, the risks that remain, and the outside checks on how it is built.
+
+If you only want to hide menu bar items, [Punkto](https://www.getthaw.app/punkto) is Thaw at its smallest.
 
 ## Contributing
 
