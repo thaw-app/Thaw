@@ -24,14 +24,8 @@ struct StrandSelectionTests {
         )
     }
 
-    static let visibleControl = MenuBarItem(
-        tag: .visibleControlItem,
-        windowID: 8,
-        ownerPID: 501,
-        sourcePID: 501,
-        bounds: CGRect(x: 1600, y: 3, width: 24, height: 24),
-        title: ControlItemIdentifier.visible.rawValue,
-        isOnScreen: true
+    static let visibleControl = ItemsFixture.item(
+        ControlItemIdentifier.visible.rawValue, tag: .visibleControlItem, x: 1600, y: 3, windowID: 8, ownerPID: 501, sourcePID: 501
     )
 
     static let offscreenControl = ItemsFixture.item(
@@ -168,14 +162,8 @@ struct StrandSelectionTests {
     @Test("Refreshed dividers are kept only while the walk still reads a judgeable Hidden divider")
     func refreshedDividers() {
         let displays = [CGRect(x: 0, y: 0, width: 1920, height: 1080)]
-        let clock = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"),
-            windowID: 20,
-            ownerPID: 400,
-            sourcePID: 400,
-            bounds: CGRect(x: 1840, y: 3, width: 56, height: 24),
-            title: "com.apple.menuextra.clock",
-            isOnScreen: true
+        let clock = ItemsFixture.item(
+            "com.apple.menuextra.clock", namespace: .menuBarAgent, x: 1840, y: 3, width: 56, windowID: 20, ownerPID: 400, sourcePID: 400
         )
         func refreshed(_ items: [MenuBarItem], on screens: [CGRect] = displays) -> ControlItemPair? {
             StrandSelection.refreshedDividers(

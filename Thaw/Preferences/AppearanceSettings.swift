@@ -16,17 +16,11 @@ final class AppearanceSettings: SettingsPageModel {
     /// Whether every display's corners are drawn rounded, like a MacBook's
     /// top corners, with screenCornerRadius.
     var roundScreenCorners = Defaults.DefaultValue.roundScreenCorners {
-        didSet {
-            guard oldValue != roundScreenCorners else { return }
-            Defaults.set(roundScreenCorners, forKey: .roundScreenCorners)
-        }
+        didSet { Defaults.save(roundScreenCorners, replacing: oldValue, for: .roundScreenCorners) }
     }
 
     var screenCornerRadius = Defaults.DefaultValue.screenCornerRadius {
-        didSet {
-            guard oldValue != screenCornerRadius else { return }
-            Defaults.set(screenCornerRadius, forKey: .screenCornerRadius)
-        }
+        didSet { Defaults.save(screenCornerRadius, replacing: oldValue, for: .screenCornerRadius) }
     }
 
     /// Whether the menu bar look is drawn on the built-in display only, so

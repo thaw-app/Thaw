@@ -27,7 +27,6 @@ path runs; a relaunch of Thaw is the simplest way to guarantee that.
 | `enableLayoutWorkshop`            | Bool | `false` | Turns Settings › Layout's section cards into one menu bar over the desktop with every app in a grid under it. Reopen Settings after setting it. |
 | `layoutInSettingsProcess`         | Bool | on in alphas | Runs Settings › Layout in the separate settings process, like the other pages, so its memory is freed when Settings closes. `NO` keeps it in Thaw itself. `enableLayoutWorkshop` keeps it in Thaw too. Close Settings before changing it. |
 | `axMessagingTimeout`              | Float | `1.0`  | Seconds an accessibility message may block before it fails, applied to every accessibility element as it is wrapped. `0` restores the system default of six seconds. |
-| `Thaw.debugOverflowSpacerWidth`   | Float | unset  | Width in points of a debug spacer item used to experiment with where the macOS 27 overflow chevron lands. `0` or unset removes it. Relaunch Thaw the first time you set it. |
 
 ### Usage Examples
 

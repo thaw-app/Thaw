@@ -40,12 +40,7 @@ enum OnboardingLink {
 
     static func app(_ appState: AppState) -> SettingsAppFeature {
         SettingsAppFeature(requests: [
-            finish: { [weak appState] payload in
-                guard let appState, let request = SettingsLinkPayload.decode(Finish.self, from: payload),
-                      let answer = SettingsLinkPayload.encode(appState.completeFinish(request))
-                else { throw SettingsRequestError.unreadable }
-                return answer
-            },
+            finish: SettingsLinkPayload.answering(Finish.self) { [weak appState] in appState?.completeFinish($0) },
         ])
     }
 }

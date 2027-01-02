@@ -15,7 +15,6 @@ extension AXProviderConfiguration {
     nonisolated static var thaw: AXProviderConfiguration {
         var configuration = AXProviderConfiguration()
         configuration.subprocessEnabled = { Defaults.bool(forKey: .axEnumerationViaSubprocess) }
-        configuration.sceneProbesEnabled = { Defaults.bool(forKey: .diagnosticRestrictionSceneProbes) }
         // The engine's own keys live wherever MenuBarEngineDefaults points, which may not be the standard defaults.
         configuration.savedOrder = { SavedSectionOrderDefaults.read(from: MenuBarEngineDefaults.store) }
         configuration.formerHosts = { UnseenMenuBarHosts.formerHosts(in: MenuBarEngineDefaults.store) }

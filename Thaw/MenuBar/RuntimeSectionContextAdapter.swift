@@ -8,9 +8,7 @@
 import Cocoa
 import MenuBarModel
 import PlatformRuntimeKit
-import ThawAXCore
 import ThawAXProvider
-import ThawCapture
 
 @MainActor
 final class RuntimeSectionContextAdapter: RuntimeSectionContext {
@@ -70,7 +68,7 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     var diagnosticsEnabled: Bool {
-        return Defaults.bool(forKey: .diagnosticRestrictionSceneProbes)
+        false
     }
 
     func currentLiveItems() -> [MenuBarItem] {
@@ -184,15 +182,7 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
     }
 
     func runPostRestrictionSceneProbes() {
-        guard diagnosticsEnabled else { return }
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            await runSceneProbe(reason: "after-apply+0ms")
-            try? await Task.sleep(for: .milliseconds(250))
-            await runSceneProbe(reason: "after-apply+250ms")
-            try? await Task.sleep(for: .milliseconds(750))
-            await runSceneProbe(reason: "after-apply+1000ms")
-        }
+        // The kit calls this after a restriction change. Thaw has nothing to log there.
     }
 
     func mirrorSectionOrder(_ identifiers: [String], for section: MenuBarSectionName) {

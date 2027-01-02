@@ -11,16 +11,13 @@ import MenuBarModel
 /// The picture of one of Thaw's own stand-in items, for surfaces that fall
 /// back to an app icon: the stand-in bundles have none.
 ///
-/// A slot shows the icon Thaw handed it; an Apple extra's stand-in shows the
+/// The user's own item shows the icon Thaw wrote for it; an Apple extra's stand-in shows the
 /// symbol its helper draws, read from the helper's own bundle.
 @MainActor
 enum ThawExtraGlyph {
-    /// slotFolder is where Thaw writes the icons it hands its slots.
-    static func image(for item: MenuBarItem, slotFolder: URL = ItemStandInSlot.folder) -> NSImage? {
+    /// slotFolder is where Thaw writes the icons of the user's own items.
+    static func image(for item: MenuBarItem, slotFolder: URL = ExtraVisibilityChannel.folder) -> NSImage? {
         guard let bundleID = item.tag.namespace.bundleIdentifier else { return nil }
-        if let slot = ItemStandInSlot(bundleIdentifier: bundleID) {
-            return slotImage(slot, in: slotFolder)
-        }
         if let custom = CustomItemSlot(bundleIdentifier: bundleID) {
             return customItemImage(custom, in: slotFolder)
         }
@@ -61,18 +58,11 @@ enum ThawExtraGlyph {
     /// symbols with no margin of their own, so previews draw them at their own size, not tile-filling.
     nonisolated static func drawsBareGlyph(_ tag: MenuBarItemTag) -> Bool {
         guard let bundleID = tag.namespace.bundleIdentifier else { return false }
-        return SystemExtraStandIn.owns(bundleIdentifier: bundleID) || ItemStandInSlot(bundleIdentifier: bundleID) != nil
-            || CustomItemSlot.owns(bundleIdentifier: bundleID)
+        return SystemExtraStandIn.owns(bundleIdentifier: bundleID) || CustomItemSlot.owns(bundleIdentifier: bundleID)
     }
 
     /// Slot images are capped at the height the menu bar draws them.
     private static let slotImageMaxHeight: CGFloat = 18
-
-    private static func slotImage(_ slot: ItemStandInSlot, in folder: URL) -> NSImage? {
-        guard let image = cappedImage(at: folder.appending(path: "slot\(slot.number).png")) else { return nil }
-        image.isTemplate = FileManager.default.fileExists(atPath: folder.appending(path: "slot\(slot.number).template").path)
-        return image
-    }
 
     private static func customItemImage(_ slot: CustomItemSlot, in folder: URL) -> NSImage? {
         guard let image = cappedImage(at: slot.imageFile(in: folder)) else { return nil }

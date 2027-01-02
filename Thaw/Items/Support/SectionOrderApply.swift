@@ -12,9 +12,6 @@ import MenuBarModel
 /// The opening skip gates, the reveal scope, the move plan, and the drag skips already live in their own helpers.
 /// The manager still reads the bar, writes, drags, and logs. These functions only choose.
 nonisolated enum SectionOrderApply {
-    /// How long a drag pass waits for the hand to go idle. The wait is once per pass and bounded.
-    static let inputPauseTimeout: Duration = .seconds(1.5)
-
     /// One invalidated plan may be rebuilt from a fresh read. A second miss stops the section.
     static let maximumReplans = 1
 
@@ -26,26 +23,6 @@ nonisolated enum SectionOrderApply {
         case budgetExhausted
         /// The plan was invalidated and may be rebuilt once.
         case replan
-    }
-
-    /// Drags warp the cursor, so the pass waits for idle input only when the agent ignores preferred positions.
-    static func shouldWaitForInputPause(prefersPositionWrites: Bool) -> Bool {
-        prefersPositionWrites
-    }
-
-    /// A section with fewer than two recorded items is already in order.
-    static func sectionNeedsOrdering(desiredOrderCount: Int) -> Bool {
-        desiredOrderCount > 1
-    }
-
-    /// Visible members can still be unpublished, so that section waits. Other sections are read now.
-    static func waitsForVisibleMembers(section: MenuBarSection.Name) -> Bool {
-        section == .visible
-    }
-
-    /// A write-only reason stops after the cursor-free write and never drags.
-    static func shouldDragAfterWrite(isPositionWriteOnly: Bool) -> Bool {
-        !isPositionWriteOnly
     }
 
     /// A background pass yields to a waiting user reorder. A user pass never yields to itself.
@@ -64,15 +41,5 @@ nonisolated enum SectionOrderApply {
             return .finished
         }
         return replanCount < maximumReplans ? .replan : .budgetExhausted
-    }
-
-    /// Residue is checked only after a plan finished. An incomplete plan never reaches this check.
-    static func shouldCheckResidue(planIsComplete: Bool?) -> Bool {
-        planIsComplete == true
-    }
-
-    /// The layout capture is refreshed only when this pass moved something.
-    static func shouldRefreshImages(didReorder: Bool) -> Bool {
-        didReorder
     }
 }

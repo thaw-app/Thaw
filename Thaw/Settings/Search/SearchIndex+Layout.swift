@@ -50,7 +50,6 @@ nonisolated extension SearchIndex {
         SearchEntry(
             id: "advanced.sectionDividerStyle",
             title: "Section divider style",
-            descriptionText: nil,
             pane: .menuBarLayout,
             section: "Sections",
             keywords: String(
@@ -68,8 +67,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "spacer, gap, space, separator, width",
                 comment: "Words that find the Spacers setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "layout.yourItems",
@@ -80,8 +78,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "item, custom, launcher, panel, group, app, file, folder, link, shortcut, menu",
                 comment: "Words that find the Your items setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "layout.leadingBar",
@@ -92,8 +89,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "left, hidden, always, row, thaw bar, icons, menu",
                 comment: "Words that find the Show hidden items on the left setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "layout.resetMenuBarLayout",
@@ -103,8 +99,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "reset, layout, fresh, visible, hidden, arrange",
                 comment: "Words that find the Reset menu bar layout setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
     ]
 }

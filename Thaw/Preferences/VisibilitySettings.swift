@@ -15,48 +15,30 @@ import ThawUI
 @Observable
 final class VisibilitySettings: SettingsURIHandling {
     var showOnHoverDelay = Defaults.DefaultValue.showOnHoverDelay {
-        didSet {
-            guard oldValue != showOnHoverDelay else { return }
-            Defaults.set(showOnHoverDelay, forKey: .showOnHoverDelay)
-        }
+        didSet { Defaults.save(showOnHoverDelay, replacing: oldValue, for: .showOnHoverDelay) }
     }
 
     var tooltipDelay = Defaults.DefaultValue.tooltipDelay {
-        didSet {
-            guard oldValue != tooltipDelay else { return }
-            Defaults.set(tooltipDelay, forKey: .tooltipDelay)
-        }
+        didSet { Defaults.save(tooltipDelay, replacing: oldValue, for: .tooltipDelay) }
     }
 
     /// Enables tooltips in the actual menu bar, not just panels and settings.
     var showMenuBarTooltips = Defaults.DefaultValue.showMenuBarTooltips {
-        didSet {
-            guard oldValue != showMenuBarTooltips else { return }
-            Defaults.set(showMenuBarTooltips, forKey: .showMenuBarTooltips)
-        }
+        didSet { Defaults.save(showMenuBarTooltips, replacing: oldValue, for: .showMenuBarTooltips) }
     }
 
     /// Automatic zen mode for mirroring or sharing; see PresentationMonitor for detection limits.
     var autoZenWhileSharingScreen = Defaults.DefaultValue.autoZenWhileSharingScreen {
-        didSet {
-            guard oldValue != autoZenWhileSharingScreen else { return }
-            Defaults.set(autoZenWhileSharingScreen, forKey: .autoZenWhileSharingScreen)
-        }
+        didSet { Defaults.save(autoZenWhileSharingScreen, replacing: oldValue, for: .autoZenWhileSharingScreen) }
     }
 
     /// Readouts show item text below the bar on hover; no reads or drawing while disabled, and no polling without a visible readout.
     var enableMenuBarItemDescenders = Defaults.DefaultValue.enableMenuBarItemDescenders {
-        didSet {
-            guard oldValue != enableMenuBarItemDescenders else { return }
-            Defaults.set(enableMenuBarItemDescenders, forKey: .enableMenuBarItemDescenders)
-        }
+        didSet { Defaults.save(enableMenuBarItemDescenders, replacing: oldValue, for: .enableMenuBarItemDescenders) }
     }
 
     var enableSwapBar = Defaults.DefaultValue.enableSwapBar {
-        didSet {
-            guard oldValue != enableSwapBar else { return }
-            Defaults.set(enableSwapBar, forKey: .enableSwapBar)
-        }
+        didSet { Defaults.save(enableSwapBar, replacing: oldValue, for: .enableSwapBar) }
     }
 
     /// Whether a plain click on the Thaw icon swaps Visible and Hidden instead
@@ -85,126 +67,84 @@ final class VisibilitySettings: SettingsURIHandling {
     }
 
     var showAlwaysHiddenOnIconDoubleClick = Defaults.DefaultValue.showAlwaysHiddenOnIconDoubleClick {
-        didSet {
-            guard oldValue != showAlwaysHiddenOnIconDoubleClick else { return }
-            Defaults.set(showAlwaysHiddenOnIconDoubleClick, forKey: .showAlwaysHiddenOnIconDoubleClick)
-        }
+        didSet { Defaults.save(showAlwaysHiddenOnIconDoubleClick, replacing: oldValue, for: .showAlwaysHiddenOnIconDoubleClick) }
     }
 
     /// Samples camera presence and per-app microphone activity only while enabled.
     var enableRecordingWatch = Defaults.DefaultValue.enableRecordingWatch {
-        didSet {
-            guard oldValue != enableRecordingWatch else { return }
-            Defaults.set(enableRecordingWatch, forKey: .enableRecordingWatch)
-        }
+        didSet { Defaults.save(enableRecordingWatch, replacing: oldValue, for: .enableRecordingWatch) }
     }
 
     /// Presenter mode: collapse the menu bar to zen mode while the camera or
     /// microphone is in use. Rides the recording watch's detector.
     var zenModeWhileRecording = Defaults.DefaultValue.zenModeWhileRecording {
-        didSet {
-            guard oldValue != zenModeWhileRecording else { return }
-            Defaults.set(zenModeWhileRecording, forKey: .zenModeWhileRecording)
-        }
+        didSet { Defaults.save(zenModeWhileRecording, replacing: oldValue, for: .zenModeWhileRecording) }
     }
 
     /// Pointer-following announcements can be pinned for visibility away from the desk.
     /// Resolve each event so changes apply immediately; disconnected targets fall back to the primary display.
     var recordingWatchScreen = Defaults.DefaultValue.recordingWatchScreen {
-        didSet {
-            guard oldValue != recordingWatchScreen else { return }
-            Defaults.set(recordingWatchScreen.storageKey, forKey: .recordingWatchScreen)
-        }
+        didSet { Defaults.save(recordingWatchScreen.storageKey, replacing: oldValue.storageKey, for: .recordingWatchScreen) }
     }
 
     /// Defaults to the shared HUD center, with alternatives to keep announcements out of the work area.
     /// Read per event so placement changes need no relaunch.
     var recordingWatchPlacement = Defaults.DefaultValue.recordingWatchPlacement {
-        didSet {
-            guard oldValue != recordingWatchPlacement else { return }
-            Defaults.set(recordingWatchPlacement.rawValue, forKey: .recordingWatchPlacement)
-        }
+        didSet { Defaults.save(recordingWatchPlacement.rawValue, replacing: oldValue.rawValue, for: .recordingWatchPlacement) }
     }
 
     /// Search opens at its saved location, centered, or at the pointer; defaults to inspector.
     /// Read on each opening rather than watched because Settings focus closes the panel.
     var menuBarSearchPresentation = Defaults.DefaultValue.menuBarSearchPresentation {
-        didSet {
-            guard oldValue != menuBarSearchPresentation else { return }
-            Defaults.set(menuBarSearchPresentation.rawValue, forKey: .menuBarSearchPresentation)
-        }
+        didSet { Defaults.save(menuBarSearchPresentation.rawValue, replacing: oldValue.rawValue, for: .menuBarSearchPresentation) }
     }
 
     /// A Boolean value that indicates whether the hidden section
     /// should be shown when the mouse pointer clicks in an empty
     /// area of the menu bar.
     var showOnClick = Defaults.DefaultValue.showOnClick {
-        didSet {
-            guard oldValue != showOnClick else { return }
-            Defaults.set(showOnClick, forKey: .showOnClick)
-        }
+        didSet { Defaults.save(showOnClick, replacing: oldValue, for: .showOnClick) }
     }
 
     /// A Boolean value that indicates whether the hidden section
     /// should be shown when the mouse pointer hovers over an
     /// empty area of the menu bar.
     var showOnHover = Defaults.DefaultValue.showOnHover {
-        didSet {
-            guard oldValue != showOnHover else { return }
-            Defaults.set(showOnHover, forKey: .showOnHover)
-        }
+        didSet { Defaults.save(showOnHover, replacing: oldValue, for: .showOnHover) }
     }
 
     /// A Boolean value that indicates whether the hidden section
     /// should be shown or hidden when the user scrolls in the
     /// menu bar.
     var showOnScroll = Defaults.DefaultValue.showOnScroll {
-        didSet {
-            guard oldValue != showOnScroll else { return }
-            Defaults.set(showOnScroll, forKey: .showOnScroll)
-        }
+        didSet { Defaults.save(showOnScroll, replacing: oldValue, for: .showOnScroll) }
     }
 
     /// Whether scrolling over the Sound item changes the volume and a
     /// middle click on it mutes.
     var changeVolumeOnSoundItem = Defaults.DefaultValue.changeVolumeOnSoundItem {
-        didSet {
-            guard oldValue != changeVolumeOnSoundItem else { return }
-            Defaults.set(changeVolumeOnSoundItem, forKey: .changeVolumeOnSoundItem)
-        }
+        didSet { Defaults.save(changeVolumeOnSoundItem, replacing: oldValue, for: .changeVolumeOnSoundItem) }
     }
 
     /// A Boolean value that indicates whether the hidden section
     /// should automatically rehide.
     var autoRehide = Defaults.DefaultValue.autoRehide {
-        didSet {
-            guard oldValue != autoRehide else { return }
-            Defaults.set(autoRehide, forKey: .autoRehide)
-        }
+        didSet { Defaults.save(autoRehide, replacing: oldValue, for: .autoRehide) }
     }
 
     /// A strategy that determines how the auto-rehide feature works.
     var rehideStrategy = Defaults.DefaultValue.rehideStrategy {
-        didSet {
-            guard oldValue != rehideStrategy else { return }
-            Defaults.set(rehideStrategy.rawValue, forKey: .rehideStrategy)
-        }
+        didSet { Defaults.save(rehideStrategy.rawValue, replacing: oldValue.rawValue, for: .rehideStrategy) }
     }
 
     /// How long the auto-rehide feature waits before hiding, under every RehideStrategy.
     var rehideInterval = Defaults.DefaultValue.rehideInterval {
-        didSet {
-            guard oldValue != rehideInterval else { return }
-            Defaults.set(rehideInterval, forKey: .rehideInterval)
-        }
+        didSet { Defaults.save(rehideInterval, replacing: oldValue, for: .rehideInterval) }
     }
 
     /// Time interval temporarily shown menu bar items remain visible.
     var tempShowInterval = Defaults.DefaultValue.tempShowInterval {
-        didSet {
-            guard oldValue != tempShowInterval else { return }
-            Defaults.set(tempShowInterval, forKey: .tempShowInterval)
-        }
+        didSet { Defaults.save(tempShowInterval, replacing: oldValue, for: .tempShowInterval) }
     }
 
     @ObservationIgnored

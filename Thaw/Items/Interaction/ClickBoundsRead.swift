@@ -146,9 +146,3 @@ nonisolated enum ClickBoundsRead {
         return try await MenuBarItemManager.currentItem(for: item, among: everyApp())
     }
 }
-
-extension MenuBarItemManager {
-    static nonisolated func currentBounds(for item: MenuBarItem, among refreshed: [MenuBarItem]) throws -> CGRect {
-        try currentItem(for: item, among: refreshed).bounds
-    }
-}

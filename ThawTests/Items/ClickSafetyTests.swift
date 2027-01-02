@@ -81,70 +81,32 @@ struct ClickSafetyTests {
         let externalFrame = CGRect(x: 1800, y: 5, width: 80, height: 24)
         // Rebased onto builtIn: x = 4072 - 760 = 3312; chevron sits at x = 3531, so destination is left of chevron.
         let builtInChevron = CGRect(x: 3531, y: 291, width: 18, height: 30)
-        #expect(ClickTargetCheck.verifiedClickPoint(
-            for: externalFrame,
-            destinationDisplay: builtIn,
-            displays: displays,
-            overflow: .present([builtInChevron])
-        ) == nil)
+        func clickPoint(for frame: CGRect, overflow: NativeOverflowObservation, notchMaxX: CGFloat? = nil, confirming: Bool = false) -> CGPoint? {
+            ClickTargetCheck.verifiedClickPoint(
+                for: frame, destinationDisplay: builtIn, displays: displays, overflow: overflow,
+                destinationNotchMaxX: notchMaxX, requireOverflowConfirmation: confirming
+            )
+        }
+        #expect(clickPoint(for: externalFrame, overflow: .present([builtInChevron])) == nil)
         // Even with confirmed .absent overflow, a frame rebased left of the destination notch is refused.
-        #expect(ClickTargetCheck.verifiedClickPoint(
-            for: externalFrame,
-            destinationDisplay: builtIn,
-            displays: displays,
-            overflow: .absent,
-            destinationNotchMaxX: 3416
-        ) == nil)
+        #expect(clickPoint(for: externalFrame, overflow: .absent, notchMaxX: 3416) == nil)
         // A frame within the destination drawable lane succeeds with explicit coordinates.
         let seatedExternal = CGRect(x: 2200, y: 5, width: 80, height: 24)
-        #expect(ClickTargetCheck.verifiedClickPoint(
-            for: seatedExternal,
-            destinationDisplay: builtIn,
-            displays: displays,
-            overflow: .present([builtInChevron]),
-            destinationNotchMaxX: 3416
-        ) == CGPoint(x: 3752, y: 307))
+        #expect(clickPoint(for: seatedExternal, overflow: .present([builtInChevron]), notchMaxX: 3416) == CGPoint(x: 3752, y: 307))
         // A mirrored frame starting at the chevron's leading edge and running past it still has its click
         // centre inside the chevron (3531...3555 -> centre 3543 inside 3531...3549) and must be refused.
         let straddlingExternal = CGRect(x: 2019, y: 5, width: 24, height: 24)
-        #expect(ClickTargetCheck.verifiedClickPoint(
-            for: straddlingExternal,
-            destinationDisplay: builtIn,
-            displays: displays,
-            overflow: .present([builtInChevron])
-        ) == nil)
+        #expect(clickPoint(for: straddlingExternal, overflow: .present([builtInChevron])) == nil)
         // Same-display item seated left of the chevron (not intersecting it) stays clickable.
         let sameBarLeft = CGRect(x: 3465.5, y: 294.5, width: 50.5, height: 24)
-        #expect(ClickTargetCheck.verifiedClickPoint(
-            for: sameBarLeft,
-            destinationDisplay: builtIn,
-            displays: displays,
-            overflow: .present([builtInChevron])
-        ) == sameBarLeft.center)
+        #expect(clickPoint(for: sameBarLeft, overflow: .present([builtInChevron])) == sameBarLeft.center)
         // A seated item that only grazes the chevron keeps its click: the centre decides, not the overlap.
         let grazing = CGRect(x: 3547.5, y: 294.5, width: 24, height: 24)
-        #expect(ClickTargetCheck.verifiedClickPoint(
-            for: grazing,
-            destinationDisplay: builtIn,
-            displays: displays,
-            overflow: .present([builtInChevron])
-        ) == grazing.center)
+        #expect(clickPoint(for: grazing, overflow: .present([builtInChevron])) == grazing.center)
         // Previously folded provenance refuses .unavailable overflow, but allows confirmed .absent.
         let unfolded = CGRect(x: 3661, y: 294.5, width: 84, height: 24)
-        #expect(ClickTargetCheck.verifiedClickPoint(
-            for: unfolded,
-            destinationDisplay: builtIn,
-            displays: displays,
-            overflow: .unavailable,
-            requireOverflowConfirmation: true
-        ) == nil)
-        #expect(ClickTargetCheck.verifiedClickPoint(
-            for: unfolded,
-            destinationDisplay: builtIn,
-            displays: displays,
-            overflow: .absent,
-            requireOverflowConfirmation: true
-        ) == unfolded.center)
+        #expect(clickPoint(for: unfolded, overflow: .unavailable, confirming: true) == nil)
+        #expect(clickPoint(for: unfolded, overflow: .absent, confirming: true) == unfolded.center)
         // An unlisted destination display is refused instead of silently dropping mirroring.
         let unplugged = CGRect(x: -1920, y: 0, width: 1920, height: 1080)
         #expect(ClickTargetCheck.verifiedClickPoint(
@@ -280,14 +242,8 @@ struct ClickSafetyTests {
         #expect(shiftedDuringDrawnRead == nil)
 
         // Direct presser also fails closed when per-Space windows disagree.
-        let item = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.disagreed"), title: "Status"),
-            windowID: 12,
-            ownerPID: 500,
-            sourcePID: 500,
-            bounds: CGRect(x: 1100, y: 4.5, width: 31, height: 24),
-            title: "Status",
-            isOnScreen: true
+        let item = ItemsFixture.item(
+            "Status", bundle: "com.example.disagreed", x: 1100, y: 4.5, width: 31, windowID: 12, ownerPID: 500, sourcePID: 500
         )
         let disagreedPress = await MenuBarItemDirectPresser.pressPoint(
             for: item,
@@ -319,32 +275,14 @@ struct ClickSafetyTests {
         #expect(pressReadOrder == ["overflow", "drawn"])
 
         // Multi-item final bounds re-read rejects same-title sibling shift when one of two twins disappears.
-        let twin0 = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.twins"), title: "Status", instanceIndex: 0),
-            windowID: 20,
-            ownerPID: 500,
-            sourcePID: 500,
-            bounds: CGRect(x: 1110, y: 4.5, width: 31, height: 24),
-            title: "Status",
-            isOnScreen: true
+        let twin0 = ItemsFixture.item(
+            "Status", bundle: "com.example.twins", x: 1110, y: 4.5, width: 31, windowID: 20, ownerPID: 500, sourcePID: 500
         )
-        let twin1 = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.twins"), title: "Status", instanceIndex: 1),
-            windowID: 21,
-            ownerPID: 500,
-            sourcePID: 500,
-            bounds: CGRect(x: 1150, y: 4.5, width: 31, height: 24),
-            title: "Status",
-            isOnScreen: true
+        let twin1 = ItemsFixture.item(
+            "Status", tag: MenuBarItemTag(namespace: .string("com.example.twins"), title: "Status", instanceIndex: 1), x: 1150, y: 4.5, width: 31, windowID: 21, ownerPID: 500, sourcePID: 500
         )
-        let shiftedSibling = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.twins"), title: "Status", instanceIndex: 0),
-            windowID: 20,
-            ownerPID: 500,
-            sourcePID: 500,
-            bounds: CGRect(x: 1150, y: 4.5, width: 31, height: 24),
-            title: "Status",
-            isOnScreen: true
+        let shiftedSibling = ItemsFixture.item(
+            "Status", bundle: "com.example.twins", x: 1150, y: 4.5, width: 31, windowID: 20, ownerPID: 500, sourcePID: 500
         )
         let rejectedShift = try? await ClickBoundsRead.resolvedItem(
             for: twin0,

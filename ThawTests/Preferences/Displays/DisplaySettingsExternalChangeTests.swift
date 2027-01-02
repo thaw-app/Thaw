@@ -18,13 +18,6 @@ import Testing
 struct DisplaySettingsExternalChangeTests {
     private static let uuid = "EXTERNAL-CHANGE-UUID"
 
-    private func makeManager(
-        configurations: [String: DisplayThawBarConfiguration] = [:]
-    ) throws -> DisplaySettingsManager {
-        try Defaults.set(JSONEncoder().encode(configurations), forKey: .displayThawBarConfigurations)
-        return DisplaySettingsManager()
-    }
-
     private func send(
         _ manager: DisplaySettingsManager,
         key: String,
@@ -48,7 +41,7 @@ struct DisplaySettingsExternalChangeTests {
 
     @Test("A change without a key or scope, or for a display Thaw has never seen, is ignored")
     func ignoresIncompleteAndUnknown() throws {
-        let manager = try makeManager(configurations: [Self.uuid: base])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: base])
 
         manager.handleExternalPerDisplaySettingsChange(
             Notification(name: .perDisplaySettingsDidChangeViaURI, object: nil, userInfo: ["key": "useThawBar"])
@@ -62,7 +55,7 @@ struct DisplaySettingsExternalChangeTests {
 
     @Test("useThawBar sets and toggles one display")
     func useThawBarOnOneDisplay() throws {
-        let manager = try makeManager(configurations: [Self.uuid: base.withUseThawBar(false)])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: base.withUseThawBar(false)])
 
         send(manager, key: "useThawBar", ["value": true])
         #expect(manager.configuration(forUUID: Self.uuid).useThawBar)
@@ -76,7 +69,7 @@ struct DisplaySettingsExternalChangeTests {
 
     @Test("useThawBar without a display acts on the one that has the menu bar")
     func useThawBarOnActiveDisplay() throws {
-        let manager = try makeManager()
+        let manager = try DisplaySettingsManager.saved()
         let active = Bridging.getActiveMenuBarDisplayUUID()
 
         send(manager, key: "useThawBar", scope: "active", ["value": true])
@@ -92,7 +85,7 @@ struct DisplaySettingsExternalChangeTests {
 
     @Test("Location, layout and columns parse their string values for one display")
     func stringValuesOnOneDisplay() throws {
-        let manager = try makeManager(configurations: [Self.uuid: base])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: base])
 
         send(manager, key: "thawBarLocation", ["stringValue": String(ThawBarLocation.mousePointer.rawValue)])
         send(manager, key: "thawBarLayout", ["stringValue": "grid"])
@@ -118,7 +111,7 @@ struct DisplaySettingsExternalChangeTests {
 
     @Test("alwaysShowHiddenItems sets and toggles one display")
     func alwaysShowOnOneDisplay() throws {
-        let manager = try makeManager(configurations: [Self.uuid: base.withAlwaysShowHiddenItems(false)])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: base.withAlwaysShowHiddenItems(false)])
 
         send(manager, key: "alwaysShowHiddenItems", ["value": true])
         #expect(manager.configuration(forUUID: Self.uuid).alwaysShowHiddenItems)
@@ -134,7 +127,7 @@ struct DisplaySettingsExternalChangeTests {
         for (index, uuid) in uuids.enumerated() {
             configurations[uuid] = base.withUseThawBar(index.isMultiple(of: 2))
         }
-        let manager = try makeManager(configurations: configurations)
+        let manager = try DisplaySettingsManager.saved(configurations: configurations)
 
         send(manager, key: "thawBarLocation", scope: "allEnabled", ["stringValue": String(ThawBarLocation.leftAligned.rawValue)])
         send(manager, key: "thawBarLayout", scope: "allEnabled", ["stringValue": "vertical"])
@@ -157,7 +150,7 @@ struct DisplaySettingsExternalChangeTests {
         for (index, uuid) in uuids.enumerated() {
             configurations[uuid] = base.withUseThawBar(!index.isMultiple(of: 2)).withAlwaysShowHiddenItems(false)
         }
-        let manager = try makeManager(configurations: configurations)
+        let manager = try DisplaySettingsManager.saved(configurations: configurations)
 
         send(manager, key: "alwaysShowHiddenItems", scope: "allNonThawBar", ["value": true])
         for (index, uuid) in uuids.enumerated() {
@@ -177,7 +170,7 @@ struct DisplaySettingsExternalChangeTests {
         for uuid in uuids {
             configurations[uuid] = base.withUseThawBar(true).withAlwaysShowHiddenItems(false)
         }
-        let manager = try makeManager(configurations: configurations)
+        let manager = try DisplaySettingsManager.saved(configurations: configurations)
         let before = manager.configurations
 
         send(manager, key: "gridColumns", scope: "somewhere", ["stringValue": "5"])
@@ -199,7 +192,7 @@ struct DisplaySettingsExternalChangeTests {
 
     @Test("Toggling the Thaw Bar for the active display flips that display only")
     func toggleActiveDisplay() throws {
-        let manager = try makeManager()
+        let manager = try DisplaySettingsManager.saved()
         manager.toggleThawBarForActiveDisplay()
 
         if let active = Bridging.getActiveMenuBarDisplayUUID() {
@@ -212,7 +205,7 @@ struct DisplaySettingsExternalChangeTests {
 
     @Test("A link's spacing is saved to the profiles in the chosen scope, and a failed save puts it back")
     func linkSpacingSavesToProfiles() throws {
-        let manager = try makeManager(configurations: [Self.uuid: base])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: base])
         var saves = [(String, Double, SpacingProfileSaveScope)]()
         var fails = false
         struct SaveFailed: Error {}
@@ -248,7 +241,7 @@ struct DisplaySettingsExternalChangeTests {
     @Test("Spacing set outside Thaw seeds connected displays that have no entry yet")
     func seedsFromSystemSpacing() throws {
         let uuids = connectedUUIDs
-        let manager = try makeManager(configurations: [Self.uuid: base])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: base])
 
         manager.seedConfigurationsFromSystemSpacing(nil)
         manager.seedConfigurationsFromSystemSpacing(16)

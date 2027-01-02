@@ -309,8 +309,6 @@ extension Defaults {
         case captureViaXPCService = "CaptureViaXPCService"
         /// Hidden diagnostic flag: route the ambient menu bar walk through the AX helper.
         case axEnumerationViaSubprocess = "AXEnumerationViaSubprocess"
-        case diagnosticRestrictionSceneProbes = "Thaw.diagnosticRestrictionSceneProbes"
-        case diagnosticRestrictionProbeHiddenTriggerPress = "Thaw.diagnosticRestrictionProbeHiddenTriggerPress"
         case debugSimulateNotch = "Thaw.debugSimulateNotch"
         /// Hangs a small readout below a menu bar item while the pointer rests on it.
         /// Read live so the descenders appear and disappear without relaunching.
@@ -357,9 +355,6 @@ extension Defaults {
         case enableDesktopMenuHiding = "EnableDesktopMenuHiding"
         /// Persisted per-item volatility records. JSON blob keyed by tagIdentifier; see MenuBarItemVolatilityIndex.
         case menuBarItemVolatilityIndex = "MenuBarItemVolatilityIndex"
-        /// Width in points of the debug overflow spacer status item (chevron-herding experiment).
-        /// 0 or absent = no spacer. See OverflowSpacer.
-        case debugOverflowSpacerWidth = "Thaw.debugOverflowSpacerWidth"
 
         // MARK: Search
 

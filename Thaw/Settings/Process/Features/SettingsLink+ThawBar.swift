@@ -69,8 +69,7 @@ enum ThawBarSettingsLink {
                 Self.fallbacks: { SettingsLinkPayload.encode(fallbacks.all) },
             ],
             commands: [
-                open: { payload in
-                    guard let request = SettingsLinkPayload.decode(Open.self, from: payload) else { return }
+                open: SettingsLinkPayload.reading(Open.self) { request in
                     displaySettings.adopt(request.settings)
                     show(request.section, request.displayID)
                 },
@@ -84,18 +83,10 @@ enum ThawBarSettingsLink {
         mirrorReplacedOriginals: @escaping @MainActor (Set<String>) -> Void = { _ in /* No stand-ins to mirror. */ }
     ) -> SettingsChildFeature {
         SettingsChildFeature(statuses: [
-            switchedOffApps: { payload in
-                SettingsLinkPayload.decode([String].self, from: payload).map { hiding.mirrorUserSwitchedOffApps(Set($0)) }
-            },
-            replacedOriginals: { payload in
-                SettingsLinkPayload.decode([String].self, from: payload).map { mirrorReplacedOriginals(Set($0)) }
-            },
-            nativeHidingRuns: { payload in
-                SettingsLinkPayload.decode(Bool.self, from: payload).map { hiding.mirrorIsRunning($0) }
-            },
-            Self.fallbacks: { payload in
-                SettingsLinkPayload.decode([ThawBarFallback].self, from: payload).map { fallbacks.mirror($0) }
-            },
+            switchedOffApps: SettingsLinkPayload.reading([String].self) { hiding.mirrorUserSwitchedOffApps(Set($0)) },
+            replacedOriginals: SettingsLinkPayload.reading([String].self) { mirrorReplacedOriginals(Set($0)) },
+            nativeHidingRuns: SettingsLinkPayload.reading(Bool.self) { hiding.mirrorIsRunning($0) },
+            Self.fallbacks: SettingsLinkPayload.reading([ThawBarFallback].self) { fallbacks.mirror($0) },
         ])
     }
 

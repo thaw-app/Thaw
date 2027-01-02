@@ -478,9 +478,6 @@ final class MenuBarItemManager {
         missingRepublishMemo.forget()
     }
 
-    /// Bounds how long automatic ordering passes keep working on one authored edit.
-    var convergence = ConvergenceBudget()
-
     /// Debounced structural re-write after bar-changing activity settles.
     /// See MenuBarItemManager.scheduleStructuralNormalization(after:).
     var structuralNormalizationTask: Task<Void, Never>?
@@ -567,13 +564,13 @@ final class MenuBarItemManager {
     /// call this. Recording and physical application must remain separate.
     func scheduleSectionOrderApply(for section: MenuBarSection.Name) {
         // Manual arrangement refuses every apply but an explicit Layout edit's;
-        // any other pass would only burn the convergence budget and log a failure.
+        // any other pass would only log a failure.
         guard !arrangementForbidsMoves else { return }
         writeConcealedOrderForManualEdit(in: section)
         let identifiers = overflowArrangingHold.placing ?? savedSectionOrder[sectionKey(for: section)] ?? []
         if section == .visible, !identifiers.isEmpty {
             authoredVisibleOrderPendingPhysicalApply = true; overflowArrangingHold.noteOrder(identifiers, isUserEdit: ExplicitLayoutEdit.isActive)
-            noteAuthoredEditCommitted()
+            layoutPublication.invalidate()
         }
         if section == .visible,
            !identifiers.isEmpty,

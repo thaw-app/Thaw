@@ -102,14 +102,8 @@ struct MoveTargetingTests {
 
     @Test("Control items, clones and suppressed items are never counted as stranded")
     func strandedSkipsUnfixableItems() {
-        let hidden = MenuBarItem(
-            tag: .hiddenControlItem,
-            windowID: 40,
-            ownerPID: 999_970,
-            sourcePID: 999_970,
-            bounds: CGRect(x: 100, y: 0, width: 1, height: 24),
-            title: nil,
-            isOnScreen: true
+        let hidden = ItemsFixture.item(
+            "hidden", tag: .hiddenControlItem, width: 1, windowID: 40, ownerPID: 999_970, sourcePID: 999_970, titled: false
         )
         let suppressed = Self.item("Suppressed", windowID: 41, x: 300)
 

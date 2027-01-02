@@ -80,10 +80,7 @@ struct AppChangeRescanTests {
 
     @Test("A quit matters when the app owned, supplied or is remembered for an item")
     func quitsThatMatter() {
-        let item = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.owner"), title: "Item-0"),
-            windowID: 1, ownerPID: 100, sourcePID: 200, bounds: .zero, title: nil, isOnScreen: true
-        )
+        let item = ItemsFixture.item("Item-0", bundle: "com.example.owner", x: 0, width: 0, height: 0, titled: false)
         func matters(_ pid: pid_t, _ bundleID: String?) -> Bool {
             MenuBarItemManager.ownsMenuBarItems(
                 pid: pid, bundleID: bundleID, items: [item], knownIdentifiers: ["com.example.tracked:Item-0"]

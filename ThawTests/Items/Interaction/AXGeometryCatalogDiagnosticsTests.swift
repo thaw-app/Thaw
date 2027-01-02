@@ -19,14 +19,13 @@ struct AXGeometryCatalogDiagnosticsTests {
         AXGeometryCatalog.Entry(ownerPID: pid, itemIndex: root, identityTitle: title, frame: frame)
     }
 
+    private func diagnosis(of title: String, in entries: [AXGeometryCatalog.Entry]) -> String {
+        AXGeometryCatalog.diagnosticSummary(ownerPID: 10, identityTitle: title, bounds: rect, in: entries)
+    }
+
     @Test("A missing owner is named as absent")
     func ownerAbsent() {
-        let summary = AXGeometryCatalog.diagnosticSummary(
-            ownerPID: 10,
-            identityTitle: "Clock",
-            bounds: rect,
-            in: [entry(20, 0, "Other", rect)]
-        )
+        let summary = diagnosis(of: "Clock", in: [entry(20, 0, "Other", rect)])
         #expect(summary.hasPrefix("reason=requested-owner-absent"))
         #expect(summary.contains("requestedPID=10"))
         #expect(summary.contains("overlappingEntries=1"))
@@ -35,12 +34,7 @@ struct AXGeometryCatalogDiagnosticsTests {
 
     @Test("An owner without the identity is unresolved")
     func identityUnresolved() {
-        let summary = AXGeometryCatalog.diagnosticSummary(
-            ownerPID: 10,
-            identityTitle: "Clock",
-            bounds: rect,
-            in: [entry(10, 0, "A", rect), entry(10, 1, "B", rect.offsetBy(dx: 40, dy: 0))]
-        )
+        let summary = diagnosis(of: "Clock", in: [entry(10, 0, "A", rect), entry(10, 1, "B", rect.offsetBy(dx: 40, dy: 0))])
         #expect(summary.hasPrefix("reason=identity-unresolved"))
         #expect(summary.contains("ownedRoots=2"))
         #expect(summary.contains("relevantTotal=2"))
@@ -48,48 +42,28 @@ struct AXGeometryCatalogDiagnosticsTests {
 
     @Test("An identity two roots share is reported as shared")
     func identitySharedByRoots() {
-        let summary = AXGeometryCatalog.diagnosticSummary(
-            ownerPID: 10,
-            identityTitle: "Clock",
-            bounds: rect,
-            in: [entry(10, 0, "Clock", rect), entry(10, 1, "Clock", rect)]
-        )
+        let summary = diagnosis(of: "Clock", in: [entry(10, 0, "Clock", rect), entry(10, 1, "Clock", rect)])
         #expect(summary.hasPrefix("reason=identity-shared-by-roots"))
         #expect(summary.contains("identifiedEntries=2"))
     }
 
     @Test("A single identified root blocked by another root overlaps it")
     func overlappingOtherRoot() {
-        let summary = AXGeometryCatalog.diagnosticSummary(
-            ownerPID: 10,
-            identityTitle: "Clock",
-            bounds: rect,
-            in: [entry(10, 0, "Clock", rect), entry(30, 0, nil, rect)]
-        )
+        let summary = diagnosis(of: "Clock", in: [entry(10, 0, "Clock", rect), entry(30, 0, nil, rect)])
         #expect(summary.hasPrefix("reason=overlapping-other-root"))
         #expect(summary.contains("identity=nil"))
     }
 
     @Test("An item whose own frame is somewhere else is named as elsewhere")
     func ownFrameElsewhere() {
-        let summary = AXGeometryCatalog.diagnosticSummary(
-            ownerPID: 10,
-            identityTitle: "Item-0",
-            bounds: rect,
-            in: [entry(10, 0, "Item-0", rect.offsetBy(dx: -187, dy: 0))]
-        )
+        let summary = diagnosis(of: "Item-0", in: [entry(10, 0, "Item-0", rect.offsetBy(dx: -187, dy: 0))])
         #expect(summary.hasPrefix("reason=own-frame-elsewhere"))
         #expect(summary.contains("frame=(813.0, 3.0, 22.0, 22.0)"))
     }
 
     @Test("An item with no readable frame of its own is named as unreadable")
     func ownFrameUnreadable() {
-        let summary = AXGeometryCatalog.diagnosticSummary(
-            ownerPID: 10,
-            identityTitle: "Item-0",
-            bounds: rect,
-            in: [entry(10, 0, "Item-0", .zero)]
-        )
+        let summary = diagnosis(of: "Item-0", in: [entry(10, 0, "Item-0", .zero)])
         #expect(summary.hasPrefix("reason=own-frame-unreadable"))
     }
 

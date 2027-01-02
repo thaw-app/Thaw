@@ -26,6 +26,41 @@ final class SettingsLinkOutbox {
     }
 }
 
+/// A value as the settings link carries it.
+func linkPayload(_ value: some Encodable) throws -> Data {
+    try #require(SettingsLinkPayload.encode(value))
+}
+
+/// Runs body with a scratch suite and profiles folder for a settings preview, removed after it.
+@MainActor
+func withPreviewScratch(_ body: (_ suite: String, _ profiles: URL) async throws -> Void) async rethrows {
+    let suite = ScratchDefaults.name("settings-previews")
+    let profiles = FileManager.default.temporaryDirectory
+        .appending(path: "ThawTestProfiles/\(UUID().uuidString)", directoryHint: .isDirectory)
+    defer {
+        ScratchDefaults.remove(suite)
+        try? FileManager.default.removeItem(at: profiles)
+    }
+    try await body(suite, profiles)
+}
+
+/// Runs body, which must not suspend, and puts the settings link back after it.
+@MainActor
+func withPreviewLink<T>(_ body: () -> T) -> T {
+    let previous = SettingsRemote.current
+    defer { SettingsRemote.current = previous }
+    return body()
+}
+
+extension DisplaySettingsManager {
+    /// A manager that starts from these saved configurations, none by default, so the system's
+    /// own spacing value never seeds anything.
+    static func saved(configurations: [String: DisplayThawBarConfiguration] = [:]) throws -> DisplaySettingsManager {
+        try Defaults.set(JSONEncoder().encode(configurations), forKey: .displayThawBarConfigurations)
+        return DisplaySettingsManager()
+    }
+}
+
 extension SettingsProcessHost {
     /// A host that runs these features and nothing else in the app, with the two pipes for its settings process.
     static func piped(

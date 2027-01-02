@@ -18,7 +18,6 @@ struct CustomItemChannelTests {
         let custom = ExtraRole.allCases.filter { $0.customItem != nil }
         #expect(custom.compactMap(\.customItem) == [1, 2, 3, 4])
         #expect(custom.map(\.autosaveName) == (1 ... 4).map { "Thaw.Extra.Custom\($0)" })
-        #expect(custom.allSatisfy { $0.slot == nil })
         #expect(ExtraRole(bundleIdentifier: "\(parent).extra.custom3") == .custom3)
     }
 

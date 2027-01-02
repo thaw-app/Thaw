@@ -17,11 +17,6 @@ public struct AXProviderConfiguration: Sendable {
         UserDefaults.standard.object(forKey: "AXEnumerationViaSubprocess") as? Bool ?? true
     }
 
-    /// Whether hosts get the extra scene probe during a walk.
-    public var sceneProbesEnabled: @Sendable () -> Bool = {
-        UserDefaults.standard.bool(forKey: "Thaw.diagnosticRestrictionSceneProbes")
-    }
-
     /// The saved section order, identifiers by section name.
     public var savedOrder: @Sendable () -> [String: [String]] = { SavedSectionOrderDefaults.read() }
 

@@ -20,18 +20,12 @@ final class GeneralSettings: SettingsURIHandling {
     /// A Boolean value that indicates whether the Thaw icon
     /// should be shown.
     var showThawIcon = Defaults.DefaultValue.showThawIcon {
-        didSet {
-            guard oldValue != showThawIcon else { return }
-            Defaults.set(showThawIcon, forKey: .showThawIcon)
-        }
+        didSet { Defaults.save(showThawIcon, replacing: oldValue, for: .showThawIcon) }
     }
 
     /// Whether hidden apps' Dock badges show on the Thaw icon, in the Thaw Bar and in the right-click pane.
     var showHiddenAppBadges = Defaults.DefaultValue.showHiddenAppBadges {
-        didSet {
-            guard oldValue != showHiddenAppBadges else { return }
-            Defaults.set(showHiddenAppBadges, forKey: .showHiddenAppBadges)
-        }
+        didSet { Defaults.save(showHiddenAppBadges, replacing: oldValue, for: .showHiddenAppBadges) }
     }
 
     /// An icon to show in the menu bar, with a different image
@@ -69,10 +63,7 @@ final class GeneralSettings: SettingsURIHandling {
     /// A Boolean value that indicates whether custom Thaw icons
     /// should be rendered as template images.
     var customThawIconIsTemplate = Defaults.DefaultValue.customThawIconIsTemplate {
-        didSet {
-            guard oldValue != customThawIconIsTemplate else { return }
-            Defaults.set(customThawIconIsTemplate, forKey: .customThawIconIsTemplate)
-        }
+        didSet { Defaults.save(customThawIconIsTemplate, replacing: oldValue, for: .customThawIconIsTemplate) }
     }
 
     /// A Boolean value that indicates whether Simple Mode is active.
@@ -90,18 +81,12 @@ final class GeneralSettings: SettingsURIHandling {
     /// A Boolean value that indicates whether the settings window shows the
     /// explanatory captions below rows.
     var showSettingDescriptions = Defaults.DefaultValue.showSettingDescriptions {
-        didSet {
-            guard oldValue != showSettingDescriptions else { return }
-            Defaults.set(showSettingDescriptions, forKey: .showSettingDescriptions)
-        }
+        didSet { Defaults.save(showSettingDescriptions, replacing: oldValue, for: .showSettingDescriptions) }
     }
 
     /// System, Light, Dark or Black for Thaw's own windows.
     var settingsAppearance = SettingsAppearance.system {
-        didSet {
-            guard oldValue != settingsAppearance else { return }
-            Defaults.set(settingsAppearance.rawValue, forKey: .settingsAppearance)
-        }
+        didSet { Defaults.save(settingsAppearance.rawValue, replacing: oldValue.rawValue, for: .settingsAppearance) }
     }
 
     /// Whether Settings and the other windows you open put Thaw in the Dock.
@@ -116,18 +101,12 @@ final class GeneralSettings: SettingsURIHandling {
 
     /// Where a right click on the Thaw icon opens its pane: under the icon, or as a sidebar.
     var iconPanePlacement = PanelPlacement.underIcon {
-        didSet {
-            guard oldValue != iconPanePlacement else { return }
-            Defaults.set(iconPanePlacement.rawValue, forKey: .iconPanePlacement)
-        }
+        didSet { Defaults.save(iconPanePlacement.rawValue, replacing: oldValue.rawValue, for: .iconPanePlacement) }
     }
 
     /// Whether a right click on the Thaw icon opens the menu rather than the pane.
     var rightClickOpensMenu = Defaults.DefaultValue.rightClickOpensMenu {
-        didSet {
-            guard oldValue != rightClickOpensMenu else { return }
-            Defaults.set(rightClickOpensMenu, forKey: .rightClickOpensMenu)
-        }
+        didSet { Defaults.save(rightClickOpensMenu, replacing: oldValue, for: .rightClickOpensMenu) }
     }
 
     /// The Right-click choice. Choosing the menu keeps the pane's placement for when the pane is chosen again.
@@ -146,26 +125,17 @@ final class GeneralSettings: SettingsURIHandling {
 
     /// Hide application menus when needed to fit menu bar items.
     var hideApplicationMenus = Defaults.DefaultValue.hideApplicationMenus {
-        didSet {
-            guard oldValue != hideApplicationMenus else { return }
-            Defaults.set(hideApplicationMenus, forKey: .hideApplicationMenus)
-        }
+        didSet { Defaults.save(hideApplicationMenus, replacing: oldValue, for: .hideApplicationMenus) }
     }
 
     var enableSecondaryContextMenu = Defaults.DefaultValue.enableSecondaryContextMenu {
-        didSet {
-            guard oldValue != enableSecondaryContextMenu else { return }
-            Defaults.set(enableSecondaryContextMenu, forKey: .enableSecondaryContextMenu)
-        }
+        didSet { Defaults.save(enableSecondaryContextMenu, replacing: oldValue, for: .enableSecondaryContextMenu) }
     }
 
     /// Cover Finder titles while the desktop is frontmost, leaving the Apple menu and Finder state unchanged.
     /// See ApplicationMenuCover for why this differs from hideApplicationMenus.
     var enableDesktopMenuHiding = Defaults.DefaultValue.enableDesktopMenuHiding {
-        didSet {
-            guard oldValue != enableDesktopMenuHiding else { return }
-            Defaults.set(enableDesktopMenuHiding, forKey: .enableDesktopMenuHiding)
-        }
+        didSet { Defaults.save(enableDesktopMenuHiding, replacing: oldValue, for: .enableDesktopMenuHiding) }
     }
 
     /// The thaw:// settings subscription.

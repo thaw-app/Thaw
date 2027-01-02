@@ -79,7 +79,7 @@ final class SpaceIndicatorExtra: NSObject {
 
     init(button: NSStatusBarButton, parentBundleIdentifier: String) {
         self.button = button
-        file = SpaceIndicatorChannel.file(in: SlotStandInChannel.folder(parent: parentBundleIdentifier))
+        file = SpaceIndicatorChannel.file(in: ExtraVisibilityChannel.folder(parent: parentBundleIdentifier))
         super.init()
         button.imagePosition = .noImage
         DistributedNotificationCenter.default().addObserver(

@@ -44,17 +44,13 @@ struct RuntimeSectionContextAdapterTests {
         #expect(adapter.experimentalSystemItemHiding == fullAvailable)
     }
 
-    @Test("Debug switches are read from the settings store")
-    func debugSwitches() {
+    @Test("The switch that follows reveals is read from the settings store")
+    func revealFollowingSwitch() {
         let appState = AppState()
         let adapter = makeAdapter(appState)
-        Defaults.set(true, forKey: .diagnosticRestrictionSceneProbes)
         Defaults.set(true, forKey: .enableExperimentalRevealSystemExtras)
-        #expect(adapter.diagnosticsEnabled)
         #expect(adapter.revealFollowingEnabled)
-        Defaults.set(false, forKey: .diagnosticRestrictionSceneProbes)
         Defaults.set(false, forKey: .enableExperimentalRevealSystemExtras)
-        #expect(!adapter.diagnosticsEnabled)
         #expect(!adapter.revealFollowingEnabled)
     }
 

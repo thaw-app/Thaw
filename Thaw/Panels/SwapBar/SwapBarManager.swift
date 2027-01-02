@@ -182,16 +182,16 @@ final class SwapBarPanel: NSPanel {
     }
 
     func present(_ rootView: SwapBarView) {
-        if let existing = contentView as? SwapBarHostingView {
+        if let existing = contentView as? FirstMouseHostingView<AnyView> {
             existing.rootView = AnyView(rootView.thawTextSize())
         } else {
-            contentView = SwapBarHostingView(rootView: AnyView(rootView.thawTextSize()))
+            contentView = FirstMouseHostingView(rootView: AnyView(rootView.thawTextSize()))
         }
     }
 }
 
 /// Accepts the first click, so a press acts before the panel is key.
-private final class SwapBarHostingView: NSHostingView<AnyView> {
+final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool {
         true
     }

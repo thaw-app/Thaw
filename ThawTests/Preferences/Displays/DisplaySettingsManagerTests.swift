@@ -16,15 +16,6 @@ import Testing
 struct DisplaySettingsManagerTests {
     private static let uuid = "TEST-DISPLAY-UUID"
 
-    /// A manager that starts from an empty saved dictionary, so the system's
-    /// own spacing value never seeds anything.
-    private func makeManager(
-        configurations: [String: DisplayThawBarConfiguration] = [:]
-    ) throws -> DisplaySettingsManager {
-        try Defaults.set(JSONEncoder().encode(configurations), forKey: .displayThawBarConfigurations)
-        return DisplaySettingsManager()
-    }
-
     private func stored<T: Decodable>(_ type: T.Type, _ key: Defaults.Key) throws -> T {
         try JSONDecoder().decode(type, from: #require(Defaults.data(forKey: key)))
     }
@@ -41,7 +32,7 @@ struct DisplaySettingsManagerTests {
         Defaults.set(false, forKey: .confirmSpacingRelaunch)
         Defaults.set(SpacingProfileSaveScope.allProfiles.rawValue, forKey: .unconfirmedSpacingProfileScope)
 
-        let manager = try makeManager(configurations: [Self.uuid: config])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: config])
 
         #expect(manager.configurations == [Self.uuid: config])
         #expect(manager.globalConfiguration == global)
@@ -54,7 +45,7 @@ struct DisplaySettingsManagerTests {
     @Test("Always-show inputs report the saved configurations and the wide-display rule, and follow the rule")
     func alwaysShowInputsFollowTheRule() throws {
         let config = DisplayThawBarConfiguration.defaultConfiguration.withUseThawBar(true)
-        let manager = try makeManager(configurations: [Self.uuid: config])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: config])
         manager.wideDisplayRule.isEnabled = true
         manager.wideDisplayRule.minimumWidth = 3000
 
@@ -85,7 +76,7 @@ struct DisplaySettingsManagerTests {
 
     @Test("Each setting writes through to Defaults when it changes")
     func persistsChanges() throws {
-        let manager = try makeManager()
+        let manager = try DisplaySettingsManager.saved()
         let config = DisplayThawBarConfiguration.defaultConfiguration.withAlwaysShowHiddenItems(true)
 
         manager.configurations = [Self.uuid: config]
@@ -115,7 +106,7 @@ struct DisplaySettingsManagerTests {
     @Test("A configuration that cannot be encoded is reported and leaves the stored value")
     func unencodableConfigurationIsReported() throws {
         let good = DisplayThawBarConfiguration.defaultConfiguration.withGridColumns(6)
-        let manager = try makeManager(configurations: [Self.uuid: good])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: good])
         let unencodable = DisplayThawBarConfiguration(
             useThawBar: false,
             thawBarLocation: .dynamic,
@@ -138,7 +129,7 @@ struct DisplaySettingsManagerTests {
     @Test("A display with no entry of its own resolves to the template")
     func resolution() throws {
         let own = DisplayThawBarConfiguration.defaultConfiguration.withUseThawBar(true)
-        let manager = try makeManager(configurations: [Self.uuid: own])
+        let manager = try DisplaySettingsManager.saved(configurations: [Self.uuid: own])
         manager.globalConfiguration = DisplayThawBarConfiguration.defaultConfiguration.withGridColumns(9)
 
         #expect(manager.configuration(forUUID: Self.uuid) == own)
@@ -152,7 +143,7 @@ struct DisplaySettingsManagerTests {
 
     @Test("Updating a display starts from its resolved configuration")
     func updateConfiguration() throws {
-        let manager = try makeManager()
+        let manager = try DisplaySettingsManager.saved()
         manager.globalConfiguration = DisplayThawBarConfiguration.defaultConfiguration.withGridColumns(5)
         manager.updateConfiguration(forDisplayUUID: Self.uuid) { $0.withUseThawBar(true) }
         #expect(manager.configurations[Self.uuid]?.useThawBar == true)
@@ -161,7 +152,7 @@ struct DisplaySettingsManagerTests {
 
     @Test("Apply to all copies the template onto every known display, connected or not")
     func applyGlobalToAll() throws {
-        let manager = try makeManager()
+        let manager = try DisplaySettingsManager.saved()
         manager.knownDisplays = ["OFFLINE": KnownDisplay(name: "Offline", hasNotch: false)]
         manager.globalConfiguration = DisplayThawBarConfiguration.defaultConfiguration.withThawBarLayout(.grid)
 
@@ -175,7 +166,7 @@ struct DisplaySettingsManagerTests {
 
     @Test("Known displays that are not connected are listed after connected ones")
     func displaysList() throws {
-        let manager = try makeManager()
+        let manager = try DisplaySettingsManager.saved()
         manager.knownDisplays = [
             "Z": KnownDisplay(name: "Zeta", hasNotch: false),
             "Y": KnownDisplay(name: "Alpha", hasNotch: true),
@@ -201,14 +192,14 @@ struct DisplaySettingsManagerTests {
 
     @Test("The wide display rule turns always-show on somewhere")
     func alwaysShowAnywhere() throws {
-        let manager = try makeManager()
+        let manager = try DisplaySettingsManager.saved()
         manager.wideDisplayRule.isEnabled = true
         #expect(manager.isAlwaysShowEnabledOnAnyDisplay)
     }
 
     @Test("Assigning configurations as write-only clears the reason afterwards")
     func assignWriteOnly() throws {
-        let manager = try makeManager()
+        let manager = try DisplaySettingsManager.saved()
         let config = DisplayThawBarConfiguration.defaultConfiguration.withItemSpacingOffset(3)
         manager.assignConfigurations([Self.uuid: config], writeOnly: true)
         #expect(manager.configurations[Self.uuid] == config)
@@ -219,7 +210,7 @@ struct DisplaySettingsManagerTests {
 
     @Test("A display change with no app state applies nothing")
     func displayChangeWithoutAppState() throws {
-        let manager = try makeManager()
+        let manager = try DisplaySettingsManager.saved()
         manager.lastAppliedActiveDisplayUUID = "stale"
         manager.applySpacingForDisplayChange()
         #expect(manager.lastAppliedActiveDisplayUUID == "stale", "without an app state nothing is applied")

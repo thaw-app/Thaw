@@ -132,20 +132,6 @@ struct AccessRefusersTests {
         #expect(await MenuBarItemAXProvider.persistentAccessRefusers(running: [first, second], now: later, in: refusals, read: read).isEmpty)
     }
 
-    @Test("Reading an app's extras bar the raw way records how it answered")
-    @MainActor
-    func rawReadIsRecorded() async {
-        // The test process has no extras bar, so the read never succeeds; a refusal is recorded as one.
-        let result = MenuBarItemAXProvider.recordedExtrasBarRead(pid: getpid(), in: refusals)
-        #expect(result != .success)
-        let later = ContinuousClock.now + AccessRefusalRecovery.minimumDuration
-        let refusers = await MenuBarItemAXProvider.persistentAccessRefusers(
-            running: [getpid()], now: later, in: refusals, read: { _ in result }
-        )
-        #expect(refusers.isEmpty, "One app is never enough")
-        #expect(!MenuBarAXSubprocess.helperIsTrusted)
-    }
-
     @Test("The helper counts as trusted only after a trusted answer, and not after an untrusted one")
     func helperTrust() {
         var policy = UntrustedHelperPolicy()

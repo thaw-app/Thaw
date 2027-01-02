@@ -1,5 +1,5 @@
 //
-//  SeamConstants.swift
+//  Constants+MenuBarTuning.swift
 //  Project: Thaw
 //
 //  Copyright (Thaw) © 2026 Toni Förster
@@ -8,16 +8,15 @@
 import Foundation
 import MenuBarModel
 
-/// Seam: lines 66-135 of Thaw's Utilities/Constants.swift (MenuBarTuning), extended onto the
-/// shared Constants so Thaw's other members, which pull in ThawUI and Info.plist, stay out.
-nonisolated extension MenuBarModel.Constants {
+nonisolated extension Constants {
+    /// Tuned values for the macOS 27 MenuBarAgent/assertion implementation.
+    /// Keeping them together makes capture and overlay behavior auditable as a
+    /// single operating-system compatibility policy.
     enum MenuBarTuning {
         static let imageCaptureObserverDebounceMilliseconds = 200
-        /// Inner (leading) breathing room for the split trailing pill on
-        /// macOS 27. The AX item frame starts the rounded cap flush with the
-        /// glyph border, so without this the leftmost icons are clipped by the
-        /// curve; it must clear the cap radius (~half the bar height).
-        static let trailingPillLeadingInnerMargin: CGFloat = 7
+        /// Gives the first status icon room inside a rounded split pill
+        /// and balances it against the outer space after the last icon.
+        static let trailingPillLeadingInnerMargin: CGFloat = 10
 
         // MARK: Startup
 

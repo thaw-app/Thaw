@@ -267,9 +267,7 @@ extension SettingsAppFeature {
                 SettingsItemsLink.colors: { relay.isListening ? colors().flatMap(SettingsLinkPayload.encode) : nil },
             ],
             commands: [
-                SettingsItemsLink.listen: { payload in
-                    SettingsLinkPayload.decode(SettingsProcessCaptureDemand.self, from: payload).map(relay.listen)
-                },
+                SettingsItemsLink.listen: SettingsLinkPayload.reading(SettingsProcessCaptureDemand.self, relay.listen),
                 SettingsItemsLink.sampleColors: { payload in
                     relay.sampleColors(for: SettingsLinkPayload.decode(CGDirectDisplayID.self, from: payload))
                 },

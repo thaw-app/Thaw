@@ -19,28 +19,9 @@
     struct SettingsPagePreviewTests {
         private static let size = CGSize(width: 760, height: 720)
 
-        /// A scratch suite and profiles folder, removed after body.
-        private func withScratch(_ body: (_ suite: String, _ profiles: URL) async throws -> Void) async rethrows {
-            let suite = ScratchDefaults.name("settings-previews")
-            let profiles = FileManager.default.temporaryDirectory
-                .appending(path: "ThawTestProfiles/\(UUID().uuidString)", directoryHint: .isDirectory)
-            defer {
-                ScratchDefaults.remove(suite)
-                try? FileManager.default.removeItem(at: profiles)
-            }
-            try await body(suite, profiles)
-        }
-
-        /// Runs body, which must not suspend, and puts the settings link back after it.
-        private func withPreviewLink<T>(_ body: () -> T) -> T {
-            let previous = SettingsRemote.current
-            defer { SettingsRemote.current = previous }
-            return body()
-        }
-
         @Test("A preview app state keeps settings, profiles, spacing and the settings link away from the Mac")
         func appStateIsIsolated() async throws {
-            try await withScratch { suite, profiles in
+            try await withPreviewScratch { suite, profiles in
                 let original = Defaults.store
                 let key = Defaults.Key.lastSettingsPane.rawValue
                 let (appState, linked, presentation) = withPreviewLink {
@@ -63,7 +44,7 @@
 
         @Test("A new preview app state starts from empty settings and profiles")
         func leftoversAreDiscarded() async throws {
-            try await withScratch { suite, profiles in
+            try await withPreviewScratch { suite, profiles in
                 _ = withPreviewLink { SettingsPreviewApp.make(suiteName: suite, profilesDirectory: profiles) }
                 Defaults.set("old preview", forKey: .lastSettingsPane)
                 let leftover = profiles.appending(path: "leftover.json")
@@ -78,7 +59,7 @@
 
         @Test("The Displays and Thaw Bar previews show their tabs and controls")
         func pagesDraw() async {
-            await withScratch { suite, profiles in
+            await withPreviewScratch { suite, profiles in
                 let displays = render {
                     SettingsPagePreview(
                         suiteName: suite,
@@ -103,7 +84,7 @@
 
         @Test("A page's @AppStorage controls use the preview's own suite")
         func appStorageIsIsolated() async {
-            await withScratch { suite, profiles in
+            await withPreviewScratch { suite, profiles in
                 let page = render {
                     SettingsPagePreview(
                         suiteName: suite,
@@ -118,8 +99,8 @@
 
         @Test("After another preview starts, a page's @AppStorage controls still read what its app state reads")
         func appStorageFollowsTheAppState() async {
-            await withScratch { firstSuite, firstProfiles in
-                await withScratch { secondSuite, secondProfiles in
+            await withPreviewScratch { firstSuite, firstProfiles in
+                await withPreviewScratch { secondSuite, secondProfiles in
                     let firstText = DrawnText()
                     let first = render {
                         SettingsPagePreview(

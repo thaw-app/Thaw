@@ -90,7 +90,7 @@ private struct LayoutSelectionGroupingSection: View {
 }
 
 /// Show When Its Icon Changes for one item.
-private struct LayoutItemAlertRevealToggle: View {
+struct LayoutItemAlertRevealToggle: View {
     let identifier: String
 
     var body: some View {
@@ -285,29 +285,19 @@ private struct LayoutItemAppSection: View {
         ThawSection("App") {
             if details.isPartOfMacOS {
                 Text("Part of macOS")
-            } else if details.isPartOfThaw {
-                LabeledContent {
-                    Text(details.isRunning ? "Running" : "Not running")
-                        .foregroundStyle(.secondary)
-                } label: {
-                    Label {
-                        Text("Part of \(Constants.displayName)")
-                    } icon: {
-                        Image(nsImage: NSApp.applicationIconImage)
-                            .resizable()
-                            .frame(width: 16, height: 16)
-                    }
-                }
             } else {
+                let icon = details.isPartOfThaw ? NSApp.applicationIconImage : details.url.map { NSWorkspace.shared.icon(forFile: $0.path) }
                 LabeledContent {
                     Text(details.isRunning ? "Running" : "Not running")
                         .foregroundStyle(.secondary)
                 } label: {
                     Label {
-                        Text(verbatim: details.name ?? String(localized: "Unknown app"))
+                        details.isPartOfThaw
+                            ? Text("Part of \(Constants.displayName)")
+                            : Text(verbatim: details.name ?? String(localized: "Unknown app"))
                     } icon: {
-                        if let url = details.url {
-                            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                        if let icon {
+                            Image(nsImage: icon)
                                 .resizable()
                                 .frame(width: 16, height: 16)
                         } else {
@@ -315,7 +305,7 @@ private struct LayoutItemAppSection: View {
                         }
                     }
                 }
-                if let url = details.url {
+                if !details.isPartOfThaw, let url = details.url {
                     ThawActionGroup {
                         Button("Open App") {
                             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())

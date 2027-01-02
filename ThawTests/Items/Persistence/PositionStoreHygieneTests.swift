@@ -90,7 +90,7 @@ struct PositionStoreHygieneTests {
     func pruneCurrentStoreWritesTheFreshRead() throws {
         let defaults = try #require(suites.make())
         let misspelled = "module:com.apple.menuextra.controlcenter-BentoBox-12"
-        let fake = FakeStore(reads: [
+        let fake = TablePositionStore(queuedReads: [
             [misspelled: 1, "module:Clock": 2],
             // The host moved Clock between the two reads.
             [misspelled: 1, "module:Clock": 9],
@@ -108,7 +108,7 @@ struct PositionStoreHygieneTests {
     @Test("An empty re-read is treated as a failed read and nothing is written")
     func emptyReReadWritesNothing() throws {
         let defaults = try #require(suites.make())
-        let fake = FakeStore(reads: [["module:com.apple.menuextra.controlcenter-BentoBox-12": 1], [:]])
+        let fake = TablePositionStore(queuedReads: [["module:com.apple.menuextra.controlcenter-BentoBox-12": 1], [:]])
 
         PositionStoreHygiene.pruneCurrentStore(
             permit: .unsequenced("hygiene test"),
@@ -118,75 +118,6 @@ struct PositionStoreHygieneTests {
 
         #expect(fake.writes.isEmpty)
     }
-}
-
-/// Answers each read with the next table in line and records every write.
-@MainActor
-private final class FakeStore: MenuBarPositionStoring {
-    private var reads: [[String: Int]]
-    private(set) var writes: [[String: Int]] = []
-
-    init(reads: [[String: Int]]) {
-        self.reads = reads
-    }
-
-    func readPositions() -> [String: Int] {
-        reads.isEmpty ? [:] : reads.removeFirst()
-    }
-
-    func currentPositions() -> [String: Int] {
-        [:]
-    }
-
-    func writePositions(_ positions: [String: Int]) {
-        writes.append(positions)
-    }
-
-    func resolveKey(
-        for _: MenuBarItem, existingKeys _: [String], positions _: [String: Int], liveItems _: [MenuBarItem]
-    ) -> String? {
-        nil
-    }
-
-    func parseStatusKey(_: String) -> PositionStatusKey? {
-        nil
-    }
-
-    func isParkedWeight(_: Int) -> Bool {
-        false
-    }
-
-    func isProvenAbsent(_: String) -> Bool {
-        false
-    }
-
-    func move(
-        item _: MenuBarItem, to _: MoveDestination, liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool
-    ) -> Bool {
-        false
-    }
-
-    func applyOrder(desiredOrder _: [String], liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool) -> [String] {
-        []
-    }
-
-    func respaceOrder(desiredOrder _: [String], liveItems _: [MenuBarItem], experimentalSystemItemHiding _: Bool) -> [String] {
-        []
-    }
-
-    func breakTiedSiblingWeights(liveItems _: [MenuBarItem]) -> [String] {
-        []
-    }
-
-    func applyControlItemOrder(desiredOrder _: [MenuBarItem], opaqueVisibleKeys _: [String], liveItems _: [MenuBarItem]) -> [String] {
-        []
-    }
-
-    func recordAbsenceEvidence(seen _: Set<String>, blank _: Set<String>) -> Set<String> {
-        []
-    }
-
-    func resetAbsenceEvidence() {}
 }
 
 @MainActor

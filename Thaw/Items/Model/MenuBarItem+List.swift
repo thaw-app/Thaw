@@ -1,5 +1,5 @@
 //
-//  SeamMenuBarItem.swift
+//  MenuBarItem+List.swift
 //  Project: Thaw
 //
 //  Copyright (Thaw) © 2026 Toni Förster
@@ -11,9 +11,6 @@ import PlatformRuntimeKit
 import ThawAXProvider
 
 typealias MenuBarItem = MenuBarModel.MenuBarItem
-
-// Seam: Thaw's Items/Model/MenuBarItem.swift without displayName, isUserActionable and customName
-// (spacer, group-folder, stand-in and Defaults dependencies). The List extension below is verbatim.
 
 // MARK: - MenuBarItem List
 

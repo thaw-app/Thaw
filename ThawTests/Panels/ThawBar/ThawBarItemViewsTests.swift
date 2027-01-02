@@ -48,31 +48,11 @@ struct ThawBarItemViewsTests {
     }
 
     private func mouse(_ type: NSEvent.EventType, in window: NSWindow, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
-        try #require(NSEvent.mouseEvent(
-            with: type,
-            location: NSPoint(x: 20, y: 20),
-            modifierFlags: flags,
-            timestamp: 0,
-            windowNumber: window.windowNumber,
-            context: nil,
-            eventNumber: 0,
-            clickCount: 1,
-            pressure: 1
-        ))
+        try TestEvents.mouse(type, at: NSPoint(x: 20, y: 20), window: window.windowNumber, flags: flags)
     }
 
     private func entered(in window: NSWindow) throws -> NSEvent {
-        try #require(NSEvent.enterExitEvent(
-            with: .mouseEntered,
-            location: NSPoint(x: 20, y: 20),
-            modifierFlags: [],
-            timestamp: 0,
-            windowNumber: window.windowNumber,
-            context: nil,
-            eventNumber: 0,
-            trackingNumber: 0,
-            userData: nil
-        ))
+        try TestEvents.crossing(.mouseEntered, at: NSPoint(x: 20, y: 20), window: window.windowNumber)
     }
 
     @Test("A quick press and release clicks with the matching button")
@@ -264,10 +244,7 @@ struct ThawBarItemViewsTests {
         try #require(views.map(\.item.title) == ["Alpha", "Beta", "Gamma"])
         let place = views[to].convert(views[to].bounds, to: nil)
         for (offset, isAfter) in [(CGFloat(6), false), (-6, true)] {
-            let release = try #require(NSEvent.mouseEvent(
-                with: .leftMouseUp, location: CGPoint(x: place.midX, y: place.midY + offset), modifierFlags: .command, timestamp: 0,
-                windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-            ))
+            let release = try TestEvents.mouse(.leftMouseUp, at: CGPoint(x: place.midX, y: place.midY + offset), flags: .command)
             let target = try #require(views[from].arrangingTarget(for: release))
             #expect(target.0 === views[to])
             #expect(target.1 == isAfter)
@@ -402,26 +379,16 @@ struct ThawBarItemClickViewTests {
     func pressThenRelease() throws {
         var clicks = 0
         var pressed: [Bool] = []
-        let item = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.press"), title: "Press", instanceIndex: 0),
-            windowID: 3, ownerPID: 42, sourcePID: 42,
-            bounds: CGRect(x: 0, y: 0, width: 22, height: 22), title: "Press", isOnScreen: true
-        )
+        let item = ItemsFixture.item("Press", bundle: "com.example.press", x: 0, width: 22, height: 22, windowID: 3, ownerPID: 42, sourcePID: 42)
         let view = ThawBarItemClickView.Represented(
             item: item, name: "Press", tooltipDelay: 1,
             leftClickAction: { clicks += 1 }, rightClickAction: { /* Not exercised here. */ },
             onHover: { _ in /* Not exercised here. */ }
         )
         view.onPress = { pressed.append($0) }
-        func event(_ type: NSEvent.EventType) throws -> NSEvent {
-            try #require(NSEvent.mouseEvent(
-                with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
-                context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-            ))
-        }
-        try view.mouseDown(with: event(.leftMouseDown))
-        try view.mouseDragged(with: event(.leftMouseDragged))
-        try view.mouseUp(with: event(.leftMouseUp))
+        try view.mouseDown(with: TestEvents.mouse(.leftMouseDown))
+        try view.mouseDragged(with: TestEvents.mouse(.leftMouseDragged))
+        try view.mouseUp(with: TestEvents.mouse(.leftMouseUp))
         #expect(pressed == [true, false])
         #expect(clicks == 1)
     }

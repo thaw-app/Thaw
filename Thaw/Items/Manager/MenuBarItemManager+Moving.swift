@@ -1315,17 +1315,6 @@ extension MenuBarItemManager {
         }
         let isUserInitiated = reason.isUserInitiated
 
-        // Drags warp the cursor, so wait briefly for the hand to go idle.
-        // Once per pass and bounded, so a pending edit cannot stall.
-        if SectionOrderApply.shouldWaitForInputPause(prefersPositionWrites: menuBarAgentIgnoresPreferredPositions) {
-            let paused = await waitForUserToPauseInput(timeout: SectionOrderApply.inputPauseTimeout)
-            if !paused {
-                MenuBarItemManager.diagLog.info(
-                    "macOS 27 section order: user input never idled within the pause bound; proceeding"
-                )
-            }
-        }
-
         // Tracks whether any item actually moved this pass, so the layout UI's
         // screen capture is refreshed only when the bar changed, not on every
         // idle reconcile (each macOS 27 capture is a heavy full screenshot).
@@ -1348,17 +1337,17 @@ extension MenuBarItemManager {
                 visibleOverride: visibleOrderOverride,
                 sectionOf: { self.isOutForNow($0) ? nil : controller.section(for: $0) }
             )
-            guard SectionOrderApply.sectionNeedsOrdering(desiredOrderCount: desiredOrder.count) else {
+            guard desiredOrder.count > 1 else {
                 continue
             }
 
             // Visible takes its items from the wait below, so a full read here is thrown away.
-            var liveItems = SectionOrderApply.waitsForVisibleMembers(section: section) ? [] : await MenuBarItem.getMenuBarItems()
+            var liveItems = section == .visible ? [] : await MenuBarItem.getMenuBarItems()
 
             // A newcomer from a hidden section can take seconds to republish,
             // and one missing from the snapshot keeps its far-side weight.
             // Wait, bounded, until every visible member is live.
-            if SectionOrderApply.waitsForVisibleMembers(section: section) {
+            if section == .visible {
                 let republished = await awaitVisibleMembersRepublished(desiredOrder: desiredOrder)
                 liveItems = republished.liveItems
                 desiredOrder = VisibleOrderCompletion.completed(
@@ -1389,7 +1378,7 @@ extension MenuBarItemManager {
             didReorder = didReorder || write.didReorder
 
             // A write-only reason never drags at all; the write above is enough.
-            if !SectionOrderApply.shouldDragAfterWrite(isPositionWriteOnly: reason.isPositionWriteOnly) {
+            if reason.isPositionWriteOnly {
                 continue
             }
 
@@ -1534,7 +1523,7 @@ extension MenuBarItemManager {
 
             // Check residue without dragging it. An incomplete plan never
             // reaches this success-path check.
-            if SectionOrderApply.shouldCheckResidue(planIsComplete: plannedQueue?.isComplete),
+            if plannedQueue?.isComplete == true,
                let residue = MenuBarLayoutPlannerProvider.current.nextAchievableOrderMove(
                    items: plannableItems(in: liveItems),
                    desiredOrder: desiredOrder,
@@ -1550,7 +1539,7 @@ extension MenuBarItemManager {
 
         // The capture key ignores position and the live loop skips ticks near a
         // move, so poke it or the layout UI keeps the pre-reorder screenshot.
-        if SectionOrderApply.shouldRefreshImages(didReorder: didReorder) {
+        if didReorder {
             await host.refreshImagesAfterReorder()
         }
     }
@@ -1583,8 +1572,7 @@ extension MenuBarItemManager {
                 else { return nil }
                 return String(screen.displayID)
             },
-            isConvergenceBudgetExhausted: { [weak self] in self?.isConvergenceBudgetExhausted() ?? false },
-            prefersPositionWrites: menuBarAgentIgnoresPreferredPositions
+            positionStoreUnavailable: menuBarAgentIgnoresPreferredPositions
         )) else { return false }
         switch rejection {
         case .cancelled, .revealMismatch:
@@ -1613,9 +1601,9 @@ extension MenuBarItemManager {
             MenuBarItemManager.diagLog.info(
                 "Skipping macOS 27 section order: application menu wraps past the notch on display \(displayID)"
             )
-        case .convergenceBudgetExhausted:
+        case .positionStoreUnavailable:
             MenuBarItemManager.diagLog.debug(
-                "Skipping macOS 27 section order: convergence budget exhausted"
+                "Skipping macOS 27 section order: the position store can't be read"
             )
         }
         return true
@@ -1753,8 +1741,7 @@ extension MenuBarItemManager {
             hidingUnsupported: plannedMove.item.tag.isHidingUnsupported ||
                 plannedMove.destination.targetItem.tag.isHidingUnsupported,
             agentOwned: plannedMove.item.tag.namespace == .menuBarAgent,
-            backingOff: moveFailures.isBackingOff(from: rememberedMove, desiredOrder: desiredOrder),
-            usesPlan: true
+            backingOff: moveFailures.isBackingOff(from: rememberedMove, desiredOrder: desiredOrder)
         ))
         switch skip?.reason {
         case .parked:

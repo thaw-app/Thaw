@@ -16,19 +16,6 @@ nonisolated enum DiagnosticLines {
         return "Screen parameters changed, \(screens.count) screen(s) connected: \(described.joined(separator: ", "))"
     }
 
-    /// Why a reveal's boundary check found an item out of its section, with the frames it compared.
-    static func boundaryRepair(
-        item: String,
-        itemX: CGFloat,
-        section: String,
-        hiddenDividerX: CGFloat,
-        alwaysHiddenDividerX: CGFloat?,
-        revealed: String
-    ) -> String {
-        "boundary repair: \(item) at x=\(itemX) is not in \(section) (hidden divider x=\(hiddenDividerX), " +
-            "always hidden x=\(alwaysHiddenDividerX.map { "\($0)" } ?? "none"), revealed \(revealed))"
-    }
-
     /// The tiles a Layout row built, naming those drawn without a picture, so a missing icon can be told from a blank one.
     static func layoutTiles(section: String, tiles: [(name: String, hasPicture: Bool)]) -> String {
         let blank = tiles.filter { !$0.hasPicture }.map(\.name)
@@ -45,22 +32,6 @@ extension DiagnosticLines {
     /// The main display is the one holding the menu bar, not NSScreen.main, which follows the key window.
     static func screensChanged(_ screens: [NSScreen], mainDisplayID: CGDirectDisplayID = CGMainDisplayID()) -> String {
         screensChanged(screens.map { (id: $0.displayID, frame: $0.frame, isMain: $0.displayID == mainDisplayID) })
-    }
-
-    static func boundaryRepair(
-        _ item: MenuBarItem,
-        section: MenuBarSection.Name,
-        controlItems: ControlItemPair,
-        revealed: MenuBarSection.Name
-    ) -> String {
-        boundaryRepair(
-            item: item.logString,
-            itemX: item.bounds.midX,
-            section: section.logString,
-            hiddenDividerX: controlItems.hidden.bounds.midX,
-            alwaysHiddenDividerX: controlItems.alwaysHidden?.bounds.midX,
-            revealed: revealed.logString
-        )
     }
 
     /// Logs a Layout row's tiles when they differ from the last time that row was logged.

@@ -119,7 +119,7 @@ extension LayoutEditRunner {
                 // surfaced instead of only logged, otherwise the drag just snaps back
                 // and reads as the app ignoring it.
                 if let refusal = appState.menuBarManager.setSection(edit.target, items: members, atomically: true) {
-                    postGroupRefusal(refusal, of: members, in: sourceItems, to: edit.target)
+                    LayoutItemMoves.postGroupRefusal(refusal, of: members, in: sourceItems, to: edit.target, appState: appState)
                 } else {
                     LayoutSectionMoveUndo.registerGroupUndo(of: members, from: edit.source, to: edit.target, appState: appState)
                 }

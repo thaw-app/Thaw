@@ -10,8 +10,7 @@ import MenuBarModel
 import Testing
 @testable import Thaw
 
-/// What the section engine reads once the app state it was built from is gone,
-/// and how the scene probe finds Thaw's control items among fresh items.
+/// What the section engine reads once the app state it was built from is gone.
 @MainActor
 @Suite("Runtime section context adapter fallbacks", .serialized, .scratchDefaults)
 struct RuntimeSectionContextAdapterFallbackTests {
@@ -60,35 +59,5 @@ struct RuntimeSectionContextAdapterFallbackTests {
         let (adapter, released) = makeOrphanedAdapter(onScreen: [onScreen])
         try #require(released)
         #expect(adapter.lastOnScreenMenuBarItems().map(\.uniqueIdentifier) == [onScreen.uniqueIdentifier])
-    }
-
-    @Test("A control item is found by its accessibility title")
-    func controlItemByTitle() {
-        let adapter = RuntimeSectionContextAdapter(appState: AppState(), revealAttribution: RevealAttribution())
-        let other = item(namespace: "com.example.app", tagTitle: "Status", title: "Status")
-        let visible = item(namespace: "com.example.host", tagTitle: "Item-0", title: ControlItemIdentifier.visible.rawValue)
-        let found = adapter.controlItem(in: [other, visible], matching: .visible)
-        #expect(found?.uniqueIdentifier == visible.uniqueIdentifier)
-    }
-
-    @Test("A control item is found by the end of its layout identifier")
-    func controlItemByIdentifierSuffix() {
-        let adapter = RuntimeSectionContextAdapter(appState: AppState(), revealAttribution: RevealAttribution())
-        let hidden = item(namespace: "com.example.host", tagTitle: ControlItemIdentifier.hidden.rawValue, title: nil)
-        #expect(hidden.uniqueIdentifier.hasSuffix(":\(ControlItemIdentifier.hidden.rawValue)"))
-        let found = adapter.controlItem(in: [hidden], matching: .hidden)
-        #expect(found?.uniqueIdentifier == hidden.uniqueIdentifier)
-    }
-
-    @Test("Items that only resemble a control item are not taken for one")
-    func controlItemMissing() {
-        let adapter = RuntimeSectionContextAdapter(appState: AppState(), revealAttribution: RevealAttribution())
-        let lookalike = item(
-            namespace: "com.example.host",
-            tagTitle: "\(ControlItemIdentifier.hidden.rawValue).Copy",
-            title: "Thaw.ControlItem"
-        )
-        #expect(adapter.controlItem(in: [lookalike], matching: .hidden) == nil)
-        #expect(adapter.controlItem(in: [], matching: .visible) == nil)
     }
 }

@@ -29,6 +29,37 @@ struct NotShownOnBarTests {
         #expect(NotShownOnBar.looksNotShown(parked, among: [parked], screens: Self.screens))
     }
 
+    /// The lane partition on the first screen, with every live item measured at the width it has.
+    private static func partition(
+        _ items: [MenuBarItem],
+        live: [MenuBarItem]? = nil,
+        controlWidth: CGFloat = 31,
+        overflow: [CGRect] = [],
+        controlIsPeer: Bool = true,
+        fresh: Set<String>? = nil,
+        countsMissingAsFolded: Bool = false,
+        isConcealed: (MenuBarItem) -> Bool = { _ in false }
+    ) -> NotShownOnBar.VisibleLanePartition {
+        let live = live ?? items
+        return NotShownOnBar.partitionVisibleLane(
+            .init(
+                visibleLive: live,
+                allItems: items,
+                visibleControlWidth: controlWidth,
+                uidWidths: Dictionary(uniqueKeysWithValues: live.map { ($0.uniqueIdentifier, $0.bounds.width) }),
+                displayBounds: screens[0],
+                screens: screens,
+                overflowControlBounds: overflow,
+                isBarSettled: true,
+                includeVisibleControlPeer: controlIsPeer,
+                freshCanonicalUIDs: fresh,
+                countsMissingAsFolded: countsMissingAsFolded
+            ),
+            isAuthoredVisible: { _ in true },
+            isConcealed: isConcealed
+        )
+    }
+
     private func item(_ title: String, x: CGFloat, y: CGFloat = 3, width: CGFloat = 24, windowID: CGWindowID) -> MenuBarItem {
         ItemsFixture.item(title, x: x, y: y, width: width, windowID: windowID)
     }
@@ -131,7 +162,6 @@ struct NotShownOnBarTests {
 
     @Test("partitionVisibleLane separates seated, definite-parked, ambiguous-overlap, and concealed items")
     func partitionVisibleLaneSeparatesBuckets() {
-        let primaryDisplay = Self.screens[0]
         let seated = item("Medium", x: 1109, width: 68, windowID: 1)
         let wifi = item("WiFi", x: 1237, width: 22, windowID: 2)
         let parked = item("Wide", x: 905, width: 159, windowID: 3)
@@ -140,22 +170,8 @@ struct NotShownOnBarTests {
         let overlapB = item("OverlapB", x: 1405, width: 40, windowID: 6)
         let arrowBounds = [CGRect(x: 1047, y: 1, width: 18, height: 30)]
         let allItems = [seated, wifi, parked, concealed, overlapA, overlapB]
-        let uidWidths = Dictionary(uniqueKeysWithValues: allItems.map { ($0.uniqueIdentifier, $0.bounds.width) })
 
-        let partition = NotShownOnBar.partitionVisibleLane(
-            .init(
-                visibleLive: allItems,
-                allItems: allItems,
-                visibleControlWidth: 31,
-                uidWidths: uidWidths,
-                displayBounds: primaryDisplay,
-                screens: Self.screens,
-                overflowControlBounds: arrowBounds,
-                isBarSettled: true
-            ),
-            isAuthoredVisible: { _ in true },
-            isConcealed: { $0.windowID == concealed.windowID }
-        )
+        let partition = Self.partition(allItems, overflow: arrowBounds, isConcealed: { $0.windowID == concealed.windowID })
         #expect(partition.concealedCount == 1)
         #expect(partition.parkedItems.count == 1)
         #expect(partition.parkedItems.first?.measuredWidth == 159)
@@ -172,30 +188,13 @@ struct NotShownOnBarTests {
         let seated = item("Weather", x: 1200, width: 60, windowID: 1)
         let folded = item("Memory", x: 1088, width: 29, windowID: 2)
         let items = [seated, folded]
-        let partition = NotShownOnBar.partitionVisibleLane(
-            .init(
-                visibleLive: items,
-                allItems: items,
-                visibleControlWidth: 21,
-                uidWidths: Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0.bounds.width) }),
-                displayBounds: Self.screens[0],
-                screens: Self.screens,
-                overflowControlBounds: [],
-                isBarSettled: true,
-                includeVisibleControlPeer: false,
-                freshCanonicalUIDs: [MenuBarItemTag.canonicalPersistentIdentifier(seated.uniqueIdentifier)],
-                countsMissingAsFolded: arrowUp
-            ),
-            isAuthoredVisible: { _ in true },
-            isConcealed: { _ in false }
-        )
+        let partition = Self.partition(items, controlWidth: 21, controlIsPeer: false, fresh: [MenuBarItemTag.canonicalPersistentIdentifier(seated.uniqueIdentifier)], countsMissingAsFolded: arrowUp)
         #expect(partition.parkedItems.map(\.measuredWidth) == (arrowUp ? [29] : []))
         #expect(partition.seatedWidth == 81)
     }
 
     @Test("Recovered control geometry does not make a fresh seated item look overlapped when excluded from peers")
     func recoveredControlExcludedFromPeersKeepsSeatedItem() {
-        let primaryDisplay = Self.screens[0]
         let staleControl = ItemsFixture.item(
             MenuBarItemTag.visibleControlItem.title,
             tag: .visibleControlItem,
@@ -208,23 +207,8 @@ struct NotShownOnBarTests {
         let freshWiFi = item("WiFi", x: 1237, width: 22, windowID: 12)
         let allItems = [staleControl, freshMedium, freshWiFi]
         let visibleLive = [freshMedium, freshWiFi]
-        let uidWidths = [freshMedium.uniqueIdentifier: CGFloat(68), freshWiFi.uniqueIdentifier: CGFloat(22)]
 
-        let partition = NotShownOnBar.partitionVisibleLane(
-            .init(
-                visibleLive: visibleLive,
-                allItems: allItems,
-                visibleControlWidth: 31,
-                uidWidths: uidWidths,
-                displayBounds: primaryDisplay,
-                screens: Self.screens,
-                overflowControlBounds: [],
-                isBarSettled: true,
-                includeVisibleControlPeer: false
-            ),
-            isAuthoredVisible: { _ in true },
-            isConcealed: { _ in false }
-        )
+        let partition = Self.partition(allItems, live: visibleLive, controlIsPeer: false)
         #expect(partition.seatedWidth == 121)
         #expect(partition.seatedCanonicalUIDs.count == 2)
         #expect(partition.parkedItems.isEmpty)
@@ -236,7 +220,6 @@ struct NotShownOnBarTests {
         let onPrimary = item("Medium", x: 1109, width: 68, windowID: 1)
         let onSecondary = item("External", x: 3600, y: 295, width: 90, windowID: 2)
         let allItems = [onPrimary, onSecondary]
-        let uidWidths = [onPrimary.uniqueIdentifier: CGFloat(68), onSecondary.uniqueIdentifier: CGFloat(90)]
 
         #expect(NotShownOnBar.parkingEvidence(
             onSecondary,
@@ -245,20 +228,7 @@ struct NotShownOnBarTests {
             activeDisplayBounds: primaryDisplay
         ) == .otherDisplay)
 
-        let partition = NotShownOnBar.partitionVisibleLane(
-            .init(
-                visibleLive: allItems,
-                allItems: allItems,
-                visibleControlWidth: 31,
-                uidWidths: uidWidths,
-                displayBounds: primaryDisplay,
-                screens: Self.screens,
-                overflowControlBounds: [],
-                isBarSettled: true
-            ),
-            isAuthoredVisible: { _ in true },
-            isConcealed: { _ in false }
-        )
+        let partition = Self.partition(allItems)
         #expect(partition.seatedWidth == 99)
         #expect(partition.seatedCanonicalUIDs.count == 1)
         #expect(partition.parkedItems.isEmpty)
@@ -276,21 +246,7 @@ struct NotShownOnBarTests {
         #expect(NotShownOnBar.looksNotShown(narrowFolded, among: items, screens: Self.screens, overflowControlBounds: overflow))
         #expect(!NotShownOnBar.looksNotShown(seatedWide, among: items, screens: Self.screens, overflowControlBounds: overflow))
 
-        let uidWidths = Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0.bounds.width) })
-        let partition = NotShownOnBar.partitionVisibleLane(
-            .init(
-                visibleLive: items,
-                allItems: items,
-                visibleControlWidth: 31,
-                uidWidths: uidWidths,
-                displayBounds: Self.screens[0],
-                screens: Self.screens,
-                overflowControlBounds: overflow,
-                isBarSettled: true
-            ),
-            isAuthoredVisible: { _ in true },
-            isConcealed: { _ in false }
-        )
+        let partition = Self.partition(items, overflow: overflow)
         #expect(Set(partition.parkedItems.map(\.canonicalUID)) == [
             MenuBarItemTag.canonicalPersistentIdentifier(foldedMedium.uniqueIdentifier),
             MenuBarItemTag.canonicalPersistentIdentifier(narrowFolded.uniqueIdentifier),
@@ -312,23 +268,7 @@ struct NotShownOnBarTests {
             MenuBarItemTag.canonicalPersistentIdentifier(freshFolded.uniqueIdentifier),
             MenuBarItemTag.canonicalPersistentIdentifier(freshSeated.uniqueIdentifier),
         ]
-        let uidWidths = Dictionary(uniqueKeysWithValues: items.map { ($0.uniqueIdentifier, $0.bounds.width) })
-        let partition = NotShownOnBar.partitionVisibleLane(
-            .init(
-                visibleLive: items,
-                allItems: items,
-                visibleControlWidth: 31,
-                uidWidths: uidWidths,
-                displayBounds: Self.screens[0],
-                screens: Self.screens,
-                overflowControlBounds: overflow,
-                isBarSettled: true,
-                includeVisibleControlPeer: false,
-                freshCanonicalUIDs: freshUIDs
-            ),
-            isAuthoredVisible: { _ in true },
-            isConcealed: { _ in false }
-        )
+        let partition = Self.partition(items, overflow: overflow, controlIsPeer: false, fresh: freshUIDs)
         #expect(partition.parkedItems.map(\.canonicalUID) == [
             MenuBarItemTag.canonicalPersistentIdentifier(freshFolded.uniqueIdentifier),
         ])

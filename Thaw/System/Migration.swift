@@ -9,7 +9,7 @@ import Cocoa
 import MenuBarModel
 import ThawUI
 
-/// Updates older settings and removes data for retired features.
+/// Updates older settings.
 /// There are no Ice migrations: the app only reads its own defaults domain.
 @MainActor
 struct MigrationManager {
@@ -23,16 +23,11 @@ struct MigrationManager {
 extension MigrationManager {
     /// Runs every outstanding migration and logs whatever each one reported.
     func migrateAll() {
-        removeAXBridgeLogs()
         migrateSettings()
     }
 
     /// The migrations of stored settings, which settings imported from an older version need as a launch does.
     func migrateSettings(spaces: [Bridging.ManagedSpace] = Bridging.getManagedSpaces()) {
-        removeMenuBarHistory(from: Defaults.store)
-        removeReorderEditorFlag(from: Defaults.store)
-        removeShowClickedItemsOption(from: Defaults.store)
-        removeStatusMenuPanelOption(from: Defaults.store)
         migrateSearchPresentation(in: Defaults.store)
         migrateLastSettingsPane(in: Defaults.store)
         migrateZoomToTextSize(in: Defaults.store)
@@ -45,64 +40,6 @@ extension MigrationManager {
         ]
         for case let .failureAndLogError(error) in results {
             diagLog.error("Migration failed with error \(error)")
-        }
-    }
-}
-
-// MARK: - Remove Retired Menu Bar History
-
-extension MigrationManager {
-    func removeMenuBarHistory(from defaults: UserDefaults) {
-        defaults.removeObject(forKey: "EnableBarHygieneAudit")
-        defaults.removeObject(forKey: "MenuBarHygieneLedger")
-        defaults.removeObject(forKey: "LayoutSuggestions.dismissed.unusedItems")
-    }
-}
-
-// MARK: - Remove Retired Reorder Editor Flag
-
-extension MigrationManager {
-    /// The reorder editor is gone; Pop Out opens the Layout window instead.
-    static let reorderEditorFlagKey = "useReorderLayoutEditor"
-
-    func removeReorderEditorFlag(from defaults: UserDefaults) {
-        defaults.removeObject(forKey: Self.reorderEditorFlagKey)
-    }
-}
-
-// MARK: - Remove Retired Status Menu Panel Option
-
-extension MigrationManager {
-    /// "Panel instead of the status menu" is gone: the Thaw icon opens its menu.
-    static let statusMenuPanelOptionKey = "EnableControlItemPanel"
-
-    func removeStatusMenuPanelOption(from defaults: UserDefaults) {
-        defaults.removeObject(forKey: Self.statusMenuPanelOptionKey)
-    }
-}
-
-// MARK: - Remove Retired Show Clicked Items Option
-
-extension MigrationManager {
-    /// The Thaw Bar's "Show clicked items in the menu bar" is gone: an opened item is shown first either way.
-    static let showClickedItemsOptionKey = "OpenHiddenItemsInMenuBar"
-
-    func removeShowClickedItemsOption(from defaults: UserDefaults) {
-        defaults.removeObject(forKey: Self.showClickedItemsOptionKey)
-    }
-}
-
-// MARK: - Remove Retired AX Bridge Logs
-
-extension MigrationManager {
-    /// The AX bridge breadcrumb log is gone; nothing else would ever delete the files it left.
-    func removeAXBridgeLogs(
-        in directory: URL = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Logs/Thaw", isDirectory: true)
-    ) {
-        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        for file in files where file.lastPathComponent.hasPrefix("ax-bridge-") && file.pathExtension == "txt" {
-            try? FileManager.default.removeItem(at: file)
         }
     }
 }

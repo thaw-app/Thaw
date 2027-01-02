@@ -16,15 +16,15 @@ struct StrandedAlwaysHiddenDividerTests {
     private static let alwaysHidden = "status:Thaw::Thaw.ControlItem.AlwaysHidden"
     private static let hidden = "status:Thaw::Thaw.ControlItem.Hidden"
 
+    private static func reseated(dividers: [String] = [alwaysHidden], alwaysHiddenItems: [String] = [], hiddenSide: [String] = [hidden], in positions: [String: Int]) -> [String: Int] {
+        StrandedAlwaysHiddenDivider.reseatedWeights(
+            dividerKeys: dividers, alwaysHiddenItemKeys: alwaysHiddenItems, hiddenSideKeys: hiddenSide, in: positions, ascending: false
+        )
+    }
+
     @Test("The reported weights, Hidden 562 and Always Hidden 469, put the divider left of Hidden")
     func reportedWeights() {
-        let weights = StrandedAlwaysHiddenDivider.reseatedWeights(
-            dividerKeys: [Self.alwaysHidden],
-            alwaysHiddenItemKeys: [],
-            hiddenSideKeys: [Self.hidden],
-            in: [Self.alwaysHidden: 469, Self.hidden: 562],
-            ascending: false
-        )
+        let weights = Self.reseated(in: [Self.alwaysHidden: 469, Self.hidden: 562])
         #expect(weights == [Self.alwaysHidden: 662])
     }
 
@@ -62,56 +62,26 @@ struct StrandedAlwaysHiddenDividerTests {
             "status:Claude::Item-0": 454,
         ]
 
-        let weights = StrandedAlwaysHiddenDivider.reseatedWeights(
-            dividerKeys: [Self.alwaysHidden, staleAlwaysHidden],
-            alwaysHiddenItemKeys: [],
-            hiddenSideKeys: hiddenItems + [Self.hidden],
-            in: positions,
-            ascending: false
-        )
+        let weights = Self.reseated(dividers: [Self.alwaysHidden, staleAlwaysHidden], hiddenSide: hiddenItems + [Self.hidden], in: positions)
         #expect(weights == [Self.alwaysHidden: 937])
     }
 
     @Test("A divider already left of the Hidden section is not written")
     func normalOrder() {
-        let weights = StrandedAlwaysHiddenDivider.reseatedWeights(
-            dividerKeys: [Self.alwaysHidden],
-            alwaysHiddenItemKeys: [],
-            hiddenSideKeys: [Self.hidden],
-            in: [Self.alwaysHidden: 600, Self.hidden: 562],
-            ascending: false
-        )
+        let weights = Self.reseated(in: [Self.alwaysHidden: 600, Self.hidden: 562])
         #expect(weights.isEmpty)
     }
 
     @Test("A tie with the Hidden section says nothing about the side, so nothing is written")
     func equalWeights() {
-        let weights = StrandedAlwaysHiddenDivider.reseatedWeights(
-            dividerKeys: [Self.alwaysHidden],
-            alwaysHiddenItemKeys: [],
-            hiddenSideKeys: [Self.hidden],
-            in: [Self.alwaysHidden: 562, Self.hidden: 562],
-            ascending: false
-        )
+        let weights = Self.reseated(in: [Self.alwaysHidden: 562, Self.hidden: 562])
         #expect(weights.isEmpty)
     }
 
     @Test("Without a weight for the divider or for the Hidden section, nothing is written")
     func missingWeights() {
-        let withoutDivider = StrandedAlwaysHiddenDivider.reseatedWeights(
-            dividerKeys: [Self.alwaysHidden],
-            alwaysHiddenItemKeys: [],
-            hiddenSideKeys: [Self.hidden],
-            in: [Self.hidden: 562],
-            ascending: false
-        )
-        let withoutHidden = StrandedAlwaysHiddenDivider.reseatedWeights(
-            dividerKeys: [Self.alwaysHidden],
-            alwaysHiddenItemKeys: [],
-            hiddenSideKeys: [Self.hidden],
-            in: [Self.alwaysHidden: 469],
-            ascending: false
-        )
+        let withoutDivider = Self.reseated(in: [Self.hidden: 562])
+        let withoutHidden = Self.reseated(in: [Self.alwaysHidden: 469])
         #expect(withoutDivider.isEmpty)
         #expect(withoutHidden.isEmpty)
     }
@@ -119,26 +89,14 @@ struct StrandedAlwaysHiddenDividerTests {
     /// Turning Always Hidden off removes the divider but leaves its old row in the table.
     @Test("With Always Hidden off, the divider's leftover weight is not written")
     func alwaysHiddenOff() {
-        let weights = StrandedAlwaysHiddenDivider.reseatedWeights(
-            dividerKeys: [],
-            alwaysHiddenItemKeys: [],
-            hiddenSideKeys: [Self.hidden],
-            in: [Self.alwaysHidden: 469, Self.hidden: 562],
-            ascending: false
-        )
+        let weights = Self.reseated(dividers: [], in: [Self.alwaysHidden: 469, Self.hidden: 562])
         #expect(weights.isEmpty)
     }
 
     @Test("The divider lands between the Always Hidden items and the Hidden section")
     func staysRightOfAlwaysHiddenItems() {
         let alwaysHiddenItem = "status:Alfred::Item-0"
-        let weights = StrandedAlwaysHiddenDivider.reseatedWeights(
-            dividerKeys: [Self.alwaysHidden],
-            alwaysHiddenItemKeys: [alwaysHiddenItem],
-            hiddenSideKeys: [Self.hidden],
-            in: [alwaysHiddenItem: 900, Self.hidden: 562, Self.alwaysHidden: 469],
-            ascending: false
-        )
+        let weights = Self.reseated(alwaysHiddenItems: [alwaysHiddenItem], in: [alwaysHiddenItem: 900, Self.hidden: 562, Self.alwaysHidden: 469])
         #expect(weights == [Self.alwaysHidden: 731])
     }
 }

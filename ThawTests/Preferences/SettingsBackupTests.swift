@@ -280,13 +280,11 @@ struct SettingsBackupTests {
         let place = SettingsBackup.Place(defaults: Defaults.store, domain: name, profilesDirectory: scratch.folder.appending(path: "Migrated/Profiles"))
         let file = try scratch.writeFile(appVersion: "3.0.2", settings: [
             Defaults.Key.lastWhatsNewVersion.rawValue: "3.0.2",
-            MigrationManager.statusMenuPanelOptionKey: true,
         ])
 
         try SettingsBackup.importFile(at: file, into: place) { MigrationManager().migrateSettings(spaces: []) }
 
         #expect(Defaults.bool(forKey: .rightClickOpensMenu), "3.0's right click opened the menu, so the imported settings keep it")
-        #expect(Defaults.store.object(forKey: MigrationManager.statusMenuPanelOptionKey) == nil, "a retired option goes")
     }
 
     @Test("The suggested name says which Thaw and which day")

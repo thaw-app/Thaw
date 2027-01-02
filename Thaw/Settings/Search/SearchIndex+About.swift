@@ -20,8 +20,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "update, channel, beta, alpha, nightly, automatic, check, download",
                 comment: "Words that find the Update channel setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "about.replayOnboarding",
@@ -31,8 +30,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "onboarding, replay, tour, welcome, setup, permissions, intro",
                 comment: "Words that find the Show welcome screens again setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
     ]
 }

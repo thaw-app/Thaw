@@ -216,12 +216,8 @@ extension SettingsAppFeature {
                 LayoutSettingsLink.edits: { edits.progress.flatMap(SettingsLinkPayload.encode) },
             ],
             commands: [
-                LayoutSettingsLink.listen: { payload in
-                    SettingsLinkPayload.decode(Bool.self, from: payload).map(relay.listen)
-                },
-                LayoutSettingsLink.command: { payload in
-                    SettingsLinkPayload.decode(LayoutCommandLink.Message.self, from: payload).map(commands.run)
-                },
+                LayoutSettingsLink.listen: SettingsLinkPayload.reading(Bool.self, relay.listen),
+                LayoutSettingsLink.command: SettingsLinkPayload.reading(LayoutCommandLink.Message.self, commands.run),
             ],
             requests: [
                 LayoutSettingsLink.edit: { try await edits.answer($0) },

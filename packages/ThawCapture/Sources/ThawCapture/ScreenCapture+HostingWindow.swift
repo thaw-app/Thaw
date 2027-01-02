@@ -102,39 +102,6 @@ public extension ScreenCapture {
         return alpha.contains { $0 > 12 }
     }
 
-    static func logMenuBarHostingWindowCandidates(
-        displayID: CGDirectDisplayID,
-        reason: String
-    ) async {
-        guard isProbeLoggingEnabled() else {
-            return
-        }
-
-        let content: SCShareableContent
-        do {
-            content = try await getShareableContent()
-        } catch {
-            diagLog.error("hostingCandidates[\(reason)]: SCShareableContent failed: \(error)")
-            return
-        }
-
-        guard let display = content.displays.first(where: { $0.displayID == displayID }) else {
-            diagLog.warning("hostingCandidates[\(reason)]: display \(displayID) not found")
-            return
-        }
-
-        let candidates = menuBarHostingWindowCandidates(in: content, displayFrame: display.frame)
-        let descriptions = candidates
-            .sorted { $0.windowID < $1.windowID }
-            .map { window in
-                "wid=\(window.windowID) frame=\(NSStringFromRect(window.frame))"
-            }
-        diagLog.info(
-            "hostingCandidates[\(reason)]: displayID=\(displayID) " +
-                "count=\(candidates.count) \(descriptions.joined(separator: " | "))"
-        )
-    }
-
     internal static func captureMenuBarHostingWindowLocally(
         displayID: CGDirectDisplayID,
         visibilityGeneration: UInt64,

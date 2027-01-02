@@ -48,14 +48,8 @@ struct VisibleOrderCompletionTests {
     @Test("Thaw's Visible control is named even though it is not eligible for section order")
     func visibleControlIsNamed() {
         let a = item("com.example.a", windowID: 1, x: 100)
-        let control = MenuBarItem(
-            tag: .visibleControlItem,
-            windowID: 0xFFFF_FE01,
-            ownerPID: 100,
-            sourcePID: 100,
-            bounds: CGRect(x: 140, y: 0, width: 24, height: 24),
-            title: MenuBarItemTag.visibleControlItem.title,
-            isOnScreen: true
+        let control = ItemsFixture.item(
+            MenuBarItemTag.visibleControlItem.title, tag: .visibleControlItem, x: 140, windowID: 0xFFFF_FE01, sourcePID: 100
         )
         let b = item("com.example.b", windowID: 3, x: 180)
         let completed = VisibleOrderCompletion.completed(

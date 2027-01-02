@@ -108,7 +108,7 @@ final class ToolsAppLink {
             ],
             commands: [
                 ToolsLink.refresh: { [self] _ in refresh() },
-                ToolsLink.perform: { [self] in received($0) },
+                ToolsLink.perform: SettingsLinkPayload.reading(ToolsTaskRequest.self) { [self] in received($0) },
                 ToolsLink.relaunch: { [self] _ in app.relaunch() },
             ],
             requests: [
@@ -153,8 +153,7 @@ final class ToolsAppLink {
         }
     }
 
-    private func received(_ payload: Data) {
-        guard let request = SettingsLinkPayload.decode(ToolsTaskRequest.self, from: payload) else { return }
+    private func received(_ request: ToolsTaskRequest) {
         let earlier = running
         // One task at a time, in the order asked. A task runs to its end even when the settings
         // process has gone: half a restore is worse than a whole one.
@@ -257,21 +256,12 @@ extension SettingsChildFeature {
         let report = appState.settings.tools.appReport
         let moveMonitor = appState.itemManager.moveMonitor
         return SettingsChildFeature(statuses: [
-            ToolsLink.moves: { payload in
-                if let moves = SettingsLinkPayload.decode(MovePipelineMonitor.Snapshot.self, from: payload) {
-                    moveMonitor.show(moves)
-                }
-            },
-            ToolsLink.status: { payload in
-                guard let status = SettingsLinkPayload.decode(ToolsAppStatus.self, from: payload) else { return }
+            ToolsLink.moves: SettingsLinkPayload.reading(MovePipelineMonitor.Snapshot.self) { moveMonitor.show($0) },
+            ToolsLink.status: SettingsLinkPayload.reading(ToolsAppStatus.self) { status in
                 report.show(status)
                 followLog(status.logFile)
             },
-            ToolsLink.answer: { payload in
-                if let answer = SettingsLinkPayload.decode(ToolsTaskAnswer.self, from: payload) {
-                    report.received(answer)
-                }
-            },
+            ToolsLink.answer: SettingsLinkPayload.reading(ToolsTaskAnswer.self) { report.received($0) },
         ])
     }
 }

@@ -100,16 +100,12 @@ struct SettingsLinkHotkeysTests {
         SettingsHotkeysMirror(models: pages.models, remote: { [sent] in sent.remote })
     }
 
-    private func payload(_ value: some Encodable) throws -> Data {
-        try #require(SettingsLinkPayload.encode(value))
-    }
-
     private func bindings(_ feature: SettingsAppFeature) throws -> Link.Bindings {
         try #require(feature.statuses[Link.bindings]?().flatMap { SettingsLinkPayload.decode(Link.Bindings.self, from: $0) })
     }
 
     private func run(_ feature: SettingsAppFeature, _ name: String, _ value: some Encodable) throws {
-        try feature.commands[name]?(payload(value))
+        try feature.commands[name]?(linkPayload(value))
     }
 
     // MARK: Payloads
@@ -126,10 +122,10 @@ struct SettingsLinkHotkeysTests {
         let cleared = Link.Assignment(target: clockTarget, combination: nil)
         let recording = Link.Recording(target: Link.Target(kind: .profile, id: profileID.uuidString), isRecording: true)
 
-        #expect(try SettingsLinkPayload.decode(from: payload(bindings)) == bindings)
-        #expect(try SettingsLinkPayload.decode(from: payload(assigned)) == assigned)
-        #expect(try SettingsLinkPayload.decode(from: payload(cleared)) == cleared)
-        #expect(try SettingsLinkPayload.decode(from: payload(recording)) == recording)
+        #expect(try SettingsLinkPayload.decode(from: linkPayload(bindings)) == bindings)
+        #expect(try SettingsLinkPayload.decode(from: linkPayload(assigned)) == assigned)
+        #expect(try SettingsLinkPayload.decode(from: linkPayload(cleared)) == cleared)
+        #expect(try SettingsLinkPayload.decode(from: linkPayload(recording)) == recording)
     }
 
     // MARK: App side
@@ -234,7 +230,7 @@ struct SettingsLinkHotkeysTests {
         shown.actions[swapTarget.id] = Link.Binding(combination: optionA, isRegistered: true)
         shown.items["quit"] = Link.Binding(combination: controlB, isRegistered: false)
         shown.profiles[profileID.uuidString] = Link.Binding(combination: nil, isRegistered: false)
-        try status(payload(shown))
+        try status(linkPayload(shown))
 
         #expect(pages.swap.keyCombination == optionA)
         #expect(pages.swap.isEnabled)
@@ -248,13 +244,13 @@ struct SettingsLinkHotkeysTests {
         let quit = pages.items["quit"]
         shown.actions = [:]
         shown.items["quit"]?.isRegistered = true
-        try status(payload(shown))
+        try status(linkPayload(shown))
         #expect(pages.swap.keyCombination == nil)
         #expect(!pages.swap.isEnabled)
         #expect(pages.items["quit"] === quit, "A recorder keeps its hotkey")
         #expect(quit?.isEnabled == true)
 
-        try status(payload(Link.Bindings()))
+        try status(linkPayload(Link.Bindings()))
         status(Data("not bindings".utf8))
         #expect(Set(pages.items.keys) == [clockTarget.id])
         #expect(pages.profiles.isEmpty)
@@ -356,7 +352,7 @@ struct SettingsLinkHotkeysTests {
         var shown = Link.Bindings()
         shown.items[clockTarget.id] = Link.Binding(combination: controlB, isRegistered: true)
         shown.profiles[profileID.uuidString] = Link.Binding(combination: optionA, isRegistered: true)
-        try status(payload(shown))
+        try status(linkPayload(shown))
         #expect(appState.settings.hotkeys.hotkey(withAction: .toggleSwap)?.keyCombination == nil)
         #expect(appState.menuBarManager.itemHotkeys[clockTarget.id]?.keyCombination == controlB)
         #expect(appState.profileManager.profileHotkeys[profileID]?.keyCombination == optionA)

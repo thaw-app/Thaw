@@ -26,6 +26,19 @@ struct ObservedOrderRecordingTests {
         return cache
     }
 
+    private static let pair = [item(x: 100, windowID: 1), item(x: 160, windowID: 2)]
+    private let ids = Self.pair.map(\.uniqueIdentifier)
+
+    /// Mirrors the pair into a controller holding one Visible order while Thaw has another saved.
+    private func mirrorPair(held: [String], saved: [String], restoring: Bool = false) -> RecordingSectionController {
+        let controller = RecordingSectionController(order: [.visible: held])
+        let manager = MenuBarItemManager()
+        manager.savedSectionOrder = ["visible": saved]
+        manager.isRestoringItemOrder = restoring
+        manager.mirrorSavedSectionOrderIfSettled(from: Self.cache(visible: Self.pair), displays: Self.displays, controller: controller)
+        return controller
+    }
+
     @Test("Section keys map to section names and unknown keys are dropped")
     func keyMapping() {
         let mapped = OrderRecording.observedOrder(from: [
@@ -62,17 +75,7 @@ struct ObservedOrderRecordingTests {
 
     @Test("A mirror that equals both records commits nothing in the controller")
     func equalMirrorCommitsNothing() {
-        let items = [Self.item(x: 100, windowID: 1), Self.item(x: 160, windowID: 2)]
-        let ids = items.map(\.uniqueIdentifier)
-        let controller = RecordingSectionController(order: [.visible: ids])
-        let manager = MenuBarItemManager()
-        manager.savedSectionOrder = ["visible": ids]
-
-        manager.mirrorSavedSectionOrderIfSettled(
-            from: Self.cache(visible: items),
-            displays: Self.displays,
-            controller: controller
-        )
+        let controller = mirrorPair(held: ids, saved: ids)
 
         #expect(controller.sectionItemOrder[.visible] == ids)
         #expect(controller.observedCommits == 0)
@@ -80,35 +83,14 @@ struct ObservedOrderRecordingTests {
 
     @Test("A mirror Thaw already holds still reaches a controller that is behind")
     func equalToThawButBehindController() {
-        let items = [Self.item(x: 100, windowID: 1), Self.item(x: 160, windowID: 2)]
-        let ids = items.map(\.uniqueIdentifier)
-        let controller = RecordingSectionController(order: [.visible: ids.reversed()])
-        let manager = MenuBarItemManager()
-        manager.savedSectionOrder = ["visible": ids]
-
-        manager.mirrorSavedSectionOrderIfSettled(
-            from: Self.cache(visible: items),
-            displays: Self.displays,
-            controller: controller
-        )
+        let controller = mirrorPair(held: ids.reversed(), saved: ids)
 
         #expect(controller.sectionItemOrder[.visible] == ids)
     }
 
     @Test("A mirror the guards refuse records nothing")
     func refusedMirrorRecordsNothing() {
-        let items = [Self.item(x: 100, windowID: 1), Self.item(x: 160, windowID: 2)]
-        let ids = items.map(\.uniqueIdentifier)
-        let controller = RecordingSectionController(order: [.visible: ids])
-        let manager = MenuBarItemManager()
-        manager.savedSectionOrder = ["visible": ids.reversed()]
-        manager.isRestoringItemOrder = true
-
-        manager.mirrorSavedSectionOrderIfSettled(
-            from: Self.cache(visible: items),
-            displays: Self.displays,
-            controller: controller
-        )
+        let controller = mirrorPair(held: ids, saved: ids.reversed(), restoring: true)
 
         #expect(controller.observedOrders.isEmpty)
     }
