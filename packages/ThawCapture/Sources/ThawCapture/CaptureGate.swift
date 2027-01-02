@@ -25,13 +25,35 @@ final class CaptureGate: Sendable {
     /// Runs a screenshot, giving up on it and starting a pause once it takes longer than limit.
     func run<T: Sendable>(within limit: Duration, _ capture: @escaping @Sendable () async -> T?) async -> T? {
         guard remaining == nil else { return nil }
-        do {
-            return try await withAbandoningTimeout(limit, operation: capture)
-        } catch is TaskTimeoutError {
-            noteHang()
-            return nil
-        } catch {
-            return nil
+        return try? await screenshot(within: limit, capture)
+    }
+
+    /// Releases a cancelled caller promptly. The screenshot may still be
+    /// running, so its own task keeps the deadline and records a hang.
+    func screenshot<T: Sendable>(
+        within limit: Duration,
+        _ capture: @escaping @Sendable () async throws -> T
+    ) async throws -> T {
+        try Task.checkCancellation()
+        let result = OneShotContinuation<T, any Error>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                result.setContinuation(continuation)
+                guard !Task.isCancelled else { return }
+                Task {
+                    do {
+                        let image = try await withAbandoningTimeout(limit, operation: capture)
+                        result.settle(.success(image))
+                    } catch {
+                        if error is TaskTimeoutError {
+                            self.noteHang()
+                        }
+                        result.settle(.failure(error))
+                    }
+                }
+            }
+        } onCancel: {
+            result.settle(.failure(CancellationError()))
         }
     }
 

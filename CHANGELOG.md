@@ -24,10 +24,23 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.2.0-alpha.1] - 2027-01-01
+
+**macOS 27 only · Build 150**
+
+The first alpha of 3.2.0, with your Mac's readings in the menu bar and your own items in a panel. Includes everything in 3.1.0.
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
 ### New
 
+- Widgets can show live readings in the menu bar, each on its own: CPU, memory, network, battery, storage, docking station, sound, device batteries and local servers. Each one shows always or only when something needs your attention.
+- The Widgets icon shows your Mac's volume in live mode, and says when it's muted or fixed.
+- With Native hiding, each widget and the unified icon can go in its own section in Layout.
+- Settings › Widgets has everything the Widgets window had, with your Mac's readings at the top, one tab for the widgets and one for the unified icon, which you can turn off on its own. Clicking the Widgets icon opens it.
 - Your Items is one list for as many apps, files, links and Shortcuts as you like, in groups. All of it opens in a panel under the menu bar, with your battery's time left at the top.
-- Choose whether the CPU and network widgets update every 2 or 4 seconds, in Settings > Widgets.
+- Choose whether the CPU and network widgets update every 2 or 4 seconds, in Settings › Widgets.
 
 ### Changed
 
@@ -45,30 +58,11 @@ the items under New and Fixed.
 - Pressing Return in a group's name without changing it no longer erases the name.
 - Continue in the permissions window no longer makes macOS ask for Screen Recording when you haven't asked for it.
 - Layout loads your items without Screen Recording, and Pop Out Editor works before you choose Edit.
-
-## [3.2.0-alpha.1] - 2027-01-01
-
-**macOS 27 only · Build 150**
-
-The first alpha of 3.2.0, with your Mac's readings in the menu bar. Includes everything in 3.1.0.
-
-> [!WARNING]
-> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
-
-### New
-
-- Widgets can show live readings in the menu bar, each on its own: CPU, memory, network, battery, storage, docking station, sound, device batteries and local servers. Each one shows always or only when something needs your attention.
-- The Widgets icon shows your Mac's volume in live mode, and says when it's muted or fixed.
-- With Native hiding, each widget and the unified icon can go in its own section in Layout.
-- Settings › Widgets has everything the Widgets window had, with your Mac's readings at the top, one tab for the widgets and one for the unified icon, which you can turn off on its own. Clicking the Widgets icon opens it.
-
-### Fixed
-
 - When you connect or disconnect a display while Thaw's icon is missing, Thaw tries to bring it back right away instead of after up to a minute.
 
 ## [3.1.0] - 2027-01-04
 
-**macOS 27 only · Build 147**
+**macOS 27 only · Build 148**
 
 Thaw 3.1 turns Simple Mode back into classic Thaw, adds a pane and a sidebar you open from Thaw's icon, and lets you put your own items in the menu bar. With Native hiding, a full menu bar keeps the order you gave it, and what doesn't fit waits in the Thaw Bar.
 
@@ -231,6 +225,7 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 
 #### Thaw Bar and hidden items
 
+- When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order. By @krxshp.
 - The Thaw Bar page says when Thaw opened the Thaw Bar because hidden items didn't fit, instead of calling it off. Visibility shows where hidden items appear as two pictures. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - Clicking an icon revealed by the menu bar's overflow arrows no longer opens the Thaw Bar on top of the icon's menu. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
 - Clicking the Apple menu as the Thaw Bar opens or closes no longer leaves you unable to type in other apps or on the lock screen. Reported by @ilazycat in [#1972](https://github.com/thaw-app/Thaw/issues/1972).
@@ -255,12 +250,15 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 - Buttons in an expanded Live Activity work where they overlap the menu bar while Click shows hidden items. Reported by @avocadoattack in [#2032](https://github.com/thaw-app/Thaw/issues/2032).
 - Show on hover and menu bar tooltips work when you control the Mac through Screen Sharing. Reported by @Yell0whead in [#2040](https://github.com/thaw-app/Thaw/issues/2040). By @gagan-baghel.
 - When macOS stops answering a screen capture, Thaw waits before trying again and says so in Layout.
+- Thaw pauses screenshots if one gets stuck, even if you close the panel that requested it. By @krxshp.
 - With more than one display, the Thaw Bar opens under Thaw's icon instead of at the right edge when macOS reports the icon's place on another display. By @AliBilen123.
 - The Thaw Bar opens under Thaw's icon right after you move the icon, instead of where it was before. By @AliBilen123.
 - After a display change, the Swap Bar stays centred under the status items. By @krxshp.
 
 #### Menu bar look and clicks
 
+- Thaw's icon no longer stays in the Dock when you switch apps after hiding the front app's menus. Reported by @JtMotoX in [#2140](https://github.com/thaw-app/Thaw/issues/2140).
+- The Edge glass effect sits behind application menu text on desktop Spaces. By @krxshp.
 - On macOS 27.3, clicks on menus and status items no longer go missing when Thaw styles the menu bar. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
 - When you switch apps, the menu background follows the visible titles and Thaw no longer opens the previous app's menu. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
 - The menu background fits the visible icons as the overflow arrows open and close and privacy indicators come and go. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
@@ -293,7 +291,9 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 - Module windows, such as Scripts and Triggers, no longer open on their own when Thaw restarts itself, as it can just after you log in.
 - Reset Triggers no longer brings back old rules on the next launch if Thaw’s settings were unavailable during the reset. By @krxshp.
 - Scripts now imports global scripts on a later launch if it couldn’t read Thaw’s settings the first time. By @krxshp.
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes. By @krxshp.
 - Triggers ignores duplicate replies when refreshing the list of menu bar items, so a late error can’t replace a successful result. By @krxshp.
+- Triggers reports when Thaw does not answer a menu bar item refresh. You can retry without losing the last list. By @krxshp.
 - Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
 - The icon-change trigger can show Thaw Time Machine when a backup starts while the icon is hidden. By @oops-ai.
 - Back Up Now in Thaw's Time Machine icon starts a backup even when the last one is recent. Reported by @Yell0whead in [#2010](https://github.com/thaw-app/Thaw/issues/2010). By @gagan-baghel.
@@ -317,12 +317,13 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 - Closing Settings always ends its process, which could stay open and keep its memory.
 - Thaw's memory no longer grows as you show and hide items.
 - `thawctl` rejects a second setting key or value so it can’t silently change the wrong setting. By @krxshp.
+- `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command. By @krxshp.
 - Moving a menu bar item through a `thaw://` link is confirmed sooner when the move is already done. By @Matlockhole.
 
 ### Thanks
 
 - @mackid1993 made Native hiding keep your order on a full menu bar, added Edit and Done in Layout, rearranging in the Thaw Bar and Find Removed Apps, and fixed several crashes.
-- @krxshp fixed tooltips, switching Spaces, Triggers, Scripts and `thawctl`, and split large parts of the code into smaller ones that can be tested.
+- @krxshp fixed tooltips, switching Spaces, Triggers, Scripts, screen captures and `thawctl`, and split large parts of the code into smaller ones that can be tested.
 - @EncodeTS made hidden items open on a nearly full menu bar and across displays, and kept captured icons after a restart.
 - @jon-hotaisle kept clicks and the menu background in step with the menus on macOS 27.3.
 - @MattyB95 made folders work in Hidden and open from the Thaw Bar.
@@ -333,9 +334,31 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 - @yatping and @kmshiii added previews for Settings pages.
 - @pybash1 and @stephenturner improved Punkto.
 
-Translated on [Crowdin](https://crowdin.com/project/thaw) by Loth Gabor into Hungarian, by Hideaki KAGAWA (ChadaStar) and Ryuichi Arafune into Japanese, by Sergio Suárez into Spanish, by shiQi (smile7pc) into Simplified and Traditional Chinese, by GY33 and Calvin Walker (aslindon) into Simplified Chinese, by miguel-del-Quebec and st-thomas-real into French, and by Roland Schütz and Chris-Toffi into German.
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Loth Gabor into Hungarian, by Andrea Bruno (bruand81) into Italian, by Hideaki KAGAWA (ChadaStar) and Ryuichi Arafune into Japanese, by Sergio Suárez into Spanish, by shiQi (smile7pc) into Simplified and Traditional Chinese, by GY33 and Calvin Walker (aslindon) into Simplified Chinese, by miguel-del-Quebec and st-thomas-real into French, and by Roland Schütz and Chris-Toffi into German.
 
 Thank you as well to everyone who tested the alphas, betas and release candidates and reported what went wrong.
+
+## [3.1.0-rc.5] - 2027-01-02
+
+**macOS 27 only · Build 147**
+
+The fifth release candidate for 3.1.0, with nine fixes.
+
+### Fixed
+
+- Thaw's icon no longer stays in the Dock when you switch apps after hiding the front app's menus. Reported by @JtMotoX in [#2140](https://github.com/thaw-app/Thaw/issues/2140).
+- When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order. By @krxshp.
+- The Edge glass effect sits behind application menu text on desktop Spaces. By @krxshp.
+- The Modules page now warns when Triggers can’t read its saved rules instead of listing rules that won’t run. By @krxshp.
+- `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command. By @krxshp.
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes. By @krxshp.
+- Closing a section while Thaw puts your items back in order no longer leaves Thaw reading the menu bar. By @Matlockhole.
+- Triggers reports when Thaw does not answer a menu bar item refresh. You can retry without losing the last list. By @krxshp.
+- Thaw pauses screenshots if one gets stuck, even if you close the panel that requested it. By @krxshp.
+
+### Thanks
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Andrea Bruno (bruand81) into Italian.
 
 ## [3.1.0-rc.4] - 2027-01-01
 

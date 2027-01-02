@@ -349,6 +349,8 @@ final class MenuBarSearchPanel: NSPanel, MorphingPanel {
     private func closeWindow() {
         if !keepsQuery { model.searchText = "" }
         super.close()
+        // An app switch while search was open could not take Thaw out of the Dock.
+        appState?.restoreAccessoryPolicyIfUnused()
     }
 
     /// Escape backs out one layer at a time: rename, then query, then panel.

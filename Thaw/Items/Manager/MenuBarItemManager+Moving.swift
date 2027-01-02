@@ -706,13 +706,13 @@ extension MenuBarItemManager {
         }
         let wait = await waitForMenuBarAgentLayout(
             deadline: ContinuousClock.now + Self.revealStrandSettleBudget,
+            isCurrent: { !Task.isCancelled && controller.revealedSection == revealedSection && permit.isCurrent },
             isSatisfied: { stranded($0).isEmpty }
         )
-        guard !wait.cancelled, !Task.isCancelled,
+        guard !wait.cancelled, !wait.observationUnavailable,
+              !Task.isCancelled, permit.isCurrent,
               controller.revealedSection == revealedSection
-        else {
-            return
-        }
+        else { return }
         let remaining = stranded(wait.items)
         guard remaining.isEmpty else {
             MenuBarItemManager.diagLog.info(
@@ -753,8 +753,7 @@ extension MenuBarItemManager {
                     }
                 )
             }
-            guard !disagreeing.isEmpty else { return }
-            guard !Task.isCancelled, controller.revealedSection == revealedSection else { return }
+            guard !disagreeing.isEmpty, !Task.isCancelled, permit.isCurrent, controller.revealedSection == revealedSection else { return }
             MenuBarItemManager.diagLog.info(
                 "macOS 27: applying authored \(disagreeing.map(\.logString).joined(separator: "+")) " +
                     "order physically on reveal (attempt \(attempt))"
@@ -766,7 +765,10 @@ extension MenuBarItemManager {
                 reason: .revealRestore,
                 permit: permit
             )
-            guard !Task.isCancelled else { return }
+            // Only another attempt consumes this read. The reveal may have ended during the apply.
+            guard attempt < Self.authoredVisibleOrderApplyAttempts, !Task.isCancelled,
+                  permit.isCurrent, controller.revealedSection == revealedSection
+            else { return }
             liveItems = await MenuBarItem.getMenuBarItems()
         }
     }
@@ -1785,6 +1787,7 @@ extension MenuBarItemManager {
         deadline: ContinuousClock.Instant? = nil,
         interval: Duration = Constants.MenuBarTuning.menuBarAgentResortPollInterval,
         earlyBailProbe: Duration? = nil,
+        isCurrent: () -> Bool = { true },
         // Known owners first: a general read took 0.7 to 1.5 s per poll with 124 apps running.
         enumerate: () async -> [MenuBarItem]? = {
             await DragGeometrySource.items { await MenuBarItem.getMenuBarItems(freshOnly: true) }
@@ -1793,13 +1796,10 @@ extension MenuBarItemManager {
     ) async -> MenuBarAgentLayoutWait.Result {
         await MenuBarAgentLayoutWait.run(
             deadline: deadline,
-            fallbackDeadline: {
-                LayoutWaitGeometry.menuBarAgentResortDeadline(
-                    timeout: configuration.menuBarOrderFulfillmentTimeout
-                )
-            },
+            fallbackDeadline: { LayoutWaitGeometry.menuBarAgentResortDeadline(timeout: configuration.menuBarOrderFulfillmentTimeout) },
             interval: interval,
             earlyBailProbe: earlyBailProbe,
+            isCurrent: isCurrent,
             enumerate: enumerate,
             isSatisfied: isSatisfied
         )

@@ -66,12 +66,49 @@ struct CaptureGateTests {
         #expect((gate.remaining != nil) == (failure == .captureHung))
     }
 
+    @Test(arguments: [true, false])
+    func aStartedScreenshotKeepsItsDeadlineAfterCancellation(hangs: Bool) async throws {
+        let (started, start) = AsyncStream<Void>.makeStream()
+        let (results, answer) = AsyncStream<Int>.makeStream()
+        let (finished, finish) = AsyncStream<Void>.makeStream()
+
+        let limit = Duration.seconds(1)
+        let caller = Task {
+            await gate.run(within: limit) {
+                defer { finish.finish() }
+                start.finish()
+                for await result in results {
+                    return result
+                }
+                return nil
+            }
+        }
+
+        for await _ in started {}
+        caller.cancel()
+        #expect(await caller.value == nil)
+        #expect(gate.remaining == nil)
+
+        if hangs {
+            for _ in 0 ..< 200 where gate.remaining == nil {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+        } else {
+            answer.yield(7)
+            try await Task.sleep(for: limit + .milliseconds(100))
+        }
+
+        #expect((gate.remaining != nil) == hangs)
+        answer.finish()
+        for await _ in finished {}
+    }
+
     @Test func aCancelledCallerIsNoHang() async {
         let task = Task {
             withUnsafeCurrentTask { $0?.cancel() }
             return await gate.run(within: .seconds(5)) { 7 }
         }
-        _ = await task.value
+        #expect(await task.value == nil)
         #expect(gate.remaining == nil)
     }
 }

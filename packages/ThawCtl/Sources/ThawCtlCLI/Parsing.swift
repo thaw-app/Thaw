@@ -83,15 +83,7 @@ func parse(_ args: [String]) throws -> (host: String, query: [URLQueryItem])? {
     while let arg = rest.first {
         rest.removeFirst()
         if arg.hasPrefix("--") {
-            let name = String(arg.dropFirst(2))
-            guard command.flagParams.contains(name) else {
-                throw ParseError.unexpectedArgument(arg)
-            }
-            guard let value = rest.first, !value.hasPrefix("--") else {
-                throw ParseError.missingValue(command: command.name, param: name)
-            }
-            rest.removeFirst()
-            flags[name] = value
+            try readFlag(arg, for: command, rest: &rest, into: &flags)
         } else if arg.contains("=") {
             try readPair(arg, for: command, into: &values)
         } else if command.valueParams.count == 1, values[command.valueParams[0]] == nil {
@@ -122,6 +114,20 @@ private func requireExactlyOne(of command: Command, in flags: [String: String]) 
     guard command.exactlyOneOf.count(where: { !(flags[$0] ?? "").isEmpty }) == 1 else {
         throw ParseError.needsExactlyOne(command: command.name, params: command.exactlyOneOf)
     }
+}
+
+/// Reads a flag and its value without letting a later flag replace the target.
+private func readFlag(_ arg: String, for command: Command, rest: inout [String], into flags: inout [String: String]) throws {
+    let name = String(arg.dropFirst(2))
+    guard command.flagParams.contains(name) else {
+        throw ParseError.unexpectedArgument(arg)
+    }
+    guard let value = rest.first, !value.hasPrefix("--") else {
+        throw ParseError.missingValue(command: command.name, param: name)
+    }
+    guard flags[name] == nil else { throw ParseError.duplicateParameter(arg) }
+    rest.removeFirst()
+    flags[name] = value
 }
 
 /// Reads a name=value argument, rejecting empty names and values.
