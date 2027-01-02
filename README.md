@@ -2,7 +2,7 @@
   <a href="https://www.getthaw.app">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/images/thaw-header-dark.svg">
-      <img src="docs/images/thaw-header-light.svg" alt="Thaw" height="72">
+      <img src="docs/images/thaw-header-light.svg" alt="Thaw" width="66%">
     </picture>
   </a>
 </p>
