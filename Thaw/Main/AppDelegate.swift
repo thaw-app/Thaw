@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         terminateOtherInstances()
 
         NSSplitViewItem.swizzle()
+        StatusItemReplicantCleanup.install()
         MigrationManager().migrateAll()
 
         // Register thaw:// early so tools like Raycast work while Thaw is in the background.
