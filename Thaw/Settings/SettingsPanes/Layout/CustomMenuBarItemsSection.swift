@@ -7,220 +7,181 @@
 
 import SwiftUI
 import ThawUI
-import UniformTypeIdentifiers
 
+/// The user's own items in one list: all of them are in the panel, and up to four in the menu bar too.
 struct CustomMenuBarItemsSection: View {
     let customItems: CustomMenuBarItems
 
+    @State private var expanded: Set<UUID> = []
+    @State private var pickedKind = CustomItemAction.Kind.app
+    @State private var isPicking = false
+
+    private var list: CustomItemList {
+        customItems.list
+    }
+
     var body: some View {
         ThawSection("Your items") {
-            ForEach(customItems.items) { item in
-                CustomMenuBarItemRow(item: item, customItems: customItems)
-                Divider()
+            Toggle("Show panel icon", isOn: Binding(
+                get: { list.panelIcon != nil },
+                set: { customItems.apply(.setPanelIcon($0 ? .newPanelIcon() : nil)) }
+            ))
+            .disabled(list.panelIcon == nil && list.freeSlot == nil)
+            .annotation("Opens a panel with all your items under the menu bar. A shortcut can open it too.")
+            ForEach(list.groups) { group in
+                if list.groups.count > 1 || !group.name.isEmpty {
+                    CustomItemGroupHeader(group: group, customItems: customItems)
+                }
+                ForEach(group.items) { item in
+                    CustomMenuBarItemRow(item: item, customItems: customItems, isExpanded: isExpanded(item.id))
+                }
             }
-            Button("Add Item") {
-                customItems.add()
+            HStack(spacing: ThawSpacing.base) {
+                addMenu
+                if !list.items.isEmpty {
+                    Button("Add Group") {
+                        customItems.apply(.addGroup(.init()))
+                    }
+                    .buttonStyle(.settingsGlass)
+                }
             }
-            .buttonStyle(.settingsGlass)
-            .disabled(!customItems.canAdd)
-            .annotation("Puts up to four items of your own in the menu bar that open apps, files, links or Shortcuts.")
+            .annotation("Drag items to change their order or group. Up to four can be in the menu bar, counting the panel icon.")
         }
-        .thawAnimation(ThawMotion.settle, value: customItems.items.map(\.id))
+        .thawAnimation(ThawMotion.settle, value: list.groups.map { $0.items.map(\.id) })
+        .thawAnimation(ThawMotion.settle, value: expanded)
+        .fileImporter(
+            isPresented: $isPicking,
+            allowedContentTypes: pickedKind.contentTypes,
+            allowsMultipleSelection: true
+        ) { result in
+            for url in (try? result.get()) ?? [] {
+                add(.opening(url, as: pickedKind))
+            }
+        }
+        .fileDialogDefaultDirectory(pickedKind == .app ? .applicationDirectory : nil)
         .settingsSearchAnchor("layout.yourItems")
     }
-}
 
-struct CustomMenuBarItemRow: View {
-    let item: CustomMenuBarItem
-    let customItems: CustomMenuBarItems
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: ThawSpacing.base) {
-            HStack(spacing: ThawSpacing.base) {
-                TextField("Name", text: binding(\.name))
-                    .textFieldStyle(.roundedBorder)
-                ThawPicker("On click", selection: binding(\.click)) {
-                    Text("Run the action").tag(CustomMenuBarItem.Click.runAction)
-                    Text("Show a menu").tag(CustomMenuBarItem.Click.showMenu)
-                }
-                Button {
-                    customItems.remove(id: item.id)
-                } label: {
-                    Image(systemName: "trash")
-                        .hoverWashIcon()
-                }
-                .buttonStyle(.plain)
-                .help("Remove this item")
-                .accessibilityLabel("Remove this item")
-            }
-            MenuBarIconControls(
-                title: "Icon",
-                colorTitle: "Icon color",
-                style: Binding(
-                    get: { GroupFolders.Style(storedEntry: item.icon) },
-                    set: { style in update { $0.icon = style.storedEntry } }
-                ),
-                fallbackSymbol: CustomMenuBarItem.defaultSymbol,
-                appIcon: customItems.appIcon(for: item),
-                usesAppIcon: binding(\.usesAppIcon)
-            )
-            if item.appAction != nil {
-                Toggle("Show the app’s Dock badge", isOn: binding(\.showsAppBadge))
-                    .help("Draws the app’s unread count or other badge on the item, as on its Dock icon.")
-            }
-            ForEach(item.activeActions) { action in
-                CustomItemActionRow(
-                    action: action,
-                    showsTitle: item.click == .showMenu,
-                    canRemove: item.click == .showMenu && item.actions.count > 1,
-                    resolver: customItems.runner.resolver,
-                    change: { changed in update { $0.replaceAction(changed) } },
-                    remove: { update { $0.actions.removeAll { $0.id == action.id } } }
-                )
-            }
-            if item.click == .showMenu {
-                Button("Add Action") {
-                    update { $0.actions.append(CustomItemAction(kind: .app)) }
-                }
-                .buttonStyle(.settingsGlass)
-                .padding(.leading, ThawSpacing.inset)
-            }
+    private var addMenu: some View {
+        Menu("Add Item") {
+            Button("App…") { pick(.app) }
+            Button("File or Folder…") { pick(.file) }
+            Button("Link") { addOpen(.link) }
+            Button("Shortcut") { addOpen(.shortcut) }
         }
+        .menuStyle(.button)
+        .buttonStyle(.settingsGlass)
+        .fixedSize()
     }
 
-    private func binding<Value>(_ keyPath: WritableKeyPath<CustomMenuBarItem, Value>) -> Binding<Value> {
+    private func pick(_ kind: CustomItemAction.Kind) {
+        pickedKind = kind
+        isPicking = true
+    }
+
+    /// A link or a Shortcut is typed in, so its details open right away.
+    private func addOpen(_ kind: CustomItemAction.Kind) {
+        let item = CustomMenuBarItem.new(kind)
+        add(item)
+        expanded.insert(item.id)
+    }
+
+    private func add(_ item: CustomMenuBarItem) {
+        customItems.apply(.addItem(item, newGroup: UUID()))
+    }
+
+    private func isExpanded(_ id: UUID) -> Binding<Bool> {
         Binding(
-            get: { item[keyPath: keyPath] },
-            set: { value in update { $0[keyPath: keyPath] = value } }
+            get: { expanded.contains(id) },
+            set: { isOpen in
+                if isOpen {
+                    expanded.insert(id)
+                } else {
+                    expanded.remove(id)
+                }
+            }
         )
     }
-
-    private func update(_ change: (inout CustomMenuBarItem) -> Void) {
-        customItems.edit(item.id, change)
-    }
 }
 
-struct CustomItemActionRow: View {
-    let action: CustomItemAction
-    let showsTitle: Bool
-    let canRemove: Bool
-    let resolver: CustomItemActionResolver
-    let change: (CustomItemAction) -> Void
-    let remove: () -> Void
+/// A group's name and options. An item dropped on it goes to the top of the group.
+private struct CustomItemGroupHeader: View {
+    let group: CustomItemList.Group
+    let customItems: CustomMenuBarItems
 
-    @State private var isChoosing = false
+    @State private var isTargeted = false
 
     var body: some View {
         HStack(spacing: ThawSpacing.base) {
-            ThawPicker("Action", selection: Binding(
-                get: { action.kind },
-                set: { kind in change(CustomItemAction(id: action.id, kind: kind, title: action.title)) }
-            )) {
-                ForEach(CustomItemAction.Kind.allCases, id: \.self) { kind in
-                    Text(kind.title).tag(kind)
-                }
-            }
+            TextField(
+                "Group name",
+                text: Binding(get: { group.name }, set: { customItems.apply(.renameGroup(group.id, to: $0)) }),
+                prompt: Text("Group name (optional)")
+            )
             .labelsHidden()
-            target
-            if showsTitle {
-                TextField("Menu title", text: binding(\.title), prompt: Text(verbatim: action.menuTitle))
-                    .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.roundedBorder)
+            .frame(maxWidth: 220)
+            if group.items.isEmpty {
+                Text("Drag items here")
+                    .font(ThawType.footnote)
+                    .foregroundStyle(.secondary)
             }
-            if canRemove {
-                Button(action: remove) {
-                    Image(systemName: "minus.circle")
-                        .hoverWashIcon()
+            Spacer(minLength: 0)
+            Menu {
+                customItemMoveMenuButtons(moves: customItems.list.moves(ofGroup: group.id), apply: customItems.apply)
+                Divider()
+                Button("Ungroup") {
+                    customItems.apply(.ungroup(group.id))
                 }
-                .buttonStyle(.plain)
-                .help("Remove this action")
-                .accessibilityLabel("Remove this action")
-            }
-        }
-        .padding(.leading, ThawSpacing.inset)
-        .fileImporter(isPresented: $isChoosing, allowedContentTypes: action.kind == .app ? [.application] : [.item]) { result in
-            if let url = try? result.get() {
-                change(Self.choosing(url, for: action))
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var target: some View {
-        switch action.kind {
-        case .app, .file:
-            Button {
-                isChoosing = true
             } label: {
-                chosenLabel
+                Label("Group options", systemImage: "ellipsis.circle")
+                    .labelStyle(.iconOnly)
             }
-            .buttonStyle(.settingsGlass)
-        case .link:
-            TextField("Link", text: binding(\.target), prompt: Text(verbatim: "https://"))
-                .textFieldStyle(.roundedBorder)
-        case .shortcut:
-            TextField("Shortcut name", text: binding(\.target))
-                .textFieldStyle(.roundedBorder)
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .fixedSize()
         }
-    }
-
-    @ViewBuilder
-    private var chosenLabel: some View {
-        if let url = chosenURL {
-            Label {
-                Text(verbatim: FileManager.default.displayName(atPath: url.path(percentEncoded: false)))
-            } icon: {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path(percentEncoded: false)))
-                    .resizable()
-                    .frame(width: 16, height: 16)
-            }
-        } else if action.kind == .app {
-            Text("Choose App…")
-        } else {
-            Text("Choose…")
-        }
-    }
-
-    private var chosenURL: URL? {
-        switch resolver.target(for: action) {
-        case let .application(url): url
-        case let .url(url) where action.kind == .file: url
-        default: nil
-        }
-    }
-
-    /// Apps by bundle identifier with the path as a fallback, files by path, so an export works on another Mac.
-    static func choosing(_ url: URL, for action: CustomItemAction) -> CustomItemAction {
-        var chosen = action
-        let path = url.path(percentEncoded: false)
-        if action.kind == .app {
-            chosen.target = Bundle(url: url)?.bundleIdentifier ?? ""
-            chosen.path = path
-        } else {
-            chosen.target = path
-            chosen.path = nil
-        }
-        return chosen
-    }
-
-    private func binding(_ keyPath: WritableKeyPath<CustomItemAction, String>) -> Binding<String> {
-        Binding(
-            get: { action[keyPath: keyPath] },
-            set: { value in
-                var changed = action
-                changed[keyPath: keyPath] = value
-                change(changed)
-            }
-        )
+        .contentShape(Rectangle())
+        .modifier(CustomItemDropTarget(isTargeted: $isTargeted) { id in
+            customItems.apply(.moveItem(id, to: group.id, before: group.items.first?.id))
+        })
     }
 }
 
-private extension CustomItemAction.Kind {
-    var title: LocalizedStringKey {
-        switch self {
-        case .app: "App"
-        case .file: "File or Folder"
-        case .link: "Link"
-        case .shortcut: "Shortcut"
-        }
+/// Move Up and Move Down, for the menu of an item or a group.
+@MainActor
+@ViewBuilder
+func customItemMoveMenuButtons(moves: CustomItemList.Moves, apply: @escaping (CustomItemListEdit) -> Void) -> some View {
+    Button("Move Up") {
+        moves.up.map(apply)
+    }
+    .disabled(moves.up == nil)
+    Button("Move Down") {
+        moves.down.map(apply)
+    }
+    .disabled(moves.down == nil)
+}
+
+/// Takes a dragged item, with a line above while it is over this row.
+struct CustomItemDropTarget: ViewModifier {
+    @Binding var isTargeted: Bool
+    let drop: (UUID) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                Capsule()
+                    .fill(Color.accentColor)
+                    .frame(height: 2)
+                    .offset(y: -ThawSpacing.tight)
+                    .opacity(isTargeted ? 1 : 0)
+            }
+            .dropDestination(for: String.self) { payloads, _ in
+                guard let id = payloads.first.flatMap(UUID.init(uuidString:)) else { return false }
+                drop(id)
+                return true
+            } isTargeted: {
+                isTargeted = $0
+            }
     }
 }

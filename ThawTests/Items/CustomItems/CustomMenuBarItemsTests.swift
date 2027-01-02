@@ -72,8 +72,9 @@ struct CustomMenuBarItemsTests {
             items.add()
         }
         #expect(items.items.map(\.slot) == [1, 2, 3, 4])
-        #expect(!items.canAdd)
+        #expect(items.list.freeSlot == nil)
         #expect(items.add() == nil)
+        #expect(items.list.items.count == 5, "the fifth is only in the panel")
 
         items.remove(id: items.items[1].id)
         #expect(try #require(items.add()).slot == 2)
@@ -303,5 +304,40 @@ struct CustomMenuBarItemsTests {
         #expect(appIcon.size == NSSize(width: 16, height: 16))
         let png = try #require(CustomMenuBarItems.pngData(for: appIcon))
         #expect(NSBitmapImageRep(data: png)?.pixelsHigh == 32, "written at twice the menu bar size")
+    }
+
+    @Test("The panel's icon opens the panel from its own slot, and nothing else")
+    func panelIcon() throws {
+        let harness = Harness()
+        let items = harness.manager()
+        var toggled = [CustomItemSlot?]()
+        items.togglePanel = { toggled.append($0) }
+        items.add()
+        items.apply(.setPanelIcon(.newPanelIcon()))
+        let icon = try #require(items.list.panelIcon)
+        #expect(icon.isPanelIcon && icon.icon == ["symbol": "square.grid.2x2"])
+        #expect(items.handle(CustomItemRequest(item: 2, entry: nil)))
+        #expect(try toggled == [slot(2)] && harness.opened.isEmpty)
+    }
+
+    @Test("An item outside the menu bar is edited and followed too, and starts or stops its helper as it comes and goes")
+    func outsideTheMenuBar() async throws {
+        let harness = Harness()
+        let items = harness.manager()
+        harness.start(items)
+        let mail = CustomMenuBarItem(name: "Mail", actions: [CustomItemAction(kind: .app, target: "com.apple.mail")])
+        items.apply(.addItem(mail, newGroup: UUID()))
+        #expect(items.badgeApps == ["com.apple.mail"] && items.items.isEmpty)
+        items.edit(mail.id) { $0.name = "Post" }
+        #expect(items.list.items.map(\.name) == ["Post"] && harness.announced.isEmpty)
+
+        items.apply(.setInMenuBar(mail.id, true))
+        await waitUntil { harness.system.opens.count == 1 }
+        let first = try slot(1)
+        #expect(harness.description(of: first)?.name == "Post")
+        #expect(harness.manager().list == items.list, "saved and read back")
+        items.apply(.setInMenuBar(mail.id, false))
+        #expect(harness.description(of: first) == nil && !items.launcher.wanted.contains(first))
+        #expect(items.list.items.map(\.id) == [mail.id])
     }
 }

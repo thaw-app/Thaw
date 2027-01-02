@@ -80,27 +80,12 @@
    "location": {
     "character": 5,
     "file": "Thaw/Input/Hotkeys/HotkeyAction.swift",
-    "line": 66
+    "line": 70
    },
-   "reason": "Function should have complexity 10 or less; currently complexity is 16",
+   "reason": "Function should have complexity 10 or less; currently complexity is 15",
    "ruleDescription": "Complexity of function bodies should be limited.",
    "ruleIdentifier": "cyclomatic_complexity",
    "ruleName": "Cyclomatic Complexity",
-   "severity": "warning"
-  }
- },
- {
-  "text": "    func perform(appState: AppState) {",
-  "violation": {
-   "location": {
-    "character": 5,
-    "file": "Thaw/Input/Hotkeys/HotkeyAction.swift",
-    "line": 66
-   },
-   "reason": "Function body should span 50 lines or less excluding comments and whitespace: currently spans 61 lines",
-   "ruleDescription": "Function bodies should not span too many lines",
-   "ruleIdentifier": "function_body_length",
-   "ruleName": "Function Body Length",
    "severity": "warning"
   }
  },

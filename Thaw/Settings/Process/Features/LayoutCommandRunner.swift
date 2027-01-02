@@ -19,7 +19,7 @@ struct LayoutCommandRunner {
         switch command {
         case let .groups(command): run(command)
         case let .spacers(command): run(command)
-        case let .customItems(command): run(command)
+        case let .customItems(edit): run(edit)
         case let .items(command): run(command)
         case let .page(command): run(command)
         case let .undo(removal):
@@ -146,20 +146,24 @@ struct LayoutCommandRunner {
         }
     }
 
-    private func run(_ command: CustomItemCommand) {
+    private func run(_ edit: CustomItemListEdit) {
         let customItems = appState.customItems
-        switch command {
-        case .add: customItems.add()
-        case let .remove(id): customItems.remove(id: id)
-        case var .update(item):
-            // An image the page couldn't have picked leaves the icon as it is.
-            if let icon = Self.checked(GroupFolders.Style(storedEntry: item.icon)) {
-                item.icon = icon.storedEntry
-            } else if let current = customItems.items.first(where: { $0.id == item.id }) {
-                item.icon = current.icon
-            }
-            customItems.update(item)
+        guard case let .updateItem(item) = edit else {
+            customItems.apply(edit)
+            return
         }
+        customItems.apply(.updateItem(Self.checked(item, current: customItems.list.item(item.id))))
+    }
+
+    /// An image the page couldn't have picked leaves the icon as it is.
+    private static func checked(_ item: CustomMenuBarItem, current: CustomMenuBarItem?) -> CustomMenuBarItem {
+        var item = item
+        if let icon = checked(GroupFolders.Style(storedEntry: item.icon)) {
+            item.icon = icon.storedEntry
+        } else if let current {
+            item.icon = current.icon
+        }
+        return item
     }
 
     /// The style with its picked image as Thaw stores one, or nil when the image can't be read.

@@ -259,7 +259,7 @@ nonisolated enum SearchIndex {
         "displays.spacingApplyMode", "displays.template", "displays.wideDisplayRule", "pane.spaces",
         "spaces.hideInThisSpace", "spaces.disableHoverReveal", "spaces.revealStripHeight",
         "spaces.showSpaceIndicator", "spaces.fullScreenAppearanceEverywhere",
-        "hotkeys.toggleSwap", "hotkeys.toggleZenMode", "hotkeys.showItemHints", "hotkeys.openMenuBarItems",
+        "hotkeys.toggleSwap", "hotkeys.toggleZenMode", "hotkeys.showItemHints", "hotkeys.toggleItemsPanel", "hotkeys.openMenuBarItems",
         "hotkeys.revealSystemMenuBar", "hotkeys.toggleAutoRehide", "hotkeys.toggleLayoutEditor", "hotkeys.toggleLayoutWindow",
         "privacy.otherApps",
         "tools.diagnosticLogMaxSizeMB", "tools.diagnosticLogRetentionDays", "tools.diagnosticLogRotationInterval",

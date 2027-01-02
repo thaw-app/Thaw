@@ -14,8 +14,8 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
     }
 
     let id: UUID
-    /// Which of the fixed helper bundles draws the item, 1 to 4.
-    var slot: Int
+    /// Which of the fixed helper bundles draws the item, 1 to 4. Nil for an item only the panel shows.
+    var slot: Int?
     var name: String
     /// The icon in GroupFolders.Style's stored form.
     var icon: [String: String]
@@ -35,7 +35,7 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
 
     init(
         id: UUID = UUID(),
-        slot: Int,
+        slot: Int? = nil,
         name: String,
         appearance: Appearance = .init(),
         click: Click = .runAction,
@@ -53,12 +53,37 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
 
     static let defaultSymbol = "star"
 
+    /// A new icon for the panel.
+    static func newPanelIcon() -> CustomMenuBarItem {
+        CustomMenuBarItem(
+            name: String(localized: "Your Items"),
+            appearance: .init(icon: ["symbol": "square.grid.2x2"]),
+            actions: [CustomItemAction(kind: .panel)]
+        )
+    }
+
+    /// A new item of a kind that is typed in, still to be filled in.
+    static func new(_ kind: CustomItemAction.Kind) -> CustomMenuBarItem {
+        let symbol = kind == .link ? "link" : "square.stack.3d.up"
+        return CustomMenuBarItem(name: "", appearance: .init(icon: ["symbol": symbol]), actions: [CustomItemAction(kind: kind)])
+    }
+
+    /// A new item for an app, file or folder that was picked, named and drawn after it.
+    static func opening(_ url: URL, as kind: CustomItemAction.Kind) -> CustomMenuBarItem {
+        let name = kind == .app ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
+        return CustomMenuBarItem(
+            name: name,
+            appearance: .init(icon: ["symbol": url.hasDirectoryPath && kind == .file ? "folder" : "doc"], usesAppIcon: kind == .app),
+            actions: [CustomItemAction(kind: kind).choosing(url)]
+        )
+    }
+
     /// Fields a newer or older build doesn't write keep their defaults, and an action this
     /// build can't read is dropped rather than losing the whole item.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
-        slot = try container.decode(Int.self, forKey: .slot)
+        slot = try container.decodeIfPresent(Int.self, forKey: .slot)
         name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
         icon = try container.decodeIfPresent([String: String].self, forKey: .icon) ?? ["symbol": Self.defaultSymbol]
         usesAppIcon = try container.decodeIfPresent(Bool.self, forKey: .usesAppIcon) ?? false
@@ -69,7 +94,26 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
     }
 
     var slotIdentity: CustomItemSlot? {
-        CustomItemSlot(number: slot)
+        slot.flatMap(CustomItemSlot.init(number:))
+    }
+
+    func withSlot(_ slot: Int?) -> CustomMenuBarItem {
+        var item = self
+        item.slot = slot
+        return item
+    }
+
+    /// What the item is called: its name, or what it opens while it has none.
+    var displayName: String {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty {
+            return name
+        }
+        guard let action = runnableActions.first else { return String(localized: "Untitled") }
+        if action.kind == .link, action.title.isEmpty, let host = CustomItemActionResolver.link(from: action.target)?.host() {
+            return host
+        }
+        return action.menuTitle
     }
 
     /// The actions settings show: all of them for a menu, only the first for a click. Others stay
@@ -81,6 +125,11 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
     /// The actions that can run, in order: the menu's entries, or the click's one.
     var runnableActions: [CustomItemAction] {
         activeActions.filter(\.isComplete)
+    }
+
+    /// Whether all it does is open the panel.
+    var isPanelIcon: Bool {
+        !actions.isEmpty && actions.allSatisfy { $0.kind == .panel }
     }
 
     /// The first action that opens an app, whose icon the item can show.
@@ -96,7 +145,7 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
     /// What the helper draws: the name, the badge, and the menu entries when a click opens a menu.
     func helperDescription(isTemplate: Bool, badge: String? = nil) -> CustomItemDescription {
         CustomItemDescription(
-            name: name,
+            name: displayName,
             isTemplate: isTemplate,
             menu: click == .showMenu ? runnableActions.map(\.menuTitle) : nil,
             badge: badge
@@ -119,16 +168,18 @@ nonisolated struct CustomMenuBarItem: Codable, Equatable, Identifiable {
 
     /// Reads the stored list, keeping items whose slot is valid and not already taken.
     static func decodeList(_ data: Data) throws -> [CustomMenuBarItem] {
-        var seen = Set<Int>()
+        var seen = Set<CustomItemSlot>()
         return try JSONDecoder().decode([Lenient<CustomMenuBarItem>].self, from: data)
             .compactMap(\.value)
-            .filter { CustomItemSlot(number: $0.slot) != nil && seen.insert($0.slot).inserted }
+            .filter { $0.slotIdentity.map { seen.insert($0).inserted } ?? false }
     }
 }
 
 nonisolated struct CustomItemAction: Codable, Equatable, Identifiable {
     enum Kind: String, Codable, CaseIterable {
         case app, file, link, shortcut
+        /// Opens the panel with all of the user's items, for an item in the menu bar.
+        case panel
     }
 
     let id: UUID
@@ -157,6 +208,15 @@ nonisolated struct CustomItemAction: Codable, Equatable, Identifiable {
         title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
     }
 
+    /// Apps by bundle identifier with the path as a fallback, files by path, so an export works on another Mac.
+    func choosing(_ url: URL) -> CustomItemAction {
+        var chosen = self
+        let path = url.path(percentEncoded: false)
+        chosen.target = kind == .app ? Bundle(url: url)?.bundleIdentifier ?? "" : path
+        chosen.path = kind == .app ? path : nil
+        return chosen
+    }
+
     private var trimmedTarget: String {
         target.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -166,6 +226,7 @@ nonisolated struct CustomItemAction: Codable, Equatable, Identifiable {
         case .app: !trimmedTarget.isEmpty || !(path ?? "").isEmpty
         case .file, .shortcut: !trimmedTarget.isEmpty
         case .link: CustomItemActionResolver.link(from: target) != nil
+        case .panel: true
         }
     }
 
@@ -184,12 +245,14 @@ nonisolated struct CustomItemAction: Codable, Equatable, Identifiable {
             return URL(filePath: trimmedTarget).lastPathComponent
         case .link, .shortcut:
             return trimmedTarget
+        case .panel:
+            return String(localized: "Your Items")
         }
     }
 }
 
 /// Decodes to nil instead of failing the list around it.
-private nonisolated struct Lenient<Value: Decodable>: Decodable {
+nonisolated struct Lenient<Value: Decodable>: Decodable {
     let value: Value?
 
     init(from decoder: any Decoder) throws {

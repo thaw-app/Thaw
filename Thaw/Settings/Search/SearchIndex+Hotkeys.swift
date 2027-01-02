@@ -74,6 +74,18 @@ nonisolated extension SearchIndex {
             property: nil
         ),
         SearchEntry(
+            id: "hotkeys.toggleItemsPanel",
+            title: "Show Your Items",
+            descriptionText: String(localized: "Opens or closes the panel with your own items."),
+            pane: .hotkeys,
+            section: "Menu bar items",
+            keywords: String(
+                localized: "your items, panel, custom, launcher, open, hotkey, shortcut",
+                comment: "Words that find the Show Your Items setting in Settings search, separated by commas."
+            ).searchTerms,
+            property: nil
+        ),
+        SearchEntry(
             id: "hotkeys.openMenuBarItems",
             title: "Open menu bar items",
             descriptionText: nil,

@@ -118,7 +118,7 @@ extension ShortcutsTab {
         let actions: [HotkeyAction] = switch self {
         case .visibility:
             [.toggleHiddenSection, .toggleAlwaysHiddenSection, .toggleSwap, .toggleAutoRehide, .toggleZenMode, .toggleApplicationMenus, .revealSystemMenuBar]
-        case .menuBarItems: [.searchMenuBarItems, .showItemHints]
+        case .menuBarItems: [.searchMenuBarItems, .showItemHints, .toggleItemsPanel]
         case .layout: [.toggleLayoutEditor, .toggleLayoutWindow]
         case .thawBar: [.enableThawBar]
         case .profiles: []
@@ -145,6 +145,7 @@ extension HotkeyAction {
         case .toggleSwap: ("Swap shown and hidden items", "hotkeys.toggleSwap")
         case .searchMenuBarItems: ("Search menu bar items", "hotkeys.searchMenuBarItems")
         case .showItemHints: ("Open an item by letter", "hotkeys.showItemHints")
+        case .toggleItemsPanel: ("Show Your Items", "hotkeys.toggleItemsPanel")
         case .revealSystemMenuBar: ("Reveal the menu bar", "hotkeys.revealSystemMenuBar")
         case .enableThawBar: ("Turn \(Constants.displayName) Bar on or off", "hotkeys.enableThawBar")
         case .toggleApplicationMenus: ("Hide or show app menus", "hotkeys.toggleApplicationMenus")

@@ -38,13 +38,19 @@ final class CustomMenuBarItems {
     /// Exported with the settings: apps are kept by bundle identifier and files by path, so they carry over.
     static nonisolated let storeKey = "CustomMenuBarItems"
 
-    private(set) var items: [CustomMenuBarItem]
+    /// The whole list, exported too. It has a key of its own because a build without the panel drops items that
+    /// have no slot, and would save the other list without them.
+    static nonisolated let listKey = "CustomItemsPanel"
+
+    private(set) var list: CustomItemList
 
     /// Set in the settings process, where the app saves the items and runs their helpers.
     @ObservationIgnored var remote: LayoutRemote?
 
     @ObservationIgnored let launcher: ExtraHelperLauncher<CustomItemSlot>
     @ObservationIgnored var runner = CustomItemActionRunner()
+    /// Opens or closes the panel, from the item that was clicked or from nowhere in particular.
+    @ObservationIgnored var togglePanel: (CustomItemSlot?) -> Void = { _ in /* Set once the app has started. */ }
     /// The Dock badge of the app with a bundle identifier.
     @ObservationIgnored var badgeLabel: (String) -> String? = { _ in nil }
     /// The badge each slot's helper was last given, so a new count rewrites only that item.
@@ -66,19 +72,18 @@ final class CustomMenuBarItems {
         self.launcher = launcher
         self.folder = folder
         self.announce = announce
-        items = Defaults.store.data(forKey: Self.storeKey).flatMap { try? CustomMenuBarItem.decodeList($0) } ?? []
+        let menuBar = Defaults.store.data(forKey: Self.storeKey).flatMap { try? CustomMenuBarItem.decodeList($0) }
+        let saved = Defaults.store.data(forKey: Self.listKey).flatMap { try? JSONDecoder().decode(CustomItemList.self, from: $0) }
+        list = (saved ?? CustomItemList()).merging(menuBar: menuBar ?? [])
     }
 
     isolated deinit {
         badgeTask?.cancel()
     }
 
-    var canAdd: Bool {
-        freeSlot != nil
-    }
-
-    private var freeSlot: Int? {
-        CustomItemSlot.numbers.first { number in !items.contains { $0.slot == number } }
+    /// The items in the menu bar, the panel's icon among them.
+    var items: [CustomMenuBarItem] {
+        list.menuBarItems
     }
 
     /// Starts a helper for each item and listens for clicks. markKnown keeps a new item out of New Items.
@@ -104,52 +109,42 @@ final class CustomMenuBarItems {
         }
     }
 
-    @discardableResult
-    func add() -> CustomMenuBarItem? {
-        guard let slot = freeSlot else { return nil }
+    /// Makes one change, and starts, redraws or stops the helpers of the menu bar items it reaches.
+    func apply(_ edit: CustomItemListEdit) {
+        var changed = list
+        changed.apply(edit)
+        guard changed != list else { return }
+        let before = items
+        list = changed
         if let remote {
-            remote.send(.customItems(.add))
-            return nil
-        }
-        let item = CustomMenuBarItem(slot: slot, name: String(localized: "Untitled"), actions: [CustomItemAction(kind: .app)])
-        items.append(item)
-        persist()
-        show(item, in: .visible)
-        return item
-    }
-
-    /// Saves an edited item; its slot stays the one it was given.
-    func update(_ item: CustomMenuBarItem) {
-        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
-        var updated = item
-        updated.slot = items[index].slot
-        guard items[index] != updated else { return }
-        items[index] = updated
-        if let remote {
-            remote.send(.customItems(.update(updated)))
+            remote.send(.customItems(edit))
             return
         }
         persist()
-        publish(updated)
+        let after = items
+        for item in before where !after.contains(where: { $0.id == item.id }) {
+            item.slotIdentity.map(retire)
+        }
+        for item in after {
+            guard let old = before.first(where: { $0.id == item.id }) else {
+                show(item, in: .visible)
+                continue
+            }
+            if old != item {
+                publish(item)
+            }
+        }
     }
 
     /// Changes the item as it is stored now: a view's copy goes stale after its first change, so a
     /// control that makes two in a row would undo the first.
     func edit(_ id: UUID, _ change: (inout CustomMenuBarItem) -> Void) {
-        guard var item = items.first(where: { $0.id == id }) else { return }
+        guard var item = list.item(id) else { return }
         change(&item)
-        update(item)
+        apply(.updateItem(item))
     }
 
-    func remove(id: UUID) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        let item = items.remove(at: index)
-        if let remote {
-            remote.send(.customItems(.remove(id)))
-            return
-        }
-        persist()
-        guard let slot = item.slotIdentity else { return }
+    private func retire(_ slot: CustomItemSlot) {
         forgetCustomName(of: slot)
         guard isStarted else { return }
         shownBadges[slot.number] = nil
@@ -167,11 +162,20 @@ final class CustomMenuBarItems {
             log.info("Ignored a request for item \(request.item), entry \(String(describing: request.entry))")
             return false
         }
-        guard runner.run(action) else {
-            log.error("Item \(request.item) could not find what its \(action.kind.rawValue) action opens")
-            return false
+        guard action.kind != .panel else {
+            togglePanel(item.slotIdentity)
+            return true
         }
-        return true
+        return run(action)
+    }
+
+    @discardableResult
+    func run(_ action: CustomItemAction) -> Bool {
+        let ran = runner.run(action)
+        if !ran {
+            log.error("Could not find what an item's \(action.kind.rawValue) action opens")
+        }
+        return ran
     }
 
     /// The app whose Dock badge the item shows, when it opens one and its switch is on.
@@ -185,7 +189,7 @@ final class CustomMenuBarItems {
     }
 
     var badgeApps: Set<String> {
-        Set(items.compactMap(badgeApp(for:)))
+        Set(list.items.compactMap(badgeApp(for:)))
     }
 
     /// The app whose badge an item of this bundle shows: the bundle's own, or for one of these items the
@@ -217,7 +221,7 @@ final class CustomMenuBarItems {
 
     /// Gives a helper its item's badge when it changed.
     func refreshBadges() {
-        for item in items where shownBadges[item.slot] != badge(for: item) {
+        for item in items where item.slot.flatMap({ shownBadges[$0] }) != badge(for: item) {
             publish(item)
         }
     }
@@ -239,7 +243,7 @@ final class CustomMenuBarItems {
     }
 
     private static let appIconSide: CGFloat = 16
-    private static let imageMaxHeight: CGFloat = 18
+    fileprivate static let imageMaxHeight: CGFloat = 18
 
     /// A new item starts in section; one made before goes back where the user left it.
     private func show(_ item: CustomMenuBarItem, in section: MenuBarSectionName? = nil) {
@@ -278,9 +282,9 @@ final class CustomMenuBarItems {
     }
 
     /// In the settings process, shows the items as the app has them.
-    func mirror(_ shown: [CustomMenuBarItem]) {
-        if items != shown {
-            items = shown
+    func mirror(_ shown: CustomItemList) {
+        if list != shown {
+            list = shown
         }
     }
 
@@ -288,8 +292,11 @@ final class CustomMenuBarItems {
         if let data = try? JSONEncoder().encode(items) {
             Defaults.store.set(data, forKey: Self.storeKey)
         }
+        if let data = try? JSONEncoder().encode(list) {
+            Defaults.store.set(data, forKey: Self.listKey)
+        }
         let labels = Dictionary(items.compactMap { item in
-            item.slotIdentity.map { ($0.bundleIdentifier, item.name) }
+            item.slotIdentity.map { ($0.bundleIdentifier, item.displayName) }
         }, uniquingKeysWith: { first, _ in first })
         guard labels != Defaults.store.dictionary(forKey: CustomItemSlot.labelsKey) as? [String: String] else { return }
         Defaults.store.set(labels, forKey: CustomItemSlot.labelsKey)
@@ -304,7 +311,9 @@ final class CustomMenuBarItems {
         stale.forEach { names[$0] = nil }
         Defaults.set(names, forKey: .menuBarItemCustomNames)
     }
+}
 
+extension CustomMenuBarItems {
     /// PNG at no more than menu bar height, at 2x so it stays sharp.
     static func pngData(for image: NSImage) -> Data? {
         guard image.size.height > 0 else { return nil }

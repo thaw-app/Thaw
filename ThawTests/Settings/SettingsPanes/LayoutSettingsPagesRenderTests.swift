@@ -54,7 +54,7 @@ struct LayoutSettingsPagesRenderTests {
         let disclosures: [(AppNavigationState.SettingsDisclosure, String)] = [
             (.layoutSpacers, "Add Spacer"),
             (.layoutAppleItems, "Replace Control Center items"),
-            (.layoutYourItems, "Add Item"),
+            (.layoutYourItems, "Show panel icon"),
             (.layoutOptions, "Item arrangement"),
         ]
         for (disclosure, text) in disclosures {
@@ -355,35 +355,46 @@ struct LayoutSettingsPagesRenderTests {
         #expect(await page.settle { page.texts().contains("Color") })
     }
 
-    @Test("Your items: an item shows one action until it shows a menu, and a fifth item can't be added")
+    @Test("Your items: a row opens its details, which put it in the menu bar or give it a menu, and one switch shows the panel's icon")
     func customItems() async throws {
         let items = CustomMenuBarItems()
+        let mail = CustomMenuBarItem(name: "Mail", actions: [CustomItemAction(kind: .app)])
+        items.apply(.addItem(mail, newGroup: UUID()))
         let page = page(ThawForm { CustomMenuBarItemsSection(customItems: items) }, appState: AppState())
-        _ = await page.texts(once: "Add Item")
-        try page.press("Add Item")
+        let switches = { page.elements().filter { OffscreenAccessibility.role(of: $0) == .checkBox } }
+        _ = await page.texts(once: "Mail")
+        #expect(!page.shows("Run the action"), "closed until it is clicked")
+        try OffscreenAccessibility.press(#require(switches().first))
+        await page.settle { items.list.panelIcon != nil }
+        #expect(items.list.panelIcon?.slot == 1)
+
+        try page.press("Show the details of Mail")
         _ = await page.texts(once: "Choose App…")
         #expect(page.shows("Run the action"))
         #expect(page.elements(role: .button, label: "Add Action").isEmpty, "one action needs no list")
+        try OffscreenAccessibility.press(#require(switches().last))
+        await page.settle { items.items.count == 2 }
+        #expect(items.list.item(mail.id)?.slot == 2)
 
-        var item = try #require(items.items.first)
-        item.click = .showMenu
-        items.update(item)
+        items.edit(mail.id) { $0.click = .showMenu }
         _ = await page.texts(once: "Add Action")
         try page.press("Add Action")
-        await page.settle { items.items.first?.actions.count == 2 }
+        await page.settle { items.list.item(mail.id)?.actions.count == 2 }
         try page.press("Remove this action")
-        await page.settle { items.items.first?.actions.count == 1 }
-        #expect(items.items.first?.actions.count == 1)
+        await page.settle { items.list.item(mail.id)?.actions.count == 1 }
+        #expect(items.list.item(mail.id)?.actions.count == 1)
+    }
 
-        for _ in 1 ... 3 {
-            items.add()
-        }
-        await page.settle { page.elements(role: .button, label: "Remove this item").count == 4 }
-        let add = try #require(page.elements(role: .button, label: "Add Item").first)
-        #expect((add.value(forKey: "accessibilityEnabled") as? Bool) == false, "four is the most")
-        try page.press("Remove this item")
-        await page.settle { items.items.count == 3 }
-        #expect(items.items.map(\.slot) == [2, 3, 4])
+    @Test("Your items: groups show a header once there are two, and an empty one says what to do with it")
+    func customItemGroups() async throws {
+        let items = CustomMenuBarItems()
+        items.apply(.addItem(CustomMenuBarItem(name: "Mail"), newGroup: UUID()))
+        let page = page(ThawForm { CustomMenuBarItemsSection(customItems: items) }, appState: AppState())
+        _ = await page.texts(once: "Mail")
+        #expect(!page.shows("Drag items here"))
+        try page.press("Add Group")
+        await page.settle { page.shows("Drag items here") }
+        #expect(items.list.groups.count == 2 && page.shows("Drag items here"))
     }
 
     @Test("In the Layout window, a group row selects its members")

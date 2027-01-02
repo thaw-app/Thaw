@@ -243,7 +243,7 @@ final class AppState {
         settings.performSetup(with: self)
         menuBarManager.performSetup(with: self, activeDisplayWatcher: activeDisplayWatcher, displays: displayEnvironment)
         spaceIndicator.start(settings: settings.spaces, changes: spaceChanges, directory: spaceDirectory)
-        customItems.start(controller: menuBarManager.runtimeSectionController, markKnown: menuBarManager.systemExtraTakeover.launcher.markKnown)
+        startCustomItems()
         barSettlingObservers.observe(revealedSections: menuBarManager.revealedSectionChanges)
         // A refused preferences watcher stays stopped; recreate it after either a table-file grant or Full Disk Access.
         permissions.onPermissionTransition = { [weak self] permission, granted in

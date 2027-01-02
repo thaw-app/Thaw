@@ -157,6 +157,26 @@ struct SettingsLinkLayoutCommandsTests {
         #expect(app.customItems.items.isEmpty)
     }
 
+    @Test("Groups and the items only the panel shows are edited in the app and shown at once, and an unreadable image keeps the icon")
+    func customItemsPanel() {
+        let item = CustomMenuBarItem(name: "Mail")
+        let group = CustomItemList.Group(items: [item])
+        page.customItems.apply(.addGroup(group))
+        let older = link.statuses()
+        page.customItems.apply(.renameGroup(group.id, to: "Work"))
+        link.deliver(older)
+        #expect(page.customItems.list.groups.first?.name == "Work")
+        #expect(app.customItems.list == page.customItems.list)
+
+        var changed = item
+        changed.name = "Post"
+        changed.icon = ["image": Data("not an image".utf8).base64EncodedString()]
+        page.customItems.apply(.updateItem(changed))
+        link.deliver()
+        #expect(app.customItems.list.item(item.id)?.name == "Post")
+        #expect(page.customItems.list.item(item.id)?.icon == item.icon)
+    }
+
     @Test("An item is named and given an icon by the app, which undoes both, and data that isn't an image changes nothing")
     func namesAndIcons() throws {
         LayoutEditUndo.rename(items[0], to: "Mine", appState: page)
@@ -188,6 +208,7 @@ struct SettingsLinkLayoutCommandsTests {
         let keys = [
             Defaults.Key.menuBarItemGroups.rawValue, GroupFolders.foldersKey, GroupFolders.stylesKey, GroupFolders.labelsKey,
             Defaults.Key.menuBarSpacers.rawValue, CustomMenuBarItems.storeKey, CustomItemSlot.labelsKey,
+            CustomMenuBarItems.listKey,
         ]
         func saved() -> NSDictionary {
             Defaults.store.dictionaryRepresentation().filter { keys.contains($0.key) } as NSDictionary
@@ -215,6 +236,7 @@ struct SettingsLinkLayoutCommandsTests {
         try page.spacerManager.setWidth(90, for: #require(page.spacerManager.spacers.first?.id), undoManager: nil)
         try page.customItems.edit(#require(page.customItems.items.first?.id)) { $0.name = "Mine" }
         try page.customItems.remove(id: #require(page.customItems.items.first?.id))
+        page.customItems.apply(.addGroup(.init(name: "Elsewhere")))
         #expect(saved() == before)
     }
 
