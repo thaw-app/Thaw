@@ -1,0 +1,1 @@
+../../../../../../../Thaw/Items/Manager/MenuBarItemManager+EventError.swift

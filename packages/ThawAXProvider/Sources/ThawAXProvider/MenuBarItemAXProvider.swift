@@ -481,14 +481,6 @@ public nonisolated enum MenuBarItemAXProvider {
             logEmptyExtrasBarReadOnce(for: runningApp, appBundleID: appBundleID, result: .success, formerHosts: formerHosts)
             return ([], true)
         }
-        let isHost = runningApp.bundleIdentifier == SharedConstants.menuBarHostingBundleID
-        var probedChildren: [String]? = isHost && AXProviderConfiguration.current.sceneProbesEnabled() ? [] : nil
-        defer {
-            if let probedChildren {
-                diagLog.info("menuBarItems: MenuBarAgent children: " + probedChildren.joined(separator: " | "))
-            }
-        }
-
         let namespace = namespace(for: runningApp)
         let overflowControl: (elements: [AXElement], frames: [CGRect]) = namespace == .menuBarAgent
             ? nativeOverflowControlSignature(bar: bar, on: display)
@@ -520,7 +512,6 @@ public nonisolated enum MenuBarItemAXProvider {
                 diagLog.debug("menuBarItems: skipping native overflow control (title) title='\(derived.identityTitle)' frame=\(frame)")
                 continue
             }
-            probedChildren?.append("\(derived.identityTitle) frame=\(NSStringFromRect(frame)) ownerPID=\(ownerPID)")
             raw.append(item); helps.append(attributes.help)
         }
         return (MenuBarItemHelpMemo.recording(helps, for: RetitledItemIdentities.resolve(raw)), true)

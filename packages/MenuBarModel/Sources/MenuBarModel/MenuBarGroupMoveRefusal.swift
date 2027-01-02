@@ -22,16 +22,4 @@ public enum MenuBarGroupMoveRefusal: Equatable, Sendable {
     case hidingUnavailable
     /// Some members are not on the bar, so the group cannot move as a unit.
     case unresolvedMembers(missingCount: Int)
-
-    /// The item that blocked the move, when one item is to blame.
-    public var blockingItem: MenuBarItem? {
-        switch self {
-        case let .protectedMember(item),
-             let .hidingUnsupported(item),
-             let .notHideable(item):
-            item
-        case .hidingUnavailable, .unresolvedMembers:
-            nil
-        }
-    }
 }

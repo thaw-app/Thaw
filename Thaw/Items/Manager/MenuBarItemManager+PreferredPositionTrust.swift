@@ -30,31 +30,6 @@ extension MenuBarItemManager {
         return value
     }
 
-    /// Opens a fresh convergence budget of visible drags after an authored
-    /// pane edit commits.
-    func noteAuthoredEditCommitted() {
-        layoutPublication.invalidate()
-        convergence.open()
-    }
-
-    /// Whether automatic ordering passes are paused because the last authored
-    /// edit's convergence budget ran out, so visible drags do not drip on for
-    /// minutes. See ``ConvergenceBudget``.
-    func isConvergenceBudgetExhausted() -> Bool {
-        switch convergence.verdict() {
-        case .open:
-            return false
-        case .paused:
-            return true
-        case .pauseBegan:
-            Self.diagLog.info(
-                "macOS 27 convergence budget exhausted; automatic section-order passes pause for "
-                    + "\(Int(ConvergenceBudget.pause.components.seconds)) s or until the next authored edit"
-            )
-            return true
-        }
-    }
-
     func loadPreferredPositionsVerdict() {
         // No persisted "agent ignores the store" verdict: AX bounds lag a
         // reorder, so one false positive would disable the store path for good.

@@ -73,6 +73,5 @@ struct SpaceIndicatorMenuTests {
     func role() {
         #expect(ExtraRole(bundleIdentifier: "com.example.extra.space") == .space)
         #expect(ExtraRole.space.autosaveName == "Thaw.Extra.Space")
-        #expect(ExtraRole.space.slot == nil)
     }
 }

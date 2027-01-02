@@ -7,10 +7,6 @@
 
 import Cocoa
 import MenuBarModel
-import PlatformRuntimeKit
-import ThawAXProvider
-
-typealias MenuBarItem = MenuBarModel.MenuBarItem
 
 // MARK: - MenuBarItem (app-only additions)
 
@@ -32,7 +28,7 @@ extension MenuBarItem {
         if let folder = GroupFolders.label(for: tag) {
             return folder
         }
-        if let label = ItemStandInSlot.label(for: tag) ?? CustomItemSlot.label(for: tag) {
+        if let label = CustomItemSlot.label(for: tag) {
             return label
         }
 
@@ -51,10 +47,8 @@ extension MenuBarItem {
             // draggable, but there is nothing to launch in one.
             && !(tag.isThawOwnedNamespace
                 && tag.title.hasPrefix(MenuBarSpacerManager.autosavePrefix))
-            // A folder icon opens a bar, and a stand-in's item is listed in
-            // its own right.
+            // A folder icon opens a bar.
             && !(tag.isThawOwnedNamespace && tag.title.hasPrefix(GroupFolders.autosavePrefix))
-            && ItemStandInSlot(tag: tag) == nil
     }
 
     /// Keyed by uniqueIdentifier, not windowID, which changes across app restarts.
@@ -72,48 +66,5 @@ extension MenuBarItem {
             }
             Defaults.set(names, forKey: .menuBarItemCustomNames)
         }
-    }
-}
-
-// MARK: - MenuBarItem List
-
-extension MenuBarItem {
-    private static let diagLog = DiagLog(category: "MenuBarItem")
-
-    /// Returns no geometry when a known owner could not be refreshed. Retained
-    /// items and position-store recoveries cannot verify a move.
-    @MainActor
-    static func getFreshMenuBarItemsForMove(priorityPIDs: Set<pid_t> = []) async -> [MenuBarItem]? {
-        await MenuBarItemAXProvider.menuBarItemsForMoveConcurrent(priorityPIDs: priorityPIDs)
-    }
-
-    /// Creates and returns a list of menu bar items for the given display.
-    ///
-    /// - Parameters:
-    ///   - display: An identifier for a display. Pass nil to return the menu bar
-    ///     items across all available displays.
-    @MainActor
-    static func getMenuBarItems(
-        on display: CGDirectDisplayID? = nil,
-        resolveSourcePID: Bool = true,
-        freshOnly: Bool = false,
-        priorityPIDs: Set<pid_t> = []
-    ) async -> [MenuBarItem] {
-        diagLog.debug(
-            "getMenuBarItems: starting (resolveSourcePID=\(resolveSourcePID))"
-        )
-
-        // Read by the AX helper when it is on, otherwise in-process off the main actor, so a hung app can't freeze the UI.
-        // The move verify loop reads in-process through getFreshMenuBarItemsForMove instead.
-        let axItems = await MenuBarItemAXProvider.menuBarItemsConcurrent(
-            on: display, option: [], freshOnly: freshOnly, priorityPIDs: priorityPIDs
-        )
-        // Items with no extras bar exist only in MenuBarAgent's layout
-        // preference (see PositionStoreItemSource). Recovery costs
-        // synchronous LaunchServices IPC and adds stale frames, so callers
-        // that need only live geometry opt out.
-        let items = resolveSourcePID && !freshOnly ? PositionStoreItemSource.recovering(axItems) : axItems
-        diagLog.debug("getMenuBarItems: returned \(items.count) items (AX path)")
-        return items
     }
 }

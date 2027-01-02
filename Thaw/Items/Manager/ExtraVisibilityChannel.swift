@@ -32,8 +32,13 @@ enum ExtraVisibilityChannel {
         bundleID == ThawMenuBarIdentity.bundleIdentifier || ownsBundle(bundleID)
     }
 
+    /// Where Thaw leaves what its helpers read. Must match ExtraVisibilityChannel.folder in ThawExtraHelper.
+    nonisolated static var folder: URL {
+        URL.applicationSupportDirectory.appending(path: ThawMenuBarIdentity.bundleIdentifier).appending(path: "StandIns")
+    }
+
     static var file: URL {
-        file(in: ItemStandInSlot.folder)
+        file(in: folder)
     }
 
     static func file(in folder: URL) -> URL {
@@ -60,7 +65,7 @@ enum ExtraVisibilityChannel {
         let items = ModuleItemHiding.current
         hide(
             entries(bundles: bundleIDs, hiddenItems: items?.hiddenItems ?? [], revealedItems: items?.revealedItems ?? []),
-            folder: ItemStandInSlot.folder,
+            folder: folder,
             announce: announceChange
         )
     }
@@ -94,7 +99,7 @@ enum ExtraVisibilityChannel {
 
     /// The Time Machine helper reads this flag on launch and on visibility changes.
     static func watchBackupStarts(_ enabled: Bool) {
-        watchBackupStarts(enabled, folder: ItemStandInSlot.folder, announce: announceChange)
+        watchBackupStarts(enabled, folder: folder, announce: announceChange)
     }
 
     static func watchBackupStarts(_ enabled: Bool, folder: URL, announce: () -> Void) {

@@ -28,13 +28,6 @@ public nonisolated enum LayoutSolver {
     /// instance state like newItemsPlacement) and state mutation
     /// (knownItemIdentifiers).
     public enum LeftmostMove: Equatable {
-        /// The Thaw visible-control icon is sitting left of the hidden
-        /// divider; restore it to the visible section.
-        case thawIcon(MenuBarItem)
-        /// A non-hideable system item (screen recording / mic / camera
-        /// indicator) is left of the hidden divider; restore it to
-        /// visible.
-        case systemItem(MenuBarItem)
         /// A genuinely new hideable item is left of the hidden divider;
         /// relocate it to the user's new-items section and persist its
         /// identifier so future cache cycles do not treat it as "new"

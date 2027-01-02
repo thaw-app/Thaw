@@ -97,39 +97,10 @@ extension MenuBarItemManager {
             alwaysHiddenTags: alwaysHiddenTags,
             effectiveNewItemsSection: effectiveNewItemsSection,
             recoveredTags: recoveredTags,
-            lateOwners: MenuBarItemAXProvider.lateOwners(),
-            supportsLegacySectionHiding: false
+            lateOwners: MenuBarItemAXProvider.lateOwners()
         )
 
         switch decision {
-        case let .thawIcon(thawIcon):
-            MenuBarItemManager.diagLog.info("Relocating Thaw icon \(thawIcon.logString) to visible section")
-            do {
-                try await move(
-                    item: thawIcon,
-                    to: .rightOfItem(controlItems.hidden),
-                    options: ItemMoveOptions()
-                )
-            } catch {
-                MenuBarItemManager.diagLog.error("Failed to relocate Thaw icon \(thawIcon.logString): \(error)")
-                return false
-            }
-            return true
-
-        case let .systemItem(systemItem):
-            MenuBarItemManager.diagLog.info("Relocating non-hideable system item \(systemItem.logString) to visible section")
-            do {
-                try await move(
-                    item: systemItem,
-                    to: .rightOfItem(controlItems.hidden),
-                    options: ItemMoveOptions()
-                )
-            } catch {
-                MenuBarItemManager.diagLog.error("Failed to relocate system item \(systemItem.logString): \(error)")
-                return false
-            }
-            return true
-
         case let .newHideableItem(candidate, identifierToMark):
             // Track this item so future cache cycles don't treat it as new.
             knownItemIdentifiers.insert(identifierToMark)

@@ -31,13 +31,9 @@ public extension LayoutSolver.LeftmostMove {
 extension LayoutSolver {
     // MARK: - Leftmost relocation
 
-    /// Computes the next leftmost-relocation decision.
-    ///
-    /// Walks the cascade implemented by relocateNewLeftmostItems:
-    /// (1) Thaw visible-control icon recovery, (2) non-hideable system
-    /// item recovery, (3) genuinely new hideable item placement under the
-    /// user's new-items section. The fourth path is "no action" with a
-    /// typed reason so tests can pin down which branch fired.
+    /// Decides for relocateNewLeftmostItems: a genuinely new hideable item goes
+    /// to the user's new-items section, or nothing moves, with a typed reason so
+    /// tests can tell the cases apart.
     ///
     /// Pure over its inputs. The orchestrator computes hiddenBounds, the
     /// cached hidden / always-hidden tag sets, and the set of position-store
@@ -53,8 +49,7 @@ extension LayoutSolver {
         alwaysHiddenTags: Set<MenuBarItemTag>,
         effectiveNewItemsSection: MenuBarSectionName,
         recoveredTags: Set<MenuBarItemTag> = [],
-        lateOwners: Set<pid_t> = [],
-        supportsLegacySectionHiding: Bool = true
+        lateOwners: Set<pid_t> = []
     ) -> LeftmostMove {
         // Items sitting left of the hidden divider. This is a legacy reflow
         // planner, so use legacy movability rather than macOS 27's broader
@@ -79,16 +74,6 @@ extension LayoutSolver {
 
         guard !leftmostItems.isEmpty else {
             return .noop(reason: .noLeftmostItems)
-        }
-
-        // The two repairs under this gate recover protected items that fell
-        // left of a real legacy section divider. macOS 27 uses
-        // assignment-backed sections and its divider may be
-        // zero-width/synthetic, so physical position relative to that marker
-        // says nothing about visibility. Retrying these moves there creates a
-        // recache loop and prevents fresh order publication.
-        if supportsLegacySectionHiding, let recovery = legacyRecovery(in: leftmostItems) {
-            return recovery
         }
 
         let hideableLeftmost = leftmostItems.filter(\.canBeHiddenInLegacySectionLayout)
@@ -159,26 +144,6 @@ extension LayoutSolver {
             }
         }
         return savedSectionForIdentifier
-    }
-
-    /// The two repairs that recover protected items which fell left of a real
-    /// legacy section divider, or nil when neither applies.
-    private static nonisolated func legacyRecovery(in leftmostItems: [MenuBarItem]) -> LeftmostMove? {
-        if let thawIcon = leftmostItems.first(where: { $0.tag.matchesVisibleControlItem }) {
-            return .thawIcon(thawIcon)
-        }
-
-        // Non-hideable system items are camera / mic / screen recording.
-        // Excludes transient Control Center items (Live Activities,
-        // iPhone Mirroring); those live deeply off-screen and cannot be
-        // dragged successfully, so retrying every cache cycle would
-        // burn the eventSemaphore for ~4 s per attempt.
-        if let systemItem = leftmostItems.first(where: {
-            !$0.canBeHiddenInLegacySectionLayout && !$0.isTransientControlCenterItem
-        }) {
-            return .systemItem(systemItem)
-        }
-        return nil
     }
 
     /// Maps a persisted section key string to its enum value. The persisted key

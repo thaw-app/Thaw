@@ -37,10 +37,6 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
         cachesDirectory.map { Self.cacheFileURL(cachesDirectory: $0, bundleIdentifier: Constants.bundleIdentifier) }
     }
 
-    nonisolated var legacyCacheFileURL: URL? {
-        cachesDirectory.map { Self.legacyCacheFileURL(cachesDirectory: $0, bundleIdentifier: Constants.bundleIdentifier) }
-    }
-
     static nonisolated func cacheFileURL(
         cachesDirectory: URL,
         bundleIdentifier: String
@@ -50,15 +46,9 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
             .appending(path: "imageCache.plist", directoryHint: .notDirectory)
     }
 
-    /// The pre-plist JSON file. Read once for migration, then deleted by the
-    /// next successful save; never written again.
-    static nonisolated func legacyCacheFileURL(
-        cachesDirectory: URL,
-        bundleIdentifier: String
-    ) -> URL {
-        cachesDirectory
-            .appending(path: bundleIdentifier, directoryHint: .isDirectory)
-            .appending(path: "imageCache.json", directoryHint: .notDirectory)
+    /// Deletes the JSON file 2.x kept beside this one, which no longer serves anything.
+    static nonisolated func removeSupersededFile(beside url: URL) {
+        try? FileManager.default.removeItem(at: url.deletingPathExtension().appendingPathExtension("json"))
     }
 
     // MARK: Age Policy
@@ -155,9 +145,6 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
     ) {
         guard !snapshot.isEmpty else { return }
         guard let url = cacheFileURL else { return }
-        // The file locations are resolved before parking, so the drain block
-        // never has to reach for the search API from the queue.
-        let legacyURL = legacyCacheFileURL
 
         let needsDrain = diskSaveState.withLock { state -> Bool in
             state.pending = snapshot
@@ -169,7 +156,7 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
         guard needsDrain else { return }
 
         queue.async {
-            self.drainPendingSave(to: url, legacyURL: legacyURL)
+            self.drainPendingSave(to: url)
         }
     }
 
@@ -179,7 +166,7 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
     /// unless its file has been sitting long enough for the recorded age to
     /// start mattering, in which case it needs a new timestamp and nothing
     /// else. Only a cache that actually changed pays for the encode.
-    private nonisolated func drainPendingSave(to url: URL, legacyURL: URL?) {
+    private nonisolated func drainPendingSave(to url: URL) {
         let (snapshot, concealed) = diskSaveState.withLock { state in
             state.isDrainScheduled = false
             defer {
@@ -212,15 +199,14 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
             // knows. Fall through and write the whole thing.
         }
 
-        writeCacheFile(snapshot, concealed: concealed, digest: digest, to: url, legacyURL: legacyURL)
+        writeCacheFile(snapshot, concealed: concealed, digest: digest, to: url)
     }
 
     private nonisolated func writeCacheFile(
         _ snapshot: [MenuBarItemTag: MenuBarItemGlyphCapture],
         concealed: Set<String>,
         digest: DiskCacheDigest,
-        to url: URL,
-        legacyURL: URL?
+        to url: URL
     ) {
         var encoded = diskSaveState.withLock { $0.encoded }
         let cacheData = snapshot.compactMap { tag, image -> (String, Data, CGFloat, Int, Bool)? in
@@ -268,11 +254,7 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
             )
             try plistData.write(to: url, options: Self.writeOptions)
 
-            // The old JSON file is superseded; drop it so the stale copy
-            // cannot sit in Caches indefinitely.
-            if let legacyURL {
-                try? FileManager.default.removeItem(at: legacyURL)
-            }
+            Self.removeSupersededFile(beside: url)
 
             diskSaveState.withLock { $0.lastWritten = (digest, concealed, writtenAt) }
             Self.diagLog.debug("Saved \(cacheData.count) images to disk cache")
@@ -325,37 +307,30 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
 
     // MARK: Loading
 
-    /// The decoded shell of a save file: its entries, how old the save is,
-    /// and whether it came from the pre-plist JSON.
+    /// The decoded shell of a save file: its entries and how old the save is.
     nonisolated struct SaveFileContents {
         let entries: [String: [String: Any]]
         let age: TimeInterval
-        let isLegacyJSON: Bool
     }
 
     /// Reads the save file, deleting it when another version wrote it or every
-    /// classification it could serve has expired; reads the legacy JSON once. A damaged file
+    /// classification it could serve has expired. A damaged file
     /// counts as absent, so the next save replaces it; one that can't be read may be fine later.
     nonisolated func readSaveFileResult() -> ReadResult {
         let fileData: Data
         let readFile: URL
-        let isLegacyJSON: Bool
         switch readExistingSaveFileData() {
         case .success(nil):
             return .absent
         case let .success(existing?):
-            (fileData, readFile, isLegacyJSON) = existing
+            (fileData, readFile) = existing
         case let .failure(error):
             Self.diagLog.error("Failed to read image cache from disk: \(error)")
             return .failed
         }
 
         do {
-            let root: [String: Any] = if isLegacyJSON {
-                try JSONSerialization.jsonObject(with: fileData) as? [String: Any] ?? [:]
-            } else {
-                try PropertyListSerialization.propertyList(from: fileData, format: nil) as? [String: Any] ?? [:]
-            }
+            let root = try PropertyListSerialization.propertyList(from: fileData, format: nil) as? [String: Any] ?? [:]
             guard let timestamp = root["timestamp"] as? TimeInterval,
                   let imagesDict = root["images"] as? [String: [String: Any]]
             else {
@@ -383,7 +358,7 @@ final class MenuBarItemImageCacheDiskStore: @unchecked Sendable {
                 return .absent
             }
 
-            return .loaded(SaveFileContents(entries: entries, age: age, isLegacyJSON: isLegacyJSON))
+            return .loaded(SaveFileContents(entries: entries, age: age))
         } catch {
             Self.diagLog.error("Image cache on disk is damaged: \(error)")
             return .absent

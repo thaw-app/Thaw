@@ -76,12 +76,6 @@ struct ThawCaptureTests {
         #expect(restore == nil)
     }
 
-    @Test("Probe logging is off by default, and reading it again and again doesn't overflow the stack")
-    func probeLoggingDefaultsToDisabled() {
-        let readings = (0 ..< 150_000).map { _ in ScreenCapture.isProbeLoggingEnabled() }
-        #expect(!readings.contains(true))
-    }
-
     @Test
     func abandoningTimeoutReturnsResultWhenOperationBeatsDeadline() async throws {
         let value = try await withAbandoningTimeout(.seconds(5)) {

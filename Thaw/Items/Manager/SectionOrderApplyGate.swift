@@ -24,9 +24,8 @@ nonisolated enum SectionOrderApplyGate {
         let isWithinSettleWindow: Bool
         /// Display log detail if app menus wrap past the notch, nil otherwise; consulted only for non-authored passes.
         let applicationMenuWrapsPastNotch: () -> String?
-        /// Consulted only for cursor-free automatic visible passes, excluding authored edits and repairs.
-        let isConvergenceBudgetExhausted: () -> Bool
-        let prefersPositionWrites: Bool
+        /// Whether the position store can't be read, which leaves an automatic pass nothing to write.
+        let positionStoreUnavailable: Bool
     }
 
     /// Refusals in evaluation order.
@@ -48,9 +47,8 @@ nonisolated enum SectionOrderApplyGate {
         /// Wrapped app menus collapse the trailing lane; boundary drags fail with cannotComplete.
         /// Authored edits still run for the waiting user; reveals and repairs wait for menus to retreat.
         case applicationMenuWrapsPastNotch(displayID: String)
-        /// Bounds automatic convergence after an authored edit to avoid repeated visible boundary drags.
-        /// Authored, reveal, repair, and cursor-free store passes are exempt from this visibility budget.
-        case convergenceBudgetExhausted
+        /// Authored edits and reveals still run, so the caller learns their moves failed.
+        case positionStoreUnavailable
     }
 
     /// The first refusing gate, or nil when the pass may run.
@@ -90,12 +88,11 @@ nonisolated enum SectionOrderApplyGate {
         {
             return .applicationMenuWrapsPastNotch(displayID: displayID)
         }
-        if request.prefersPositionWrites,
+        if request.positionStoreUnavailable,
            !request.reason.isAuthoredEdit,
-           request.revealedSection == nil,
-           request.isConvergenceBudgetExhausted()
+           request.revealedSection == nil
         {
-            return .convergenceBudgetExhausted
+            return .positionStoreUnavailable
         }
         return nil
     }

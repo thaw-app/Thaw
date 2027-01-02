@@ -17,13 +17,6 @@ public nonisolated extension MenuBarItemAXProvider {
     /// The ledger the app uses. A test passes its own, so tests running at once don't read each other's refusals.
     static let sharedAccessRefusals = AccessRefusals(initialState: AccessRefusalLedger())
 
-    /// The raw result of reading an app's extras bar, recorded as a refusal or an answer.
-    static func recordedExtrasBarRead(pid: pid_t, in refusals: AccessRefusals = sharedAccessRefusals) -> AXError {
-        let result = AXPrimitives.extrasMenuBarReadResult(pid: pid)
-        noteAccessAnswer(result, from: pid, in: refusals)
-        return result
-    }
-
     /// Records how an app that had menu bar items before answered the read of its extras bar.
     static func noteAccessAnswer(
         _ result: AXError,
