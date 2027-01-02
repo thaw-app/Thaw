@@ -27,7 +27,7 @@ enum MenuBarItemTooltip {
     /// Without `appState` the app may have other items.
     @MainActor
     static func text(for item: MenuBarItem, in appState: AppState? = nil) -> String {
-        text(for: labels(for: item, customName: item.customName, among: appState?.itemManager.managedItems ?? []))
+        text(for: labels(for: item, customName: item.customName, among: appState?.itemInventory.managedItems ?? []))
     }
 
     /// The same for a caller naming many items, which finds the only items once.

@@ -60,7 +60,7 @@ extension MenuBarItemImageCache {
                 }
             },
             displays: {
-                let admitted = appState.itemManager.itemDisplayID
+                let admitted = appState.itemInventory.itemDisplayID
                 return (admitted ?? Bridging.activeMenuBarDisplayID, admitted)
             },
             shownItem: { item, displayID in

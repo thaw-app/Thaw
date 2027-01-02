@@ -179,7 +179,7 @@ struct ThawShortcutRoster {
             return appState.profileManager.profiles.first { $0.id.uuidString == target.id }?.name ?? target.id
         case .item:
             let customNames = MenuBarItemDisplayName.customNames()
-            if let item = appState.itemManager.managedItems.first(where: { $0.uniqueIdentifier == target.id }) {
+            if let item = appState.itemInventory.managedItems.first(where: { $0.uniqueIdentifier == target.id }) {
                 return MenuBarItemDisplayName.displayName(for: item, customNames: customNames)
             }
             return MenuBarItemHotkeyRow.lastKnownName(for: target.id, customNames: customNames)

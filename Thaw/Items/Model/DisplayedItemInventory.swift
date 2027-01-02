@@ -15,7 +15,7 @@ enum DisplayedItemInventory {
     /// order. Membership is authored state, not a physical move, so nothing is published to the manager.
     static func cache(appState: AppState, runningApplications: [NSRunningApplication]) -> MenuBarItemCache {
         MenuBarBackendProvider.current.rebucket(
-            appState.itemManager.itemCache,
+            appState.itemInventory.itemCache,
             hider: appState.menuBarManager.sectionController,
             allowsAlwaysHidden: appState.settings.layout.enableAlwaysHiddenSection
         ).retainingRunningOwners(

@@ -81,7 +81,7 @@ enum LiveBench {
         await appState.itemManager.initialCacheTask?.value
         // Ends by the settle's own deadline even when the bar never steadies.
         await appState.barSettling.settled()
-        return appState.itemManager.itemCache.displayID != nil
+        return appState.itemInventory.itemCache.displayID != nil
     }
 }
 

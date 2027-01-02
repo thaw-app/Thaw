@@ -43,7 +43,7 @@ extension MenuBarItemImageCache {
         clock: RevealCaptureSession.SettleClock = RevealCaptureSession.SettleClock()
     ) async -> Set<MenuBarItemTag> {
         let displayID = Self.captureDisplayID(
-            itemCacheDisplayID: appState.itemManager.itemDisplayID,
+            itemCacheDisplayID: appState.itemInventory.itemDisplayID,
             activeMenuBarDisplayID: Bridging.getActiveMenuBarDisplayID(),
             mainDisplayID: CGMainDisplayID()
         )

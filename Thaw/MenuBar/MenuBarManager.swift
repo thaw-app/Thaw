@@ -655,7 +655,7 @@ final class MenuBarManager {
         // Assign only actionable items with a resolved source; unresolved apps use unstable UUIDs.
         // Always retain saved bindings so filtering present items cannot strand recorded hotkeys.
         let presentIdentifiers = Set(
-            appState.itemManager.managedItems
+            appState.itemInventory.managedItems
                 .filter { $0.isUserActionable && $0.sourcePID != nil }
                 .map(\.uniqueIdentifier)
         )
@@ -704,7 +704,7 @@ final class MenuBarManager {
     /// Resolve from the cache and use shared activation; absent items, such as quit apps, are a no-op.
     func openItem(withIdentifier identifier: String) {
         guard let appState else { return }
-        guard let item = appState.itemManager.managedItems.first(
+        guard let item = appState.itemInventory.managedItems.first(
             where: { $0.uniqueIdentifier == identifier }
         ) else {
             diagLog.info("Cannot open menu bar item; no live item for identifier \(identifier)")

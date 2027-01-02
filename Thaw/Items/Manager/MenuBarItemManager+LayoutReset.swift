@@ -385,13 +385,13 @@ extension MenuBarItemManager {
     /// Reassigns movable, hideable items except Thaw's control; protected system items require experimental hiding.
     /// - Returns: Always 0, since there are no physical moves; an unavailable engine throws LayoutResetError.engineNotRunning.
     private func resetAssignments(to target: MenuBarSection.Name = .hidden) async throws -> Int {
-        guard let appState else { throw LayoutResetError.missingAppState }
+        guard isStarted, let imageCache = host.imageCache() else { throw LayoutResetError.missingAppState }
         try await whileResettingLayout { try await sweepAssignments(to: target) }
-        await MainActor.run { appState.imageCache.performCacheCleanup() }
+        await MainActor.run { imageCache.performCacheCleanup() }
         if itemCache.displayID == nil {
             try? await Task.sleep(for: .milliseconds(350))
         }
-        await appState.imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
+        await imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
         return 0
     }
 
@@ -464,7 +464,7 @@ extension MenuBarItemManager {
     }
 
     private func executeReset(for target: SectionResetTarget) async throws -> Int {
-        appState?.menuBarManager.swap.clearSwapState() // Reassigning every item invalidates the swap state and the overflow width memo.
+        host.clearSwapState() // Reassigning every item invalidates the swap state and the overflow width memo.
         forgetOverflowMemory()
         switch target {
         case .freshInstallHidden:
@@ -481,11 +481,11 @@ extension MenuBarItemManager {
     /// Clears assignments to return hideable items to Visible through RuntimeSectionController.
     /// - Returns: Always 0, since there are no physical moves; an unavailable engine throws LayoutResetError.engineNotRunning.
     private func clearAssignmentsToVisible() async throws -> Int {
-        guard let appState else { throw LayoutResetError.missingAppState }
+        guard isStarted, let imageCache = host.imageCache() else { throw LayoutResetError.missingAppState }
         try await whileResettingLayout { try await clearAllAssignments() }
 
-        await MainActor.run { appState.imageCache.clearAll(); appState.imageCache.performCacheCleanup() }
-        await appState.imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
+        await MainActor.run { imageCache.clearAll(); imageCache.performCacheCleanup() }
+        await imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
         return 0
     }
 
@@ -614,9 +614,9 @@ extension MenuBarItemManager {
                 skipRecentMoveCheck: true,
                 skipSavedLayoutApply: true
             )
-            guard let appState = self.appState else { return }
-            appState.imageCache.performCacheCleanup()
-            await appState.imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
+            guard self.isStarted, let imageCache = self.host.imageCache() else { return }
+            imageCache.performCacheCleanup()
+            await imageCache.recaptureNow(sections: MenuBarSection.Name.allCases)
         }
     }
 
@@ -675,12 +675,12 @@ extension MenuBarItemManager {
             isRestoringItemOrderTimestamp = nil
         }
 
-        guard let appState else {
+        guard isStarted else {
             MenuBarItemManager.diagLog.error("applyProfileLayout: missing appState")
             return false
         }
         // Edits recorded before the switch could write the old layout back.
-        appState.layoutHistory.removeAllActions()
+        host.forgetLayoutHistory()
         guard !itemOrder.isEmpty else {
             MenuBarItemManager.diagLog.debug("applyProfileLayout: no item order, skipping")
             return true
@@ -707,7 +707,7 @@ extension MenuBarItemManager {
             isLeftmostRelocationSuppressed: suppressNextNewLeftmostItemRelocation,
             isApplyingProfileLayout: isApplyingProfileLayout,
             isWithinMoveCooldown: lastMoveOperationOccurred(within: SavedLayoutApply.moveCooldown),
-            isUserDraggingMenuBarItem: appState?.isDraggingMenuBarItem ?? false,
+            isUserDraggingMenuBarItem: host.isUserDraggingItem(),
             isWithinRestrictionReflow: barSettling.hold(for: .layoutReorder) != nil
         )) {
             MenuBarItemManager.diagLog.debug(skip.logMessage)
@@ -764,7 +764,7 @@ extension MenuBarItemManager {
             if !fulfilled,
                SavedLayoutApply.stepAfterUnfulfilled(
                    isScreenLocked: screenLockTransitions.isLocked,
-                   requestPositionRefresh: { appState?.menuBarManager.requestMenuBarAgentPositionRefresh() == true }
+                   requestPositionRefresh: { host.requestAgentPositionRefresh() }
                ) == .retryOnce
             {
                 didRetry = true

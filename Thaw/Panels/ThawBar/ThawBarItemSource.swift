@@ -61,7 +61,7 @@ final class ThawBarItemSource: ThawBarSource {
     }
 
     var hasFoundItems: Bool {
-        !appState.itemManager.hasNoManagedItems
+        !appState.itemInventory.hasNoManagedItems
     }
 
     /// The item's capture, or the icon that stands in for it, as Layout shows it.

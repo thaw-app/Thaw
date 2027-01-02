@@ -208,7 +208,7 @@ struct LayoutCommandRunner {
     /// The items Layout lists now, in the order named, without those that have gone.
     private func listed(_ identifiers: [String]) -> [MenuBarItem] {
         let listed = LayoutBatchMoveExecutor.editorItems(appState: appState).values.joined()
-        let items = Dictionary((listed + appState.itemManager.managedItems).map { ($0.uniqueIdentifier, $0) }) { first, _ in first }
+        let items = Dictionary((listed + appState.itemInventory.managedItems).map { ($0.uniqueIdentifier, $0) }) { first, _ in first }
         return identifiers.compactMap { items[$0] }
     }
 

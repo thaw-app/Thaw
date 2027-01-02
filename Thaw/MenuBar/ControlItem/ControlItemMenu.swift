@@ -174,7 +174,7 @@ final class ControlItemMenuController: NSObject {
                 keyEquivalent: ""
             )
             // The count is a badge so the title stays a fixed string for translators.
-            let count = appState.itemManager.managedItems(for: name).count { !$0.isControlItem }
+            let count = appState.itemInventory.managedItems(for: name).count { !$0.isControlItem }
             item.badge = count > 0 ? NSMenuItemBadge(count: count) : nil
             item.setSymbolImage(
                 systemName: section.isHidden ? "eye" : "eye.slash",

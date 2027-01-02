@@ -1,1 +1,0 @@
-../../../../../../../Thaw/Items/Manager/MenuBarItemManager+Lifecycle.swift

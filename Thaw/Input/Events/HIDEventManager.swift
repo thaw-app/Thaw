@@ -459,7 +459,7 @@ final class HIDEventManager {
         configuration = appState.settings
         menuOpenMonitor = appState.itemManager.menuOpenMonitor
         rehideController = appState.menuBarManager.rehideController
-        onScreenItems = appState.itemManager.onScreenItemSnapshot
+        onScreenItems = appState.itemInventory.onScreenItemSnapshot
         startAll()
         synchronizeClockActivationTap()
         nativeMenuBarInput.refresh()

@@ -49,27 +49,22 @@ final class ControlItem: NSObject {
     /// The boundary this item marks.
     let identifier: Identifier
 
-    private let diagLog = DiagLog(category: "ControlItem")
+    let diagLog = DiagLog(category: "ControlItem")
 
     private weak var appState: AppState?
 
     /// The settings this component reads. MenuBarEngineConfiguration states
     /// why the engine holds this rather than AppState.
-    private var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
+    private(set) var configuration: any MenuBarEngineConfiguration = AppSettings.engineDefaults
 
     /// The status item backing this control item, once something has needed it.
     private var registeredHost: StatusItemHost?
 
-    /// Pending re-check for a persistent off-band frame. See noteDegenerateFrame().
-    private var offBandRecoveryTask: Task<Void, Never>?
-    private var lastOffBandEscalation: ContinuousClock.Instant?
-    private var offBandRecoveryLevel = 0
-    private var offBandRecoveryCycle = 0
-    private var offBandRecoveryExhausted = false
+    private lazy var recovery = ControlItemRecovery(item: self)
 
     /// Why the visible item is still missing after recovery ran out, or nil
     /// while it is seated or still being recovered.
-    @Published private(set) var placementBlock: PlacementBlock?
+    @Published var placementBlock: PlacementBlock?
 
     /// What a right click opens, unless General chooses the menu.
     private(set) var iconPane: IconPane?
@@ -119,10 +114,6 @@ final class ControlItem: NSObject {
     /// The settings observeSettings(appState:) follows. GeneralSettings and
     /// LayoutSettings are @Observable, so there are no $property publishers.
     private let settingsObservations = ObservationTasks()
-
-    deinit {
-        offBandRecoveryTask?.cancel()
-    }
 
     init(identifier: Identifier) {
         self.identifier = identifier
@@ -431,187 +422,6 @@ extension ControlItem {
         return decision
     }
 
-    // MARK: Off-band recovery
-
-    /// What the ladder does next for a persistent off-band window.
-    nonisolated enum OffBandRecoveryAction: Equatable {
-        /// Nudge the status item's width so MenuBarAgent re-reads the layout.
-        case nudge
-        /// Withdraw and republish visibility, forcing AppKit to re-place the
-        /// window without losing the slot.
-        case toggleVisibility
-        /// Tear the status item down and register a fresh one.
-        case republishStatusItem
-        /// This session's recovery budget is spent.
-        case exhausted
-    }
-
-    /// The rung the ladder takes next. Pure, so the ordering is testable.
-    static nonisolated func offBandRecoveryAction(
-        takenInCycle: Int,
-        cycle: Int,
-        maxCycles: Int = maximumRepublishes
-    ) -> OffBandRecoveryAction {
-        guard cycle < maxCycles else { return .exhausted }
-        switch takenInCycle {
-        case 0: return .nudge
-        case 1: return .toggleVisibility
-        default: return .republishStatusItem
-        }
-    }
-
-    /// Records why the item is still missing and returns it.
-    @discardableResult
-    private func notePlacementBlocked() -> PlacementBlock {
-        let block = Self.placementBlock(systemAllowsThaw: MenuBarAllowState.ofThaw(), overflowArrowFrames: MenuBarItemAXProvider.nativeOverflowControlFramesCachedOnly(on: nil))
-        Self.refreshMenuBarFullness()
-        if placementBlock != block {
-            placementBlock = block
-            if block == .deniedBySystem {
-                diagLog.warning(
-                    "macOS has \(Constants.displayName) switched off in its menu bar settings; waiting for the switch instead of re-registering"
-                )
-            }
-        }
-        return block
-    }
-
-    private func needsOffBandRecovery(_ frame: CGRect) -> Bool {
-        OffBandRecoveryRule.needsRecovery(frame, isThawIcon: identifier == .visible, showsIcon: configuration.showThawIcon)
-    }
-
-    /// How long a rung has to prove itself before the next one fires.
-    static nonisolated let offBandEscalationCooldown: Duration = .seconds(5)
-
-    /// Called from the geometry stream for every degenerate frame. Rearms a
-    /// delayed re-check that escalates one rung per cooldown while the live
-    /// frame stays off-band.
-    private func noteDegenerateFrame() {
-        guard identifier == .visible else { return }
-        guard !offBandRecoveryExhausted, offBandRecoveryTask == nil else { return }
-        offBandRecoveryTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(2))
-            guard let self, !Task.isCancelled else { return }
-            self.offBandRecoveryTask = nil
-            self.escalateIfStillOffBand()
-        }
-    }
-
-    private func escalateIfStillOffBand() {
-        // A missing window is not health: an item that is added and has none counts as off-band.
-        let frame = window?.frame ?? (isAddedToMenuBar ? CGRect.zero : nil)
-        guard let frame, needsOffBandRecovery(frame) else { return }
-        let now = ContinuousClock.now
-        if let last = lastOffBandEscalation, last.duration(to: now) < Self.offBandEscalationCooldown {
-            noteDegenerateFrame()
-            return
-        }
-        lastOffBandEscalation = now
-        // Asked on every rung, so the first reading is in by the time the ladder is spent.
-        Self.refreshMenuBarFullness()
-
-        // Switched off in System Settings: no rung can seat the item, so only the switch is watched.
-        if MenuBarAllowState.ofThaw() == false {
-            notePlacementBlocked()
-            return scheduleRepublishRearmRetry()
-        }
-
-        switch Self.offBandRecoveryAction(
-            takenInCycle: offBandRecoveryLevel,
-            cycle: offBandRecoveryCycle
-        ) {
-        case .nudge:
-            offBandRecoveryLevel += 1
-            diagLog.warning(
-                "visible status item still off-band (\(NSStringFromRect(frame))); nudging MenuBarAgent positions"
-            )
-            requestMenuBarAgentPositionRefresh()
-            noteDegenerateFrame()
-
-        case .toggleVisibility:
-            offBandRecoveryLevel += 1
-            diagLog.warning(
-                "visible status item still off-band; toggling visibility to force re-placement"
-            )
-            let wasAdded = isAddedToMenuBar
-            removeFromMenuBar()
-            if wasAdded {
-                addToMenuBar()
-            }
-            updateStatusItem()
-            noteDegenerateFrame()
-
-        case .republishStatusItem:
-            offBandRecoveryCycle += 1
-            offBandRecoveryLevel = 0
-            diagLog.warning("visible status item still off-band; re-publishing the status item")
-            _ = republishIfUnseated()
-            noteDegenerateFrame()
-
-        case .exhausted:
-            offBandRecoveryExhausted = true
-            notePlacementBlocked()
-            diagLog.error(
-                "off-band recovery exhausted; a re-armed re-register retries in \(Self.republishRearmCooldown)"
-            )
-            scheduleRepublishRearmRetry()
-        }
-    }
-
-    /// Keeps one re-armed re-register in flight while the window stays
-    /// off-band, at most one per cooldown.
-    ///
-    /// A frame that reads healthy again clears the exhaustion and stops it.
-    private func scheduleRepublishRearmRetry() {
-        guard offBandRecoveryTask == nil else { return }
-        offBandRecoveryTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: Self.republishRearmCooldown)
-            guard let self, !Task.isCancelled else { return }
-            self.offBandRecoveryTask = nil
-            self.retryRepublishAfterCooldown()
-        }
-    }
-
-    /// Fires one re-armed re-register, then reschedules while off-band.
-    private func retryRepublishAfterCooldown() {
-        // A missing window is not health: re-register if the item is added,
-        // only keep watching if the user turned it off.
-        guard let frame = window?.frame else {
-            if isAddedToMenuBar, notePlacementBlocked() != .deniedBySystem {
-                republishIfUnseated()
-            }
-            scheduleRepublishRearmRetry()
-            return
-        }
-        guard needsOffBandRecovery(frame) else {
-            // Seated again, or collapsed on purpose; give the ladder its budget back.
-            restoreOffBandLadder()
-            placementBlock = nil
-            return
-        }
-        // A denial outlasts every fresh window, so only the switch is watched.
-        guard notePlacementBlocked() != .deniedBySystem else {
-            scheduleRepublishRearmRetry()
-            return
-        }
-        switch republishIfUnseated() {
-        case .republish:
-            // A fresh window is out; give the host the escalation cooldown
-            // to seat it before judging the frame again.
-            lastOffBandEscalation = .now
-        case .exhausted:
-            break
-        }
-        scheduleRepublishRearmRetry()
-    }
-
-    /// Gives the escalation ladder its full budget again.
-    private func restoreOffBandLadder() {
-        offBandRecoveryExhausted = false
-        offBandRecoveryLevel = 0
-        offBandRecoveryCycle = 0
-    }
-
     /// Restores the re-publish budget after a window the host seated, so the
     /// next unseat starts with a fresh budget.
     func markSeated() {
@@ -619,30 +429,9 @@ extension ControlItem {
         diagLog.debug("republish budget for \(identifier.rawValue) restored; the fresh window seated")
     }
 
-    /// Clears the off-band recovery budget after a display configuration change.
-    ///
-    /// The budget is spent against one bar geometry; a display arriving or
-    /// leaving rebuilds the bar, so the ladder gets a fresh attempt instead of
-    /// staying latched off for the session.
-    func resetOffBandRecovery() {
-        let spentRepublish = ControlItemRepublishBudget.attempts(by: identifier) > 0
-        guard offBandRecoveryExhausted || offBandRecoveryCycle > 0 || spentRepublish else {
-            return
-        }
-        offBandRecoveryExhausted = false
-        offBandRecoveryLevel = 0
-        offBandRecoveryCycle = 0
-        placementBlock = nil
-        ControlItemRepublishBudget.restore(for: identifier)
-        diagLog.notice(
-            "off-band recovery budget reset; the display configuration changed"
-        )
-        noteDegenerateFrame()
-    }
-
     /// A spent ladder was measured against one bar geometry, so each display invalidation lets it retry.
     func observeDisplayInvalidations(_ invalidations: some Publisher<Void, Never>) {
-        displayInvalidation = invalidations.sink { [weak self] in self?.resetOffBandRecovery() }
+        displayInvalidation = invalidations.sink { [weak self] in self?.recovery.resetOffBandRecovery() }
     }
 }
 
@@ -709,7 +498,7 @@ extension ControlItem {
                 // landed in the bar; re-assert the icon instead of publishing it.
                 if Self.isDegenerateMenuBarFrame(measuredFrame) {
                     // The icon the user turned off measures no width on purpose; nothing to recover.
-                    guard needsOffBandRecovery(measuredFrame) else { return }
+                    guard recovery.needsOffBandRecovery(measuredFrame) else { return }
                     // Every item measures {0, 0, 1, 0} until its first layout;
                     // only an item that had landed and lost its frame is news.
                     let message = "degenerate status window frame \(NSStringFromRect(measuredFrame))"
@@ -719,7 +508,7 @@ extension ControlItem {
                         diagLog.warning(message)
                     }
                     reassertVisibleIconImage()
-                    noteDegenerateFrame()
+                    recovery.noteDegenerateFrame()
                     return
                 }
                 if placementBlock != nil {
@@ -849,7 +638,7 @@ extension ControlItem {
     }
 
     /// Redraws the status item for the current hiding state.
-    private func updateStatusItem(stateChangeOnly: Bool = false) {
+    func updateStatusItem(stateChangeOnly: Bool = false) {
         appearanceUpdates.apply(state: state, stateChangeOnly: stateChangeOnly) {
             guard
                 let appState, let button = statusItem.button,
@@ -1033,15 +822,11 @@ extension ControlItem {
             updateStatusItem()
             // The icon the user turns back on gets checked again, in case it doesn't land.
             if wasTurnedOff {
-                noteDegenerateFrame()
+                recovery.noteDegenerateFrame()
             }
         } else {
             collapseStatusItem()
-            // Nothing is off-band about an icon the user turned off, so the
-            // ladder starts over with its full budget if it is turned back on.
-            offBandRecoveryTask?.cancel()
-            offBandRecoveryTask = nil
-            restoreOffBandLadder()
+            recovery.stop()
         }
     }
 
@@ -1074,7 +859,7 @@ extension ControlItem {
 
 extension ControlItem {
     /// Publishes the status item to the menu bar.
-    private func addToMenuBar() {
+    func addToMenuBar() {
         guard !isAddedToMenuBar else {
             return
         }
@@ -1082,7 +867,7 @@ extension ControlItem {
     }
 
     /// Withdraws the status item from the menu bar.
-    private func removeFromMenuBar() {
+    func removeFromMenuBar() {
         guard isAddedToMenuBar else {
             return
         }

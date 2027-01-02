@@ -52,6 +52,7 @@ protocol MenuBarEngineConfiguration: AnyObject, Observable {
     var iconRefreshInterval: TimeInterval { get }
     var alwaysUseAppIconForMenuBarItems: Bool { get }
     var menuBarOrderFulfillmentTimeout: TimeInterval { get }
+    var menuBarArrangementMode: MenuBarArrangementMode { get }
 }
 
 /// Forwards to the per-pane settings models, so the engine sees one flat surface.
@@ -186,5 +187,9 @@ extension AppSettings: MenuBarEngineConfiguration, ThawIconSetting {
 
     var menuBarOrderFulfillmentTimeout: TimeInterval {
         layout.menuBarOrderFulfillmentTimeout
+    }
+
+    var menuBarArrangementMode: MenuBarArrangementMode {
+        layout.menuBarArrangementMode
     }
 }

@@ -36,8 +36,8 @@ struct OutOfRoomWarning: View {
     /// Moves the Visible items macOS is hiding for lack of room into Hidden, as the pane's other hints do.
     static func moveNotDrawnItemsToHidden(appState: AppState) {
         let items = LayoutBanner.itemsNotDrawn(
-            visibleItems: appState.itemManager.managedItems(for: .visible),
-            notDrawnTags: appState.itemManager.itemsNotShownOnBarTags
+            visibleItems: appState.itemInventory.managedItems(for: .visible),
+            notDrawnTags: appState.itemInventory.itemsNotShownOnBarTags
         )
         guard !items.isEmpty else { return }
         LayoutItemMoves.move(items, to: .hidden, appState: appState)
@@ -89,18 +89,18 @@ struct BarShortfall: Equatable {
 
 /// Watches macOS's overflow for the display the bars show, so cache walks do not re-diff the whole pane.
 struct OutOfRoomSync: ViewModifier {
-    let itemManager: MenuBarItemManager
+    let itemInventory: MenuBarItemInventory
     let presence: NativeOverflowPresence
     /// Native hiding holds no restriction, so an item it leaves undrawn has some other cause.
     var usesNativeHiding = false
     let sync: (BarShortfall) -> Void
 
     func body(content: Content) -> some View {
-        let since = presence.since(on: itemManager.itemDisplayID)
+        let since = presence.since(on: itemInventory.itemDisplayID)
         content.onChange(of: since, initial: true) {
             report(since)
         }
-        .onChange(of: itemManager.itemsNotShownOnBarTags) {
+        .onChange(of: itemInventory.itemsNotShownOnBarTags) {
             report(since)
         }
         .onChange(of: usesNativeHiding) {
@@ -116,7 +116,7 @@ struct OutOfRoomSync: ViewModifier {
     }
 
     private func report(_ since: ContinuousClock.Instant?) {
-        sync(BarShortfall.current(since: since, itemManager: itemManager, usesNativeHiding: usesNativeHiding))
+        sync(BarShortfall.current(since: since, itemInventory: itemInventory, usesNativeHiding: usesNativeHiding))
     }
 }
 
@@ -125,13 +125,13 @@ extension BarShortfall {
     /// nothing is reported: an item it leaves off is not one macOS hides.
     static func current(
         since: ContinuousClock.Instant?,
-        itemManager: MenuBarItemManager,
+        itemInventory: MenuBarItemInventory,
         usesNativeHiding: Bool,
         now: ContinuousClock.Instant = .now
     ) -> BarShortfall {
         let isOutOfRoom = outOfRoomWait(since: since, now: now) == .zero
-        let visible = itemManager.managedItems(for: .visible)
-        let tags = itemManager.itemsNotShownOnBarTags
+        let visible = itemInventory.managedItems(for: .visible)
+        let tags = itemInventory.itemsNotShownOnBarTags
         let hiddenByMacOS = since != nil || usesNativeHiding
             ? []
             : HiddenByMacOSWarning.items(for: LayoutBanner.itemsNotDrawn(visibleItems: visible, notDrawnTags: tags))

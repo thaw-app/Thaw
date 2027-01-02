@@ -88,7 +88,7 @@ struct LayoutSelectionActions {
 
     /// The single-item menu's Show When Its Icon Changes, for every selected item at once.
     private func alertRevealEntry() -> NSMenuItem {
-        let identifiers = LayoutSelectionActions.alertRevealIdentifiers(selection.orderedItemIDs, items: appState.itemManager.managedItems)
+        let identifiers = LayoutSelectionActions.alertRevealIdentifiers(selection.orderedItemIDs, items: appState.itemInventory.managedItems)
         let isEnabled = Self.revealsAll(identifiers)
         let entry = ClosureMenuItem(
             title: String(localized: "Show When Their Icons Change", comment: "Menu entry that reveals every selected Layout item when its icon changes")
@@ -184,6 +184,6 @@ struct LayoutSelectionActions {
     }
 
     private static func displayName(ofItem id: String, in appState: AppState) -> String? {
-        appState.itemManager.managedItems.first { $0.uniqueIdentifier == id }?.displayName
+        appState.itemInventory.managedItems.first { $0.uniqueIdentifier == id }?.displayName
     }
 }

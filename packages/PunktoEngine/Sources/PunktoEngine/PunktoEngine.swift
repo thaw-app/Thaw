@@ -87,7 +87,11 @@ public final class PunktoOrderEngine {
         guard !isQuitting else { return }
         state.barSettlingObservers.observe(revealedSections: state.menuBarManager.revealedSectionChanges)
         state.installItemManagerHost()
-        await state.itemManager.performSetup(with: state)
+        await state.itemManager.performSetup(
+            configuration: state.settings,
+            itemGroupManager: state.itemGroupManager,
+            navigationState: state.navigationState
+        )
         state.barSettlingObservers.observe(
             displayInvalidations: NotificationCenter.default
                 .publisher(for: NSApplication.didChangeScreenParametersNotification)

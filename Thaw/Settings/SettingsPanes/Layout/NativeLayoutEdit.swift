@@ -32,7 +32,7 @@ final class NativeLayoutEdit {
     /// Items with no picture are photographed first, in the one run every Layout surface shares.
     func begin(itemManager: MenuBarItemManager) {
         begin(acquire: itemManager.holdOverflowWhileArranging, release: itemManager.releaseOverflowAfterArranging)
-        guard isEditing, let cache = itemManager.appState?.imageCache, cache.editNeedsPictures else { return }
+        guard isEditing, let cache = itemManager.host.imageCache(), cache.editNeedsPictures else { return }
         isCapturing = true
         Task { @MainActor [weak self] in
             await itemManager.editPictureRun.join { await cache.captureMissingPicturesForEditing() }

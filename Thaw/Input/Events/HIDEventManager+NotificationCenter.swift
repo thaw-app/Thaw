@@ -133,7 +133,7 @@ extension HIDEventManager {
         // No AX walk, display query, or capture runs in this synchronous tap.
         guard let clock = SystemClockHitTest.systemClockItem(
             at: event.location,
-            in: (onScreenItems?.items ?? []) + appState.itemManager.managedItems,
+            in: (onScreenItems?.items ?? []) + appState.itemInventory.managedItems,
             menuBarBands: clockMenuBarBands
         ), controller.section(for: clock) == .visible, let lease = notificationCenterLease() else { return event }
         guard notificationCenterActivation.isBusy || !notificationCenterActivation.isPanelPresenting else { return event }

@@ -181,7 +181,7 @@ extension LayoutEditRunner {
         // The persisted order is still canonical; what failed is
         // the physical AX placement. Say so rather than leaving a
         // half-regrouped cluster with no explanation.
-        let sourceItems = appState.itemManager.managedItems(for: placement.section)
+        let sourceItems = appState.itemInventory.managedItems(for: placement.section)
         appState.layoutFeedback.post(
             LayoutBarFeedbackCenter.groupRegatherIncomplete(
                 groupName: LayoutItemMoves.groupDisplayName(for: placement.members, in: sourceItems, appState: appState),
@@ -196,7 +196,7 @@ extension LayoutEditRunner {
         for tag in placement.insertionOrder {
             // Re-fetch both the member and the (stable) anchor so each
             // move targets a current AX element.
-            let live = appState.itemManager.managedItems(for: placement.section)
+            let live = appState.itemInventory.managedItems(for: placement.section)
             guard let member = live.first(where: { $0.tag == tag }),
                   let anchor = live.first(where: { $0.tag == placement.block.anchor })
             else { continue }
@@ -222,7 +222,7 @@ extension LayoutEditRunner {
     }
 
     private func isPlaced(_ placement: GroupPlacement) -> Bool {
-        let live = appState.itemManager.managedItems(for: placement.section).map(\.tag)
+        let live = appState.itemInventory.managedItems(for: placement.section).map(\.tag)
         if let slot = placement.block.slot(in: live), slot.raw != slot.clamped {
             Self.diagLog.warning(
                 "Group block slot \(slot.raw) outside the live section's 0...\(max(live.count - placement.block.members.count, 0)); clamped to \(slot.clamped)"

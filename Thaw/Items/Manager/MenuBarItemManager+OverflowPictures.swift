@@ -129,7 +129,7 @@ extension MenuBarItemManager {
             let trimmed = MenuBarItemGroupPolicy.GroupSet(groups: groups.groups.map { $0.filter { !ids.contains($0) } })
             return plan(desiredFiltered.filter { !ids.contains($0) }, trimmed, max(1, availableWidth - cut), Set(ids.map(MenuBarItemTag.canonicalPersistentIdentifier)))
         }
-        guard OverflowPictureGate.mayKeep(nativeHiding: host.isNativeHidingActive(), canPhotograph: ConcealedPrewarmGate.mayReveal(for: appState)) else {
+        guard OverflowPictureGate.mayKeep(nativeHiding: host.isNativeHidingActive(), canPhotograph: host.mayPhotographConcealedItems()) else {
             store.kept = [:]
             return planning([:])
         }
@@ -172,7 +172,7 @@ extension MenuBarItemManager {
 
     /// Nil while the image cache has not read its file, where a saved picture would read as missing.
     private func picturedIdentifiers(_ lane: [String]) -> Set<String>? {
-        guard let cache = appState?.imageCache else { return nil }
+        guard let cache = host.imageCache() else { return nil }
         let store = pictureStore
         let remembered = lane.map(MenuBarItemTag.canonicalPersistentIdentifier).allSatisfy {
             store.pictured.contains($0) || !FoldedAbsentees.isMovable(namespace: FoldedAbsentees.namespace(of: $0))
@@ -199,13 +199,13 @@ extension MenuBarItemManager {
     /// Tries back off to once a minute while an app stays undrawn.
     func photographAppsKeptDrawn() {
         let store = pictureStore
-        guard !store.kept.isEmpty, let appState else { return }
+        guard !store.kept.isEmpty, isStarted else { return }
         store.startCapture { [weak self] in
-            await self?.photographKeptApps(appState: appState)
+            await self?.photographKeptApps()
         }
     }
 
-    private func photographKeptApps(appState: AppState) async {
+    private func photographKeptApps() async {
         let store = pictureStore
         var delay = Self.keptPictureFirstDelay
         var attempts = [String]()
@@ -217,14 +217,14 @@ extension MenuBarItemManager {
             if await giveUpKeptWhileArrowUp() { return }
             // Ends the keeping within seconds while the arrow is up.
             if store.arrowUpSince != nil { delay = min(delay, .seconds(2)) }
-            guard !overflowArrangingHold.isHeld, ConcealedPrewarmGate.mayReveal(for: appState) else {
+            guard !overflowArrangingHold.isHeld, host.mayPhotographConcealedItems() else {
                 delay = OverflowPictureGate.blockedWait(arrowUp: store.arrowUpSince != nil, current: delay, longest: Self.keptPictureLongestDelay)
                 continue
             }
             let missing = Set(store.kept.values.joined().map(MenuBarItemTag.canonicalPersistentIdentifier)).subtracting(store.pictured)
-            let attempt = await appState.imageCache.photographDrawnTargets(missing, appState: appState)
+            let attempt = await host.photographDrawnItems(missing)
             attempts.append(attempt.line)
-            store.pictured.formUnion(appState.imageCache.picturedIdentifiers())
+            store.pictured.formUnion(host.imageCache()?.picturedIdentifiers() ?? [])
             if releasePicturedApps(), store.kept.isEmpty { return }
             delay = attempt.captured > 0 ? Self.keptPictureFirstDelay : min(delay * 2, Self.keptPictureLongestDelay)
             if attempts.count >= 4 {
@@ -266,7 +266,7 @@ extension MenuBarItemManager {
     @discardableResult
     private func releasePicturedApps() -> Bool {
         let store = pictureStore
-        if let cache = appState?.imageCache {
+        if let cache = host.imageCache() {
             store.pictured.formUnion(cache.picturedIdentifiers())
         }
         let released = OverflowPictureGate.released(kept: store.kept, pictured: store.pictured)

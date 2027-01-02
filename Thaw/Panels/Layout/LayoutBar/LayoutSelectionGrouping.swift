@@ -53,7 +53,7 @@ struct LayoutSelectionGrouping {
         let section = sections.count == 1 ? sections.first : nil
         let running = RunningApplications.shared.applications
         let sectionItems = section.map { LayoutDisplayedItems.items(in: $0, appState: appState, runningApplications: running) } ?? []
-        let byID = Dictionary(appState.itemManager.managedItems.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
+        let byID = Dictionary(appState.itemInventory.managedItems.map { ($0.uniqueIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
         return LayoutSelectionGrouping(
             items: ids.compactMap { byID[$0] },
             sectionItems: sectionItems,

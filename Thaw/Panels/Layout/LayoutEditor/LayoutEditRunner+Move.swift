@@ -145,7 +145,7 @@ extension LayoutEditRunner {
     /// Ensures the dragged item remains in the intended section and its icon appears.
     private func stabilize(_ move: ItemMove) async {
         await engine.refresh()
-        if !appState.itemManager.itemCache[move.section].contains(where: { $0.tag == move.item.tag }) {
+        if !appState.itemInventory.itemCache[move.section].contains(where: { $0.tag == move.item.tag }) {
             // Allow macOS a brief moment to settle, then retry once.
             try? await engine.sleep(.milliseconds(120))
             do {

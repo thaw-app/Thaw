@@ -139,7 +139,7 @@ struct LayoutWarningSync: ViewModifier {
         content
             .modifier(
                 OutOfRoomSync(
-                    itemManager: itemManager,
+                    itemInventory: itemManager.inventory,
                     presence: appState.nativeOverflowPresence,
                     usesNativeHiding: appState.settings.layout.enableNativeAppHiding
                 ) { state.shortfall = $0 }

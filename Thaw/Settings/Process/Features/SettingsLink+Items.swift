@@ -238,7 +238,7 @@ final class SettingsItemsRelay {
 extension SettingsItemsRelay.App {
     static func live(_ appState: AppState) -> SettingsItemsRelay.App {
         SettingsItemsRelay.App(
-            itemCache: { [weak appState] in appState?.itemManager.itemCache ?? MenuBarItemCache(displayID: nil) },
+            itemCache: { [weak appState] in appState?.itemInventory.itemCache ?? MenuBarItemCache(displayID: nil) },
             captures: { [weak appState] in appState?.imageCache.capturesByTag ?? [:] },
             preparePictures: { [weak appState] in appState?.imageCache.prepareForPresentation() },
             savePictures: { [weak appState] in await appState?.imageCache.saveToDiskAndLand() },

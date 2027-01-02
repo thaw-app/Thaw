@@ -59,7 +59,7 @@ final class MenuBarSwap {
         // Profile snapshots preserve closed apps and exclude transient Control Center widgets.
         let snapshot = ProfileLiveState.currentLayoutSnapshot(from: appState)
         let hideable = Dictionary(
-            appState.itemManager.managedItems.map { ($0.uniqueIdentifier, $0.canBeHidden && !$0.isControlItem) },
+            appState.itemInventory.managedItems.map { ($0.uniqueIdentifier, $0.canBeHidden && !$0.isControlItem) },
             uniquingKeysWith: { first, _ in first }
         )
         // Use the previous target so two quick swaps land where they started.

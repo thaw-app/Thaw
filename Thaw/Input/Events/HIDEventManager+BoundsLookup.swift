@@ -70,7 +70,7 @@ extension HIDEventManager {
     func refreshMenuBarItemBoundsLookup() {
         guard let appState else { return }
         rebuildWindowBoundsLookup(
-            from: appState.itemManager.itemCache,
+            from: appState.itemInventory.itemCache,
             including: onScreenItems?.items ?? []
         )
     }
@@ -133,7 +133,7 @@ extension HIDEventManager {
             return
         }
         rebuildWindowBoundsLookup(
-            from: appState.itemManager.itemCache,
+            from: appState.itemInventory.itemCache,
             including: onScreenItems?.items ?? []
         )
     }

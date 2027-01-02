@@ -60,10 +60,10 @@ enum MenuBarItemAlphabeticalOrder {
 
 extension MenuBarItemManager {
     func sortItems(in section: MenuBarSection.Name, direction: MenuBarItemSortDirection) {
-        guard let appState, let controller = sectionController else { return }
+        guard isStarted, let controller = sectionController else { return }
         // Includes stand-ins for folded items and items overflow conceals.
-        let items = LayoutDisplayedItems.items(in: section, appState: appState, runningApplications: RunningApplications.shared.applications)
-        let groups = appState.itemGroupManager.resolvedGroups(for: items)
+        let items = host.itemsShownInLayout(section)
+        let groups = MenuBarItemGroupResolver.resolve(tags: items.map(\.tag), groupSet: host.groupSet())
         // The sort menu is the user arranging in Layout, so Manual lets it move the items.
         ExplicitLayoutEdit.perform {
             guard Self.commitSorted(items, in: section, direction: direction, groups: groups, controller: controller) else { return }

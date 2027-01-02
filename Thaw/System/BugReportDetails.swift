@@ -58,7 +58,7 @@ extension BugReportDetails {
     @MainActor
     init(appState: AppState) {
         let layout = appState.settings.layout
-        let items = appState.itemManager.itemCache
+        let items = appState.itemInventory.itemCache
         let permissions = appState.permissions
         let screens = NSScreen.screens
         self.init(

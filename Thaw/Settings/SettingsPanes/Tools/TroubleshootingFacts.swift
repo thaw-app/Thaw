@@ -96,7 +96,7 @@ extension TroubleshootingFacts {
         let visible = items.managedItems(for: .visible)
         let shortfall = BarShortfall.current(
             since: appState.nativeOverflowPresence.since(on: items.itemDisplayID),
-            itemManager: items,
+            itemInventory: items.inventory,
             usesNativeHiding: settings.layout.enableNativeAppHiding,
             now: now
         )
@@ -109,7 +109,7 @@ extension TroubleshootingFacts {
         return TroubleshootingFacts(
             hasAccessibility: appState.permissions.accessibility.hasPermission,
             hasLayoutAccess: appState.permissions.fullDiskAccess.hasPermission,
-            itemCount: items.managedItemTags.count,
+            itemCount: items.inventory.managedItemTags.count,
             appsOutOfReach: items.unseenHostBundleIDs.sorted().map(appName),
             icon: iconPlacement(appState),
             iconClick: ThawIconClickChoice(

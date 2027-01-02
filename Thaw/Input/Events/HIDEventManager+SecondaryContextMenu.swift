@@ -127,7 +127,7 @@ extension HIDEventManager {
     /// The visible control item's last known bounds, in Core Graphics space,
     /// for when no live frame is usable. Only on-screen rects are remembered.
     private func lastKnownVisibleControlItemBounds(appState: AppState) -> CGRect? {
-        let bounds = appState.itemManager.managedItems.first { item in
+        let bounds = appState.itemInventory.managedItems.first { item in
             item.tag.matchesVisibleControlItem
                 && item.bounds.width > 0
                 && item.bounds.height > 0
