@@ -225,8 +225,10 @@ extension MenuBarCaptureService {
                         self.onInvalidate()
                     }
                 }
-                if CodeSigningInfo.processTeamIdentifier != nil {
+                if CodeSigningInfo.canRequireSameTeamPeer {
                     session.setPeerRequirement(.isFromSameTeam())
+                } else if CodeSigningInfo.codeSigningEnforcementIsOff {
+                    self.diagLog.notice("getOrCreateSession: code signing enforcement is off, skipping peer requirement")
                 }
                 session.setTargetQueue(queue)
                 try session.activate()
@@ -268,7 +270,7 @@ extension MenuBarCaptureService {
             self.legacyConnection = LegacyXPCConnection(
                 serviceName: MenuBarCaptureService.name,
                 queue: queue,
-                teamIdentifier: CodeSigningInfo.processTeamIdentifier,
+                teamIdentifier: CodeSigningInfo.canRequireSameTeamPeer ? CodeSigningInfo.processTeamIdentifier : nil,
                 diagLog: diagLog,
                 onInvalidate: onInvalidate
             )

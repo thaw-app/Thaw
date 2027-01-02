@@ -212,9 +212,12 @@ extension MenuBarItemService {
                         self?.handleCancellation(error, of: createdSession)
                     }
                     // Same-team validation always fails in ad-hoc builds
-                    // ("Peer forbidden"). Mirrors the service's Listener.
-                    if CodeSigningInfo.processTeamIdentifier != nil {
+                    // ("Peer forbidden") and when AMFI code signing enforcement
+                    // is off. Mirrors the service's Listener.
+                    if CodeSigningInfo.canRequireSameTeamPeer {
                         newSession.setPeerRequirement(.isFromSameTeam())
+                    } else if CodeSigningInfo.codeSigningEnforcementIsOff {
+                        diagLog.notice("getOrCreateSession: code signing enforcement is off, skipping peer requirement")
                     } else {
                         diagLog.notice("getOrCreateSession: no team identifier (ad-hoc build), skipping peer requirement")
                     }

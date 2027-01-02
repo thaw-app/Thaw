@@ -210,16 +210,16 @@ final nonisolated class Listener: @unchecked Sendable {
             }
         }
         diagLog.warning(
-            "Capture listener is active WITHOUT peer validation (ad-hoc/teamless build): any local process may connect"
+            "Capture listener is active WITHOUT peer validation: any local process may connect"
         )
     }
 
     /// Serves connections through the C XPC API, which has a peer requirement
     /// before macOS 26. Never returns.
     func runLegacyMain() -> Never {
-        if CodeSigningInfo.processTeamIdentifier == nil {
+        if !CodeSigningInfo.canRequireSameTeamPeer {
             diagLog.warning(
-                "Capture listener is active WITHOUT peer validation (ad-hoc/teamless build): any local process may connect"
+                "Capture listener is active WITHOUT peer validation: any local process may connect"
             )
         }
         xpc_main { connection in
@@ -230,7 +230,7 @@ final nonisolated class Listener: @unchecked Sendable {
     private func acceptLegacy(_ connection: xpc_connection_t) {
         guard LegacyXPCMessage.applySameTeamRequirement(
             to: connection,
-            teamIdentifier: CodeSigningInfo.processTeamIdentifier
+            teamIdentifier: CodeSigningInfo.canRequireSameTeamPeer ? CodeSigningInfo.processTeamIdentifier : nil
         ) else {
             diagLog.error("Capture listener could not require a same-team peer; refusing the connection")
             LegacyXPCMessage.discard(connection)
@@ -270,7 +270,12 @@ final nonisolated class Listener: @unchecked Sendable {
             return
         }
         do {
-            if CodeSigningInfo.processTeamIdentifier == nil {
+            if !CodeSigningInfo.canRequireSameTeamPeer {
+                if CodeSigningInfo.codeSigningEnforcementIsOff {
+                    diagLog.notice("Capture listener: code signing enforcement is off, activating without peer requirement")
+                } else {
+                    diagLog.notice("Capture listener: no team identifier (ad-hoc build), activating without peer requirement")
+                }
                 try uncheckedActivateWithoutPeerRequirement()
             } else {
                 try uncheckedActivateWithSameTeamRequirement()
