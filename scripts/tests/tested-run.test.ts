@@ -20,7 +20,7 @@ const RUNS: Record<string, unknown> = {
 };
 
 async function testedRun(artifacts: unknown[] | undefined): Promise<string> {
-  const answers: Record<string, unknown> = { ...RUNS, "artifacts?name=coverage-abc": artifacts && { artifacts } };
+  const answers: Record<string, unknown> = { ...RUNS, "artifacts?per_page=100&name=coverage-abc": artifacts && { artifacts } };
   const server = createServer((request, response) => {
     const answer = answers[request.url!.replace("/repos/thaw-app/Thaw/actions/", "")];
     response.writeHead(answer === undefined ? 404 : 200).end(JSON.stringify(answer ?? {}));
@@ -50,5 +50,5 @@ test("finds none without a passing run of this repository that still has its cov
 });
 
 test("fails when GitHub doesn't answer, so CI runs everything", async () => {
-  await assert.rejects(testedRun(undefined), /artifacts\?name=coverage-abc: 404/);
+  await assert.rejects(testedRun(undefined), /name=coverage-abc: 404/);
 });

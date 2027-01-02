@@ -12,7 +12,7 @@ type Area = (typeof AREAS)[number];
 
 const TESTS = "ThawTests/";
 
-/** A change to a folder that isn't here needs every area; tests in one are in the rest. */
+/** A change to any other folder needs every area. */
 const FOLDERS: Record<string, Area> = {
   Items: "items",
   MenuBarCaptureService: "items",
@@ -29,7 +29,7 @@ const FOLDERS: Record<string, Area> = {
   ThawControls: "rest",
 };
 
-/** Folders only ThawTests has, whose tests cover Thaw/Panels. */
+/** Folders only ThawTests has, whose tests cover Thaw/Panels. Tests in any other folder are in the rest. */
 const TEST_ONLY_FOLDERS: Record<string, Area> = {
   Appearance: "panels",
   Layout: "panels",
@@ -106,7 +106,7 @@ class TestFiles {
   }
 }
 
-/** Its methods answer undefined when a change needs every area. */
+/** Its private methods answer undefined when a change needs every area. */
 class Changes {
   readonly #tests: TestFiles;
   #importers: Map<string, string[]> | undefined;

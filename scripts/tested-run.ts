@@ -20,7 +20,7 @@ async function get<Answer>(path: string): Promise<Answer> {
 }
 
 async function testedRun(name: string): Promise<number | undefined> {
-  const { artifacts } = await get<{ artifacts: Artifact[] }>(`artifacts?name=${encodeURIComponent(name)}`);
+  const { artifacts } = await get<{ artifacts: Artifact[] }>(`artifacts?per_page=100&name=${encodeURIComponent(name)}`);
   for (const { expired, workflow_run: run } of artifacts) {
     // A fork's pull request can change ci.yml and upload anything under this name.
     if (expired || run.head_repository_id !== run.repository_id) continue;
