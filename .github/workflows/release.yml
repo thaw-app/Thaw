@@ -749,3 +749,30 @@ jobs:
           gh release edit "$TAG" --draft=false \
             --discussion-category "$category_slug"
           echo "Published release ${TAG} with provenance attached, discussion in ${category_slug}"
+
+  # Comments on each issue the changelog section names and closes the ones under Fixed.
+  # Waits for attach-provenance, which publishes the release; a draft only logs.
+  # Its own job, so the others don't get issues: write.
+  comment-shipped:
+    needs: [release, attach-provenance]
+    if: ${{ github.repository == 'thaw-app/Thaw' && !inputs.appcast_only }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the changelog
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.release.outputs.tag }}
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Comment on shipped issues and close the fixed ones
+        uses: thaw-app/org-ci/actions/shipped-comments@45a816b3d3b8c42796fdcdb422946b92f437782e
+        with:
+          tag: ${{ needs.release.outputs.tag }}
+          product-name: Thaw
+          close-issues: "true"
+          dry-run: ${{ !inputs.publish_release }}
