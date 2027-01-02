@@ -7,7 +7,6 @@
 
 import AppKit
 import MenuBarModel
-import PlatformRuntimeKit
 import ThawCapture
 import ThawLayout
 
@@ -186,12 +185,7 @@ extension LayoutState.Conditions {
         isLayoutWindowOpen = appState.navigationState.isLayoutEditorPresented
         hidesOverrideIndicator = appState.settings.layout.hideOverrideIndicator
         capturePauseMinutes = ScreenCapture.pauseRemaining.map(LayoutWarningState.minutes)
-        for item in SystemExtraItem.allCases {
-            switch menuBarManager.systemExtraTakeover.status(for: item).phase {
-            case .off, .ready, .active: break
-            case let .unavailable(reason), let .failed(reason): replacementProblems[item.rawValue] = reason
-            }
-        }
+        replacementProblems = menuBarManager.systemExtraTakeover.replacementProblems
     }
 }
 

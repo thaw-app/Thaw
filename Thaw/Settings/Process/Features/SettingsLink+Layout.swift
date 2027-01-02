@@ -8,7 +8,6 @@
 import AppKit
 import Combine
 import Observation
-import PlatformRuntimeKit
 import ThawCapture
 
 /// The Layout page's share of the link. The app keeps the menu bar, the layout and its undo history,

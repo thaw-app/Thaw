@@ -57,6 +57,13 @@ nonisolated enum OverflowLaneOrder {
         return IdentifierOrder.reinserting(unlisted, into: committed.filter { !placed.contains(key($0)) }, reference: previous)
     }
 
+    /// The entry goes back after the neighbor it had before, among the entries that are there now.
+    static func restoring(_ identifier: String, from previous: [String], into current: [String]) -> [String] {
+        let canonical = key(identifier)
+        let entries = previous.filter { key($0) == canonical }
+        return IdentifierOrder.reinserting(entries, into: current.filter { !entries.contains($0) }, reference: previous)
+    }
+
     /// Every other entry keeps its index.
     static func refilling(_ authored: [String], inOrderOf members: [String]) -> [String] {
         var rank = [String: Int]()

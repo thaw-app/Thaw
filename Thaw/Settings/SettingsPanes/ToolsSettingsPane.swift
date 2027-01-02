@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import MenuBarModel
-import PlatformRuntimeKit
 import SwiftUI
 import ThawCapture
 import ThawUI

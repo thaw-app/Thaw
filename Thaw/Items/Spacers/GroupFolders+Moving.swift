@@ -83,7 +83,7 @@ extension GroupFolders {
         guard !outside.isEmpty else { return }
         let sources = Dictionary(grouping: outside) { controller.section(for: $0) }.mapValues { $0.map(\.tag) }
         LayoutSectionMoveUndo.registerMoves(back: sources, forward: [section: outside.map(\.tag)], appState: appState)
-        MenuBarSearchItemActions.move(outside, to: section, appState: appState)
+        LayoutItemMoves.move(outside, to: section, appState: appState)
     }
 
     /// Hidden, or Always Hidden for a folder kept in Hidden, so its items don't show beside it.
@@ -95,7 +95,7 @@ extension GroupFolders {
     func moveMembers(of id: UUID) {
         guard let appState else { return }
         let section = memberSection(of: id)
-        MenuBarSearchItemActions.move(misplacedMembers(of: id, for: section, appState: appState), to: section, appState: appState)
+        LayoutItemMoves.move(misplacedMembers(of: id, for: section, appState: appState), to: section, appState: appState)
     }
 
     /// The folder's running items that aren't in section.

@@ -13,7 +13,7 @@ import PlatformRuntimeKit
 /// Notch suggestions can be evaluated without a live menu bar.
 nonisolated enum LayoutSuggestions {
     /// Visible items a notch covers, per MenuBarNotchGeometry.
-    static func itemsBehindNotch(_ visibleItems: [MenuBarItem], notchRects: [CGRect]) -> [MenuBarItem] {
+    static func itemsBehindNotch(_ visibleItems: [MenuBarItem], notchRects: [CGRect] = MenuBarNotchGeometry.rects) -> [MenuBarItem] {
         visibleItems.filter { item in
             !item.isControlItem && item.isOnScreen && MenuBarNotchGeometry.isOccluded(item, by: notchRects)
         }

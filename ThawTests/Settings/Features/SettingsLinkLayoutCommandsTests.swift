@@ -221,7 +221,7 @@ struct SettingsLinkLayoutCommandsTests {
     @Test("A move or a grouping of an item that has quit is refused with a reason")
     func goneItem() async {
         link.world.seat([items[0]])
-        MenuBarSearchItemActions.move(items[2], to: .hidden, appState: page, recordsUndo: true)
+        LayoutItemMoves.move(items[2], to: .hidden, appState: page, recordsUndo: true)
         #expect(app.layoutFeedback.refusal != nil)
 
         app.layoutFeedback.clear()

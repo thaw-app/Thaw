@@ -182,11 +182,11 @@ final class MenuBarSearchPanel: NSPanel, MorphingPanel {
         guard let appState, let item = selectedItem else {
             return
         }
-        let destinations = MenuBarSearchItemActions.moveDestinations(appState: appState)
+        let destinations = LayoutItemMoves.moveDestinations(appState: appState)
         guard destinations.indices.contains(index), let section = destinations[index] else {
             return
         }
-        MenuBarSearchItemActions.move(item, to: section, appState: appState, recordsUndo: true)
+        LayoutItemMoves.move(item, to: section, appState: appState, recordsUndo: true)
     }
 
     // MARK: Rename

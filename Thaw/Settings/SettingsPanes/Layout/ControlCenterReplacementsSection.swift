@@ -5,7 +5,6 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import PlatformRuntimeKit
 import SwiftUI
 import ThawUI
 
@@ -115,7 +114,7 @@ struct ControlCenterReplacementsSection: View {
     @Environment(AppState.self) private var appState
 
     /// The extras that report whether their replacement is running.
-    private static let reportingItems: [SystemExtraItem] = [.timeMachine, .textInput]
+    private static let reportingItems: [SystemExtraStandIn] = [.timeMachine, .textInput]
 
     var body: some View {
         ThawSection {
@@ -135,7 +134,7 @@ struct ControlCenterReplacementsSection: View {
                         """
                     )
                     // Only a failure shows, so a replacement that cannot run never reads as working.
-                    ForEach(Self.reportingItems) { item in
+                    ForEach(Self.reportingItems, id: \.self) { item in
                         status(for: item)
                     }
                 }
@@ -155,18 +154,15 @@ struct ControlCenterReplacementsSection: View {
     }
 
     /// Why the replacement can't run, or nil while it can.
-    private func problem(with item: SystemExtraItem) -> String? {
+    private func problem(with item: SystemExtraStandIn) -> String? {
         if let mirrored = appState.mirroredLayout {
             return mirrored.conditions.replacementProblems[item.rawValue]
         }
-        return switch appState.menuBarManager.systemExtraTakeover.status(for: item).phase {
-        case .off, .ready, .active: nil
-        case let .unavailable(reason), let .failed(reason): reason
-        }
+        return appState.menuBarManager.systemExtraTakeover.replacementProblems[item.rawValue]
     }
 
     @ViewBuilder
-    private func status(for item: SystemExtraItem) -> some View {
+    private func status(for item: SystemExtraStandIn) -> some View {
         if let reason = problem(with: item) {
             Label {
                 Text(verbatim: reason)

@@ -6,7 +6,6 @@
 //  Licensed under the GNU GPLv3
 
 import MenuBarModel
-import PlatformRuntimeKit
 import SwiftUI
 import ThawUI
 
@@ -27,7 +26,7 @@ struct LayoutSuggestionCards: View {
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = dismissals
-        let behindNotch = LayoutSuggestions.itemsBehindNotch(visibleItems, notchRects: MenuBarNotchGeometry.rects)
+        let behindNotch = LayoutSuggestions.itemsBehindNotch(visibleItems)
         if !behindNotch.isEmpty, !LayoutSuggestionDismissal.isQuiet(.itemsBehindNotch) {
             ThawFirstRunHint(
                 systemImage: "rectangle.topthird.inset.filled",
@@ -36,7 +35,7 @@ struct LayoutSuggestionCards: View {
                     : "\(LayoutSuggestions.names(of: behindNotch)) are behind the notch. Move them to Hidden and they open from the \(Constants.displayName) Bar instead.",
                 // Under Native hiding the move waits for Edit, like every other change to the bar.
                 actionTitle: editPhase.allowsArranging ? "Move to Hidden" : nil,
-                action: { MenuBarSearchItemActions.move(behindNotch, to: .hidden, appState: appState) },
+                action: { LayoutItemMoves.move(behindNotch, to: .hidden, appState: appState) },
                 onDismiss: { dismiss(.itemsBehindNotch) }
             )
         }
