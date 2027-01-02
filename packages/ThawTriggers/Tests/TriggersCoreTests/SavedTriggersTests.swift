@@ -38,6 +38,35 @@ struct SavedTriggersTests {
         ]))
     }
 
+    @Test("The overview rejects the entire save when the module cannot use a rule")
+    func invalidRules() throws {
+        let store = try #require(suites.make())
+        let target = ["id": "test.chat:Item", "name": "Chat"]
+        let rule: [String: Any] = [
+            "id": UUID().uuidString, "appBundleID": "test.chat", "appName": "Chat",
+            "targets": [target], "isEnabled": true,
+        ]
+        var other = rule
+        other["id"] = UUID().uuidString
+        for invalid in [
+            rule,
+            other.filter { $0.key != "id" },
+            other.filter { $0.key != "appBundleID" },
+            other.merging(["appBundleID": " "]) { _, new in new },
+            other.merging(["appBundleID": " test.chat"]) { _, new in new },
+            other.merging(["appBundleID": "test.chat\n"]) { _, new in new },
+            other.merging(["targets": [["id": " \t", "name": "Chat"]]]) { _, new in new },
+            other.merging(["targets": [["id": "test.chat:Item", "name": " \n"]]]) { _, new in new },
+            other.merging(["targets": [target, target]]) { _, new in new },
+        ] {
+            let data = try JSONSerialization.data(withJSONObject: ["version": 1, "rules": [rule, invalid]])
+            store.set(data, forKey: SavedTriggers.rulesKey)
+            #expect(!AppRunningTriggersManager(store: store).canEdit)
+            #expect(SavedTriggers.read(moduleDefaults: store) == .unreadable)
+            #expect(store.data(forKey: SavedTriggers.rulesKey) == data)
+        }
+    }
+
     @Test("Nothing saved reads as no rules, and a damaged save as unreadable")
     func emptyAndDamaged() throws {
         let store = try #require(suites.make())

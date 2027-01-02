@@ -245,7 +245,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Punkto$(THAW_PRODUCT_NAME_SUFFIX)";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Toni Förster et al.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026-2027 Toni Förster et al.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -286,7 +286,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Punkto$(THAW_PRODUCT_NAME_SUFFIX)";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Toni Förster et al.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026-2027 Toni Förster et al.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

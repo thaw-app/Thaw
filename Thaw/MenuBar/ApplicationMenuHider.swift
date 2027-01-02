@@ -19,6 +19,8 @@ final class ApplicationMenuHider {
         var activateAsRegular: @MainActor () -> Void
         var activate: @MainActor () -> Void
         var deactivateToAccessory: @MainActor () -> Void
+        /// Takes Thaw out of the Dock, unless one of its windows needs it there. Leaves the focus alone.
+        var restoreAccessoryPolicy: @MainActor () -> Void
         /// Closes the menus Thaw has in the menu bar, if one is open.
         var closeOwnMenus: @MainActor () -> Void
         /// Whether the Thaw Bar is showing the section, which then needs no room in the menu bar.
@@ -26,6 +28,10 @@ final class ApplicationMenuHider {
         /// The screen with the active menu bar, without falling back to the main screen.
         var activeMenuBarScreen: @MainActor () -> NSScreen? = { NSScreen.screenWithActiveMenuBar }
         var mainScreen: @MainActor () -> NSScreen? = { NSScreen.main }
+        /// Whether the section is revealed, in the menu bar or the Thaw Bar.
+        var isShown: @MainActor (MenuBarSection) -> Bool = { !$0.isHidden }
+        /// The process whose menus are in the menu bar, or nil when macOS names none.
+        var menuBarOwner: @MainActor () -> pid_t? = { NSWorkspace.shared.menuBarOwningApplication?.processIdentifier }
         var presentationMode: @MainActor (MenuBarSection, NSScreen) -> MenuBarSection.PresentationMode = {
             $0.presentationMode(on: $1)
         }
@@ -39,6 +45,7 @@ final class ApplicationMenuHider {
                 activateAsRegular: { [weak appState] in appState?.activate(withPolicy: .regular) },
                 activate: { [weak appState] in appState?.activate() },
                 deactivateToAccessory: { [weak appState] in appState?.deactivate(withPolicy: .accessory) },
+                restoreAccessoryPolicy: { [weak appState] in appState?.restoreAccessoryPolicyIfUnused() },
                 closeOwnMenus: { menus.close() },
                 isInThawBar: { [weak appState] name in
                     let panel = appState?.menuBarManager.thawBarPanelIfCreated
@@ -53,6 +60,14 @@ final class ApplicationMenuHider {
 
     /// Manual URL/hotkey hiding must not be undone by automatic section state.
     private var isManuallyHidingApplicationMenus = false
+
+    /// Thaw has owned the menu bar since this hide began, so another owner means the user switched apps.
+    @ObservationIgnored
+    private var hasTakenMenuBar = false
+
+    /// An app switch ended the hiding while a section was shown. Hiding again for that section would take the focus back.
+    @ObservationIgnored
+    private var waitsForSectionsToClose = false
 
     @ObservationIgnored
     private let diagLog = DiagLog(category: "MenuBarManager")
@@ -100,8 +115,14 @@ final class ApplicationMenuHider {
         return .hidden
     }
 
+    /// Follows everything that starts or ends hiding.
+    func observeChanges(of sections: [MenuBarSection], into bag: inout Set<AnyCancellable>) {
+        observeSectionStates(of: sections, into: &bag)
+        observeMenuBarOwner(into: &bag)
+    }
+
     /// Control state changes signal section reveals and concealment, requiring menu visibility reconciliation.
-    func observeSectionStates(of sections: [MenuBarSection], into bag: inout Set<AnyCancellable>) {
+    private func observeSectionStates(of sections: [MenuBarSection], into bag: inout Set<AnyCancellable>) {
         Publishers.MergeMany(sections.map(\.controlItem.$state))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -110,17 +131,57 @@ final class ApplicationMenuHider {
             .store(in: &bag)
     }
 
+    /// Follows the menu bar from Thaw to the app the user switches to.
+    private func observeMenuBarOwner(into bag: inout Set<AnyCancellable>) {
+        NSWorkspace.shared.publisher(for: \.menuBarOwningApplication, options: .new)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.menuBarOwnerChanged()
+            }
+            .store(in: &bag)
+    }
+
+    /// Another app's menus are back once it owns the menu bar, so hiding is over and Thaw can leave the Dock.
+    func menuBarOwnerChanged() {
+        guard isHidingApplicationMenus, let environment, let owner = environment.menuBarOwner() else { return }
+        if owner == getpid() {
+            hasTakenMenuBar = true
+            return
+        }
+        guard hasTakenMenuBar else { return }
+        diagLog.info("Another app took the menu bar, so its menus show again")
+        endHiding()
+        waitsForSectionsToClose = isShowing(.hidden) || isShowing(.alwaysHidden)
+        environment.restoreAccessoryPolicy()
+    }
+
+    private func isShowing(_ name: MenuBarSection.Name) -> Bool {
+        guard let environment, let section = appState?.menuBarManager.section(withName: name) else { return false }
+        return environment.isShown(section)
+    }
+
+    private func endHiding() {
+        isHidingApplicationMenus = false
+        isManuallyHidingApplicationMenus = false
+        hasTakenMenuBar = false
+    }
+
     /// Do not take app menus when Thaw Bar presents elsewhere, the system hides the bar, or fullscreen/settings needs them.
     func reconcileApplicationMenuVisibility() {
         guard let appState, let environment else {
             return
         }
         let menuBarManager = appState.menuBarManager
+        let isShowingHidden = isShowing(.hidden)
+        let isShowingAlwaysHidden = isShowing(.alwaysHidden)
+        if !isShowingHidden, !isShowingAlwaysHidden {
+            waitsForSectionsToClose = false
+        }
 
         let activeDisplayID = (environment.activeMenuBarScreen() ?? environment.mainScreen())?.displayID ?? CGMainDisplayID()
         let reconciliation = Self.reconciliation(
-            isShowingHidden: menuBarManager.section(withName: .hidden).map { !$0.isHidden } ?? false,
-            isShowingAlwaysHidden: menuBarManager.section(withName: .alwaysHidden).map { !$0.isHidden } ?? false,
+            isShowingHidden: isShowingHidden,
+            isShowingAlwaysHidden: isShowingAlwaysHidden,
             isHiding: isHidingApplicationMenus,
             isManual: isManuallyHidingApplicationMenus
         )
@@ -131,6 +192,7 @@ final class ApplicationMenuHider {
         }
         guard
             appState.settings.hideApplicationMenus,
+            !waitsForSectionsToClose,
             !menuBarManager.shouldUseThawBar(for: activeDisplayID, section: Self.thawBarSection(for: reconciliation)),
             !menuBarManager.isMenuBarHiddenBySystem,
             !appState.activeSpace.isFullscreen,
@@ -155,6 +217,7 @@ final class ApplicationMenuHider {
             try? await environment.sleep(.milliseconds(50))
             guard
                 !Task.isCancelled,
+                !waitsForSectionsToClose,
                 environment.activeMenuBarScreen()?.displayID == displayID,
                 let shownSection,
                 !environment.isInThawBar(shownSection.name)
@@ -187,6 +250,7 @@ final class ApplicationMenuHider {
 
         diagLog.info("Hiding application menus")
         isHidingApplicationMenus = true
+        hasTakenMenuBar = environment.menuBarOwner() == getpid()
         if manual {
             isManuallyHidingApplicationMenus = true
         }
@@ -215,8 +279,7 @@ final class ApplicationMenuHider {
             environment.closeOwnMenus()
             environment.deactivateToAccessory()
         }
-        isHidingApplicationMenus = false
-        isManuallyHidingApplicationMenus = false
+        endHiding()
     }
 
     /// Only users reach this toggle, so hiding here takes manual ownership.

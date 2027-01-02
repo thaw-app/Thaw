@@ -8,16 +8,40 @@
 import AppKit
 
 extension MenuBarOverlayPanel {
+    /// Moves the panel behind the menu bar whenever a tint or shape is active
+    /// so the menu bar's own blur blends the content and items stay crisp.
+    func updateWindowLevel(isFullscreenSpace: Bool) {
+        guard let appState else { return }
+        let config = appState.appearanceManager.effectiveConfiguration
+        let current = config.current
+        let surface = appState.appearanceManager.previewConfiguration ?? current
+        let usesEdgeGlass = (surface.tintKind == .glass && surface.tintGlassStyle == .edge)
+            || (surface.backgroundKind == .glass && surface.backgroundGlassStyle == .edge)
+        let newLevel = Self.overlayLevel(
+            hasAppearance: usesEdgeGlass || current.tintKind != .noTint
+                || config.shapeKind != .noShape || current.backgroundKind != .none,
+            isFullscreenSpace: isFullscreenSpace,
+            usesEdgeGlass: usesEdgeGlass
+        )
+        guard level != newLevel else { return }
+        level = newLevel
+        tintRecovery.follow(self)
+    }
+
     /// Keep the current opacity only when refreshing an existing desktop overlay.
     static nonisolated func shouldStartTransparent(isVisible: Bool, isFullscreenSpace: Bool) -> Bool {
         !isVisible || isFullscreenSpace
     }
 
-    /// The level that keeps an appearance under the menu bar's items.
-    /// A fullscreen Space draws its bar at the main-menu level, where an equal-level panel ordered front covers the items.
-    static nonisolated func overlayLevel(hasAppearance: Bool, isFullscreenSpace: Bool) -> NSWindow.Level {
+    /// Edge refracts whatever is underneath it. Keep it below the app menu
+    /// as well as the status items, even on a desktop Space.
+    static nonisolated func overlayLevel(
+        hasAppearance: Bool,
+        isFullscreenSpace: Bool,
+        usesEdgeGlass: Bool = false
+    ) -> NSWindow.Level {
         guard hasAppearance else { return .statusBar }
-        let key: CGWindowLevelKey = isFullscreenSpace ? .mainMenuWindow : .statusWindow
+        let key: CGWindowLevelKey = isFullscreenSpace || usesEdgeGlass ? .mainMenuWindow : .statusWindow
         return NSWindow.Level(rawValue: Int(CGWindowLevelForKey(key)) - 1)
     }
 }

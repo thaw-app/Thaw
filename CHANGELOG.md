@@ -26,7 +26,7 @@ the items under New and Fixed.
 
 ## [3.1.0] - 2027-01-04
 
-**macOS 27 only · Build 147**
+**macOS 27 only · Build 148**
 
 Thaw 3.1 turns Simple Mode back into classic Thaw, adds a pane and a sidebar you open from Thaw's icon, and lets you put your own items in the menu bar. With Native hiding, a full menu bar keeps the order you gave it, and what doesn't fit waits in the Thaw Bar.
 
@@ -189,6 +189,7 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 
 #### Thaw Bar and hidden items
 
+- When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order. By @krxshp.
 - The Thaw Bar page says when Thaw opened the Thaw Bar because hidden items didn't fit, instead of calling it off. Visibility shows where hidden items appear as two pictures. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
 - Clicking an icon revealed by the menu bar's overflow arrows no longer opens the Thaw Bar on top of the icon's menu. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
 - Clicking the Apple menu as the Thaw Bar opens or closes no longer leaves you unable to type in other apps or on the lock screen. Reported by @ilazycat in [#1972](https://github.com/thaw-app/Thaw/issues/1972).
@@ -219,6 +220,8 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 
 #### Menu bar look and clicks
 
+- Thaw's icon no longer stays in the Dock when you switch apps after hiding the front app's menus. Reported by @JtMotoX in [#2140](https://github.com/thaw-app/Thaw/issues/2140).
+- The Edge glass effect sits behind application menu text on desktop Spaces. By @krxshp.
 - On macOS 27.3, clicks on menus and status items no longer go missing when Thaw styles the menu bar. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
 - When you switch apps, the menu background follows the visible titles and Thaw no longer opens the previous app's menu. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
 - The menu background fits the visible icons as the overflow arrows open and close and privacy indicators come and go. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
@@ -251,6 +254,7 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 - Module windows, such as Scripts and Triggers, no longer open on their own when Thaw restarts itself, as it can just after you log in.
 - Reset Triggers no longer brings back old rules on the next launch if Thaw’s settings were unavailable during the reset. By @krxshp.
 - Scripts now imports global scripts on a later launch if it couldn’t read Thaw’s settings the first time. By @krxshp.
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes. By @krxshp.
 - Triggers ignores duplicate replies when refreshing the list of menu bar items, so a late error can’t replace a successful result. By @krxshp.
 - Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
 - The icon-change trigger can show Thaw Time Machine when a backup starts while the icon is hidden. By @oops-ai.
@@ -275,6 +279,7 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 - Closing Settings always ends its process, which could stay open and keep its memory.
 - Thaw's memory no longer grows as you show and hide items.
 - `thawctl` rejects a second setting key or value so it can’t silently change the wrong setting. By @krxshp.
+- `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command. By @krxshp.
 - Moving a menu bar item through a `thaw://` link is confirmed sooner when the move is already done. By @Matlockhole.
 
 ### Thanks
@@ -294,6 +299,22 @@ Your settings, profiles and hiding method carry over from Thaw 3.0. A right clic
 Translated on [Crowdin](https://crowdin.com/project/thaw) by Loth Gabor into Hungarian, by Hideaki KAGAWA (ChadaStar) and Ryuichi Arafune into Japanese, by Sergio Suárez into Spanish, by shiQi (smile7pc) into Simplified and Traditional Chinese, by GY33 and Calvin Walker (aslindon) into Simplified Chinese, by miguel-del-Quebec and st-thomas-real into French, and by Roland Schütz and Chris-Toffi into German.
 
 Thank you as well to everyone who tested the alphas, betas and release candidates and reported what went wrong.
+
+## [3.1.0-rc.5] - 2027-01-02
+
+**macOS 27 only · Build 147**
+
+The fifth release candidate for 3.1.0, with seven fixes.
+
+### Fixed
+
+- Thaw's icon no longer stays in the Dock when you switch apps after hiding the front app's menus. Reported by @JtMotoX in [#2140](https://github.com/thaw-app/Thaw/issues/2140).
+- When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order. By @krxshp.
+- The Edge glass effect sits behind application menu text on desktop Spaces. By @krxshp.
+- The Modules page now warns when Triggers can’t read its saved rules instead of listing rules that won’t run. By @krxshp.
+- `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command. By @krxshp.
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes. By @krxshp.
+- Closing a section while Thaw puts your items back in order no longer leaves Thaw reading the menu bar. By @Matlockhole.
 
 ## [3.1.0-rc.4] - 2027-01-01
 
