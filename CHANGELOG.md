@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- The Modules page now warns when Triggers can’t read its saved rules instead of listing rules that won’t run.
 - `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command.
 - Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes.
 

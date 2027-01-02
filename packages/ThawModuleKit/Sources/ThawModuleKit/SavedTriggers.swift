@@ -52,19 +52,41 @@ public enum SavedTriggers {
         case unreadable
     }
 
-    private struct Saved: Decodable {
-        let version: Int
-        let rules: [Rule]
+    private struct Saved: Codable {
+        var version = 1
+        let rules: [AppRunningTrigger]
+    }
+
+    /// Returns nil for a new store. An invalid rule makes the whole save unreadable.
+    public static func loadRules(from defaults: UserDefaults) throws -> [AppRunningTrigger]? {
+        guard defaults.object(forKey: rulesKey) != nil else { return nil }
+        guard let data = defaults.data(forKey: rulesKey) else {
+            throw CocoaError(.coderReadCorrupt)
+        }
+        let saved = try JSONDecoder().decode(Saved.self, from: data)
+        guard saved.version == 1,
+              saved.rules.allSatisfy(\.isValid),
+              Set(saved.rules.map(\.id)).count == saved.rules.count
+        else {
+            throw CocoaError(.coderReadCorrupt)
+        }
+        return saved.rules
+    }
+
+    /// Encodes the module's rules in the versioned format shared with Thaw.
+    public static func encode(_ rules: [AppRunningTrigger]) throws -> Data {
+        try JSONEncoder().encode(Saved(rules: rules))
     }
 
     public static func read(moduleDefaults defaults: UserDefaults?) -> Reading {
-        guard let defaults, defaults.object(forKey: rulesKey) != nil else { return .none }
-        guard let data = defaults.data(forKey: rulesKey),
-              let saved = try? JSONDecoder().decode(Saved.self, from: data),
-              saved.version == 1
-        else {
+        guard let defaults else { return .none }
+        do {
+            guard let rules = try loadRules(from: defaults) else { return .none }
+            return .rules(rules.map { rule in
+                Rule(appName: rule.appName, targets: rule.targets.map { Target(id: $0.id, name: $0.name) }, isEnabled: rule.isEnabled)
+            })
+        } catch {
             return .unreadable
         }
-        return .rules(saved.rules)
     }
 }
