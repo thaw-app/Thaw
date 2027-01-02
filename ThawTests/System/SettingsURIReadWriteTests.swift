@@ -15,20 +15,6 @@ import Testing
 @MainActor
 @Suite("Settings URI reads and writes", .serialized, .scratchDefaults)
 struct SettingsURIReadWriteTests {
-    /// Runs body with announcements going to a private center, returning what was announced.
-    private func announcements(_ body: () -> Void) -> [[AnyHashable: Any]] {
-        var received: [[AnyHashable: Any]] = []
-        withPrivateSettingsChangeCenter {
-            let center = SettingsURIHandler.settingsChangeNotificationCenter
-            let token = center.addObserver(forName: .settingsDidChangeViaURI, object: nil, queue: nil) { note in
-                received.append(note.userInfo ?? [:])
-            }
-            body()
-            center.removeObserver(token)
-        }
-        return received
-    }
-
     private func get(_ key: String?, display: String? = nil) async throws -> [String: Any] {
         let capture = URIDeliveryCapture()
         let sent = await capture.run {
@@ -67,7 +53,7 @@ struct SettingsURIReadWriteTests {
 
     @Test("Setting a boolean saves it and announces the new value")
     func setBoolean() {
-        let posted = announcements {
+        let posted = settingsAnnouncements {
             #expect(SettingsURIHandler.handleSet(key: "showOnHover", value: "yes", sender: "com.example.app"))
         }
         #expect(Defaults.bool(forKey: .showOnHover))
@@ -79,7 +65,7 @@ struct SettingsURIReadWriteTests {
     @Test("A boolean that does not parse changes nothing")
     func setBadBoolean() {
         Defaults.set(false, forKey: .showOnHover)
-        let posted = announcements {
+        let posted = settingsAnnouncements {
             #expect(!SettingsURIHandler.handleSet(key: "showOnHover", value: "perhaps", sender: nil))
         }
         #expect(!Defaults.bool(forKey: .showOnHover))
@@ -88,7 +74,7 @@ struct SettingsURIReadWriteTests {
 
     @Test("Numbers are clamped into the key's range")
     func setDoubleClamps() {
-        let posted = announcements {
+        let posted = settingsAnnouncements {
             #expect(SettingsURIHandler.handleSet(key: "rehideInterval", value: "9999", sender: nil))
             #expect(SettingsURIHandler.handleSet(key: "tempShowInterval", value: "-4", sender: nil))
             #expect(SettingsURIHandler.handleSet(key: "tooltipDelay", value: "99", sender: nil))
@@ -103,7 +89,7 @@ struct SettingsURIReadWriteTests {
     @Test("Numbers that are not numbers or not finite are refused")
     func setBadDouble() {
         Defaults.set(2.0, forKey: .tooltipDelay)
-        let posted = announcements {
+        let posted = settingsAnnouncements {
             #expect(!SettingsURIHandler.handleSet(key: "tooltipDelay", value: "soon", sender: nil))
             #expect(!SettingsURIHandler.handleSet(key: "tooltipDelay", value: "nan", sender: nil))
             #expect(!SettingsURIHandler.handleSet(key: "tooltipDelay", value: "inf", sender: nil))
@@ -114,7 +100,7 @@ struct SettingsURIReadWriteTests {
 
     @Test("The rehide strategy is set by name and announced by number")
     func setEnumeration() {
-        let posted = announcements {
+        let posted = settingsAnnouncements {
             #expect(SettingsURIHandler.handleSet(key: "rehideStrategy", value: "timed", sender: nil))
             #expect(!SettingsURIHandler.handleSet(key: "rehideStrategy", value: "sometimes", sender: nil))
         }
@@ -128,7 +114,7 @@ struct SettingsURIReadWriteTests {
     func setRefusedKeys() {
         Defaults.set(45.0, forKey: .rehideInterval)
         Defaults.set(RehideStrategy.focusedApp.rawValue, forKey: .rehideStrategy)
-        let posted = announcements {
+        let posted = settingsAnnouncements {
             #expect(!SettingsURIHandler.handleSet(key: "noSuchKey", value: "true", sender: nil))
             #expect(!SettingsURIHandler.handleSet(key: "enableExperimentalSystemItemHiding", value: "true", sender: nil))
             #expect(!SettingsURIHandler.handleToggle(key: "noSuchKey", sender: nil))
@@ -143,7 +129,7 @@ struct SettingsURIReadWriteTests {
     @Test("Toggling flips the saved value each time")
     func toggle() {
         Defaults.set(false, forKey: .enableSwapBar)
-        let posted = announcements {
+        let posted = settingsAnnouncements {
             #expect(SettingsURIHandler.handleToggle(key: "enableSwapBar", sender: "com.example.app"))
             #expect(Defaults.bool(forKey: .enableSwapBar))
             #expect(SettingsURIHandler.handleToggle(key: "enableSwapBar", sender: "com.example.app"))

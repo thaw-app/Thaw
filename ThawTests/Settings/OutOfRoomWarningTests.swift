@@ -58,15 +58,7 @@ struct OutOfRoomWarningTests {
 
     /// A manager with one Visible item, Alpha, that macOS is not drawing on the main display.
     private func managerWithUndrawnItem() -> MenuBarItemManager {
-        let item = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example.Alpha"), title: "Alpha", instanceIndex: 0),
-            windowID: 1,
-            ownerPID: 999_999,
-            sourcePID: 999_999,
-            bounds: CGRect(x: 100, y: 3, width: 24, height: 24),
-            title: "Alpha",
-            isOnScreen: true
-        )
+        let item = ItemsFixture.item("Alpha", y: 3, ownerPID: 999_999, sourcePID: 999_999)
         var cache = MenuBarItemCache(displayID: CGMainDisplayID())
         cache[.visible] = [item]
         let manager = MenuBarItemManager()

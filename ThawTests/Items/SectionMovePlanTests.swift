@@ -73,15 +73,7 @@ struct SectionMovePlanTests {
         let a = item("a", x: 0)
         let b = item("b", x: 48)
         let c = item("c", x: 72)
-        let clock = MenuBarItem(
-            tag: .clock,
-            windowID: 25,
-            ownerPID: 0,
-            sourcePID: nil,
-            bounds: CGRect(x: 24, y: 0, width: 24, height: 24),
-            title: "Clock",
-            isOnScreen: true
-        )
+        let clock = ItemsFixture.item("Clock", tag: .clock, x: 24, windowID: 25, ownerPID: 0, sourcePID: nil)
         let moves = SectionMovePlanning.planSectionMoves(
             items: [c, clock, a, b],
             desiredOrder: [c, a, b].map(\.uniqueIdentifier),
@@ -228,15 +220,7 @@ struct SectionMovePlanTests {
     @Test("A boundary move resolves against the dividers and says so")
     func boundaryWithDividers() {
         let b = item("b", x: 24)
-        let hidden = MenuBarItem(
-            tag: .hiddenControlItem,
-            windowID: 900,
-            ownerPID: 100,
-            sourcePID: 100,
-            bounds: CGRect(x: 60, y: 0, width: 1, height: 24),
-            title: nil,
-            isOnScreen: true
-        )
+        let hidden = ItemsFixture.item("hidden", tag: .hiddenControlItem, x: 60, width: 1, windowID: 900, sourcePID: 100, titled: false)
         var execution = LayoutMoveSequenceExecution(moves: [
             .init(uid: b.uniqueIdentifier, destination: .sectionBoundary(.hidden)),
         ])

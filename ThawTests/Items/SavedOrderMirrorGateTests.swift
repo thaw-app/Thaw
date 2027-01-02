@@ -189,14 +189,8 @@ struct SavedOrderMirrorGateTests {
 
     @Test("A Hidden divider read right of the Clock holds the mirror, even after a ⌘-drag")
     func dividerRightOfClockHoldsTheMirror() {
-        let clock = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"),
-            windowID: 20,
-            ownerPID: 400,
-            sourcePID: 400,
-            bounds: CGRect(x: 1840, y: 3.5, width: 56, height: 24),
-            title: "com.apple.menuextra.clock",
-            isOnScreen: true
+        let clock = ItemsFixture.item(
+            "com.apple.menuextra.clock", namespace: .menuBarAgent, x: 1840, y: 3.5, width: 56, windowID: 20, ownerPID: 400, sourcePID: 400
         )
         let visible = [Self.item(x: 1600, windowID: 1), Self.item(x: 1700, windowID: 2), clock]
         var cache = MenuBarItemCache(displayID: nil)
@@ -218,14 +212,8 @@ struct SavedOrderMirrorGateTests {
     }
 
     private static func hiddenDivider(x: CGFloat) -> ControlItemPair {
-        let hidden = MenuBarItem(
-            tag: .hiddenControlItem,
-            windowID: 9,
-            ownerPID: 501,
-            sourcePID: 501,
-            bounds: CGRect(x: x, y: 4.5, width: 2, height: 24),
-            title: ControlItemIdentifier.hidden.rawValue,
-            isOnScreen: true
+        let hidden = ItemsFixture.item(
+            ControlItemIdentifier.hidden.rawValue, tag: .hiddenControlItem, x: x, y: 4.5, width: 2, windowID: 9, ownerPID: 501, sourcePID: 501
         )
         return ControlItemPair(hidden: hidden, alwaysHidden: nil)
     }

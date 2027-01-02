@@ -69,7 +69,7 @@ struct ThawTextSizeTests {
         while let url = enumerator?.nextObject() as? URL {
             guard url.pathExtension == "swift" else { continue }
             let text = try String(contentsOf: url, encoding: .utf8)
-            if text.contains(/NSHosting(View|Controller)\b|\bWindow\(/) {
+            if text.contains(/(NSHosting(View|Controller)|FirstMouseHostingView)\b|\bWindow\(/) {
                 sources[url.path().replacingOccurrences(of: root.path(), with: "")] = text
             }
         }

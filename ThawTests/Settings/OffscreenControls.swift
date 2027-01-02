@@ -89,17 +89,7 @@ extension OffscreenRender {
         let window = try #require(host.window)
         let frame = try #require((element.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue)
         let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: frame.midY))
-        let event = try #require(NSEvent.mouseEvent(
-            with: .rightMouseDown,
-            location: point,
-            modifierFlags: [],
-            timestamp: 0,
-            windowNumber: window.windowNumber,
-            context: nil,
-            eventNumber: 0,
-            clickCount: 1,
-            pressure: 1
-        ))
+        let event = try TestEvents.mouse(.rightMouseDown, at: point, window: window.windowNumber)
         let menu = try #require(host.menu(for: event))
         menu.delegate?.menuNeedsUpdate?(menu)
         return menu

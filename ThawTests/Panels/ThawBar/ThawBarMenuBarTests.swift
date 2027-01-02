@@ -314,10 +314,7 @@ struct ThawBarMenuBarPanelTests {
         var asks = 0
         cover.show(over: CGRect(x: 44, y: 0, width: 4, height: 4), fallback: .clear, capture: { _ in nil }, onDismiss: { asks += 1 })
         defer { cover.hide() }
-        let press = try #require(NSEvent.mouseEvent(
-            with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
-            context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-        ))
+        let press = try TestEvents.mouse(.leftMouseDown)
 
         cover.panel?.contentView?.mouseDown(with: press)
         activations.send()

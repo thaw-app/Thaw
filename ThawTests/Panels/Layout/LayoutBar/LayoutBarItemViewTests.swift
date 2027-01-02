@@ -44,17 +44,7 @@ struct LayoutBarItemViewTests {
 
         /// offset moves the event along x, so a drag can pass the tile's 3 pt threshold.
         func mouse(_ type: NSEvent.EventType, on view: NSView, offset: CGFloat = 0) throws -> NSEvent {
-            try #require(NSEvent.mouseEvent(
-                with: type,
-                location: view.convert(NSPoint(x: view.bounds.midX + offset, y: view.bounds.midY), to: nil),
-                modifierFlags: [],
-                timestamp: 0,
-                windowNumber: window.windowNumber,
-                context: nil,
-                eventNumber: 0,
-                clickCount: 1,
-                pressure: 1
-            ))
+            try TestEvents.mouse(type, at: view.convert(NSPoint(x: view.bounds.midX + offset, y: view.bounds.midY), to: nil), window: window.windowNumber)
         }
     }
 
@@ -278,16 +268,10 @@ struct LayoutBarItemViewTests {
         let bar = try Bar([alpha])
         let view = try bar.view(alpha)
         let plain = try view.cachedPixels()
-        let entered = try #require(NSEvent.enterExitEvent(
-            with: .mouseEntered, location: .zero, modifierFlags: [], timestamp: 0,
-            windowNumber: bar.window.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil
-        ))
+        let entered = try TestEvents.crossing(.mouseEntered, window: bar.window.windowNumber)
         view.mouseEntered(with: entered)
         #expect(try view.cachedPixels() != plain)
-        let exited = try #require(NSEvent.enterExitEvent(
-            with: .mouseExited, location: .zero, modifierFlags: [], timestamp: 0,
-            windowNumber: bar.window.windowNumber, context: nil, eventNumber: 0, trackingNumber: 0, userData: nil
-        ))
+        let exited = try TestEvents.crossing(.mouseExited, window: bar.window.windowNumber)
         view.mouseExited(with: exited)
         #expect(try view.cachedPixels() == plain)
     }

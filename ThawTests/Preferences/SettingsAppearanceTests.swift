@@ -127,20 +127,6 @@ struct SettingsAppearanceTests {
 
     // MARK: thaw://
 
-    /// Runs body with announcements going to a private center, returning what was announced.
-    private func announcements(_ body: () -> Void) -> [[AnyHashable: Any]] {
-        var received: [[AnyHashable: Any]] = []
-        withPrivateSettingsChangeCenter {
-            let center = SettingsURIHandler.settingsChangeNotificationCenter
-            let token = center.addObserver(forName: .settingsDidChangeViaURI, object: nil, queue: nil) { note in
-                received.append(note.userInfo ?? [:])
-            }
-            body()
-            center.removeObserver(token)
-        }
-        return received
-    }
-
     private func get(_ key: String) async throws -> [String: Any] {
         let capture = URIDeliveryCapture()
         let sent = await capture.run {
@@ -157,7 +143,7 @@ struct SettingsAppearanceTests {
 
     @Test("settingsAppearance is set by name or number and announced by number")
     func setAppearance() {
-        let posted = announcements {
+        let posted = settingsAnnouncements {
             #expect(SettingsURIHandler.handleSet(key: "settingsAppearance", value: "black", sender: nil))
             #expect(SettingsURIHandler.handleSet(key: "settingsAppearance", value: "0", sender: nil))
             #expect(!SettingsURIHandler.handleSet(key: "settingsAppearance", value: "auto", sender: nil))
@@ -177,7 +163,7 @@ struct SettingsAppearanceTests {
     ])
     func setLegacyKey(current: SettingsAppearance, value: String, expected: SettingsAppearance) {
         Defaults.set(current.rawValue, forKey: .settingsAppearance)
-        let posted = announcements {
+        let posted = settingsAnnouncements {
             #expect(SettingsURIHandler.handleSet(key: "blackSettingsBackground", value: value, sender: nil))
         }
         #expect(savedAppearance == expected)
@@ -190,11 +176,11 @@ struct SettingsAppearanceTests {
     @Test("Toggling the old key switches between Black and System")
     func toggleLegacyKey() {
         Defaults.set(SettingsAppearance.dark.rawValue, forKey: .settingsAppearance)
-        _ = announcements {
+        _ = settingsAnnouncements {
             #expect(SettingsURIHandler.handleToggle(key: "blackSettingsBackground", sender: nil))
         }
         #expect(savedAppearance == .black)
-        _ = announcements {
+        _ = settingsAnnouncements {
             #expect(SettingsURIHandler.handleToggle(key: "blackSettingsBackground", sender: nil))
         }
         #expect(savedAppearance == .system)

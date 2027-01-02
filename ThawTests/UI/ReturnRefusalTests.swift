@@ -96,10 +96,7 @@ struct ReturnRefusalTests {
         world.seat([LayoutEditorWorld.item("Clock")])
         let panel = MenuBarSearchPanel()
         panel.performSetup(with: world.appState, displayInvalidations: PassthroughSubject<Void, Never>())
-        let returnKey = try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
-            context: nil, characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: UInt16(KeyCode.returnKey.rawValue)
-        ))
+        let returnKey = try TestEvents.key(UInt16(KeyCode.returnKey.rawValue), "\r", window: panel.windowNumber)
         return (panel, returnKey)
     }
 }

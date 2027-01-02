@@ -43,6 +43,12 @@ struct RevealStrandDetectionTests {
     )
     private static let controlItems = ControlItemPair(hidden: hiddenDivider, alwaysHidden: nil)
 
+    private static func stranded(_ items: [MenuBarItem], sectionFor: (MenuBarItem) -> MenuBarSection.Name) -> [MenuBarItem] {
+        MoveTargeting.membersStrandedAcrossDivider(
+            items: items, controlItems: controlItems, sectionFor: sectionFor, experimentalSystemItemHiding: false
+        )
+    }
+
     @Test
     func hiddenMemberRevealedAmongVisibleOnesIsStranded() {
         // The reported bar: Shottr assigned Hidden, re-allowed by the agent
@@ -52,12 +58,7 @@ struct RevealStrandDetectionTests {
         let raycast = Self.app("com.raycast.macos", "Item-0", x: 450, windowID: 12)
         let items = [Self.hiddenDivider, dockDoor, shottr, raycast, Self.visibleControl]
 
-        let stranded = MoveTargeting.membersStrandedAcrossDivider(
-            items: items,
-            controlItems: Self.controlItems,
-            sectionFor: { $0.tag == shottr.tag ? .hidden : .visible },
-            experimentalSystemItemHiding: false
-        )
+        let stranded = Self.stranded(items, sectionFor: { $0.tag == shottr.tag ? .hidden : .visible })
 
         #expect(stranded.map(\.uniqueIdentifier) == [shottr.uniqueIdentifier])
     }
@@ -77,12 +78,7 @@ struct RevealStrandDetectionTests {
         }
 
         // Two hidden members standing right of the divider: both stranded.
-        let unfiltered = MoveTargeting.membersStrandedAcrossDivider(
-            items: items,
-            controlItems: Self.controlItems,
-            sectionFor: sectionFor,
-            experimentalSystemItemHiding: false
-        )
+        let unfiltered = Self.stranded(items, sectionFor: sectionFor)
         #expect(unfiltered.map(\.uniqueIdentifier)
             == [dockDoor.uniqueIdentifier, shottr.uniqueIdentifier])
 
@@ -106,12 +102,7 @@ struct RevealStrandDetectionTests {
         let weather = Self.app("com.apple.weather.menu", "Weather", x: 400, windowID: 22)
         let items = [proton, shottr, Self.hiddenDivider, weather, Self.visibleControl]
 
-        let stranded = MoveTargeting.membersStrandedAcrossDivider(
-            items: items,
-            controlItems: Self.controlItems,
-            sectionFor: { $0.tag == shottr.tag ? .hidden : .visible },
-            experimentalSystemItemHiding: false
-        )
+        let stranded = Self.stranded(items, sectionFor: { $0.tag == shottr.tag ? .hidden : .visible })
 
         #expect(stranded.map(\.uniqueIdentifier) == [proton.uniqueIdentifier])
     }
@@ -123,12 +114,7 @@ struct RevealStrandDetectionTests {
         let raycast = Self.app("com.raycast.macos", "Item-0", x: 450, windowID: 32)
         let items = [shottr, Self.hiddenDivider, dockDoor, raycast, Self.visibleControl]
 
-        let stranded = MoveTargeting.membersStrandedAcrossDivider(
-            items: items,
-            controlItems: Self.controlItems,
-            sectionFor: { $0.tag == shottr.tag ? .hidden : .visible },
-            experimentalSystemItemHiding: false
-        )
+        let stranded = Self.stranded(items, sectionFor: { $0.tag == shottr.tag ? .hidden : .visible })
 
         #expect(stranded.isEmpty)
     }
@@ -139,12 +125,7 @@ struct RevealStrandDetectionTests {
         // items can be stranded.
         let items = [Self.visibleControl, Self.hiddenDivider]
 
-        let stranded = MoveTargeting.membersStrandedAcrossDivider(
-            items: items,
-            controlItems: Self.controlItems,
-            sectionFor: { _ in .visible },
-            experimentalSystemItemHiding: false
-        )
+        let stranded = Self.stranded(items, sectionFor: { _ in .visible })
 
         #expect(stranded.isEmpty)
     }
@@ -155,27 +136,14 @@ struct RevealStrandDetectionTests {
         // the menu bar, assigned Visible, standing in the hidden band. The
         // agent sorts them by a row Thaw cannot address, so a repair only
         // re-seats their neighbours. A third-party item beside them still counts.
-        let screenshot = MenuBarItem(
-            tag: MenuBarItemTag(
-                namespace: .menuBarAgent,
-                title: ":com.apple.screenshot.launcher:com.apple.controls.screenshot:com.apple.controls.screenshot.capture-custom"
-            ),
-            windowID: 40,
-            ownerPID: 500,
-            sourcePID: 500,
-            bounds: CGRect(x: 200, y: 0, width: 21, height: 30),
-            title: nil,
-            isOnScreen: true
+        let screenshot = ItemsFixture.item(
+            ":com.apple.screenshot.launcher:com.apple.controls.screenshot:com.apple.controls.screenshot.capture-custom",
+            namespace: .menuBarAgent, x: 200, width: 21, height: 30, windowID: 40, ownerPID: 500, sourcePID: 500, titled: false
         )
         let bitwarden = Self.app("com.bitwarden.desktop", "Item-0", x: 250, windowID: 41)
         let items = [screenshot, bitwarden, Self.hiddenDivider, Self.visibleControl]
 
-        let stranded = MoveTargeting.membersStrandedAcrossDivider(
-            items: items,
-            controlItems: Self.controlItems,
-            sectionFor: { _ in .visible },
-            experimentalSystemItemHiding: false
-        )
+        let stranded = Self.stranded(items, sectionFor: { _ in .visible })
 
         #expect(stranded.map(\.uniqueIdentifier) == [bitwarden.uniqueIdentifier])
     }

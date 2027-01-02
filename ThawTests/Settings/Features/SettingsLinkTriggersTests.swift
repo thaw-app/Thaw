@@ -42,10 +42,6 @@ struct SettingsLinkTriggersTests {
         return try MenuBarItemGlyphCapture(cgImage: #require(context.makeImage()), scale: 1)
     }
 
-    private func payload(_ value: some Encodable) throws -> Data {
-        try #require(SettingsLinkPayload.encode(value))
-    }
-
     /// The list's model as the settings process has it, reaching the app through sent.
     private func pageChoices() -> AlertRevealChoices {
         let choices = AlertRevealChoices()
@@ -117,12 +113,12 @@ struct SettingsLinkTriggersTests {
         feature.statuses[SettingsItemsLink.cache]?(Data("not an item list".utf8))
         #expect(choices.awaitsItems, "A payload it can't read is not the app's items")
 
-        try feature.statuses[SettingsItemsLink.cache]?(payload(MenuBarItemCache(displayID: nil)))
+        try feature.statuses[SettingsItemsLink.cache]?(linkPayload(MenuBarItemCache(displayID: nil)))
         #expect(!choices.awaitsItems, "An app with nothing in its list has still answered")
 
         var later = MenuBarItemCache(displayID: 1)
         later[.hidden] = [item("Clock")]
-        let laterPayload = try payload(later)
+        let laterPayload = try linkPayload(later)
         #expect(!redraws(reading: choices.awaitsItems) { feature.statuses[SettingsItemsLink.cache]?(laterPayload) })
         #expect(!choices.awaitsItems)
     }
@@ -157,7 +153,7 @@ struct SettingsLinkTriggersTests {
         #expect(isWaiting(page))
         #expect(switches(on: page).isEmpty)
 
-        let nothingHidden = try payload(MenuBarItemCache(displayID: 1))
+        let nothingHidden = try linkPayload(MenuBarItemCache(displayID: 1))
         features.forEach { $0.statuses[SettingsItemsLink.cache]?(nothingHidden) }
         #expect(await page.settle { shows(page, "Hide an item first") }, "The app has nothing hidden")
         #expect(!isWaiting(page))
@@ -165,7 +161,7 @@ struct SettingsLinkTriggersTests {
         let clock = item("Clock")
         var cache = MenuBarItemCache(displayID: 1)
         cache[.hidden] = [clock]
-        let hidden = try payload(cache)
+        let hidden = try linkPayload(cache)
         features.forEach { $0.statuses[SettingsItemsLink.cache]?(hidden) }
         MenuBarItemAlertReveals.setEnabled(true, for: "com.example.gone:Gone")
         features.forEach { $0.reload() }
@@ -273,7 +269,7 @@ struct SettingsLinkTriggersTests {
 
         var cache = MenuBarItemCache(displayID: 1)
         cache[.alwaysHidden] = [item("Clock")]
-        let items = try payload(cache)
+        let items = try linkPayload(cache)
         features.forEach { $0.statuses[SettingsItemsLink.cache]?(items) }
         #expect(!choices.awaitsItems)
         #expect(appState.itemManager.itemCache == cache, "The item mirror fills the list the page reads")

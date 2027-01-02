@@ -194,6 +194,21 @@ func withPrivateSettingsChangeCenter(_ body: () throws -> Void) rethrows {
     try body()
 }
 
+/// Runs body with settings announcements going to a private center, returning what was announced.
+@MainActor
+func settingsAnnouncements(_ body: () -> Void) -> [[AnyHashable: Any]] {
+    var received: [[AnyHashable: Any]] = []
+    withPrivateSettingsChangeCenter {
+        let center = SettingsURIHandler.settingsChangeNotificationCenter
+        let token = center.addObserver(forName: .settingsDidChangeViaURI, object: nil, queue: nil) { note in
+            received.append(note.userInfo ?? [:])
+        }
+        body()
+        center.removeObserver(token)
+    }
+    return received
+}
+
 /// Throwaway suites made for one test, removed when the test lets go of them.
 @MainActor
 final class ScratchSuites {

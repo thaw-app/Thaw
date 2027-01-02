@@ -330,18 +330,7 @@ struct ProfileSettingsPaneActionTests {
             // Sends an arrow key to whatever has keyboard focus in the page's window, which is never shown.
             @MainActor func press(arrow keyCode: UInt16, character: Int) throws {
                 let characters = try String(#require(UnicodeScalar(character)))
-                let event = try #require(NSEvent.keyEvent(
-                    with: .keyDown,
-                    location: .zero,
-                    modifierFlags: [],
-                    timestamp: 0,
-                    windowNumber: window.windowNumber,
-                    context: nil,
-                    characters: characters,
-                    charactersIgnoringModifiers: characters,
-                    isARepeat: false,
-                    keyCode: keyCode
-                ))
+                let event = try TestEvents.key(keyCode, characters, window: window.windowNumber)
                 window.firstResponder?.keyDown(with: event)
             }
             let showsHome = { page.popUpValues().contains("Studio · Disconnected") }

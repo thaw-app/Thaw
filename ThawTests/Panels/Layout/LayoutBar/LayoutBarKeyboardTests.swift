@@ -56,18 +56,7 @@ struct LayoutBarKeyboardTests {
         }
 
         func key(_ code: KeyCode, _ flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
-            try #require(NSEvent.keyEvent(
-                with: .keyDown,
-                location: .zero,
-                modifierFlags: flags,
-                timestamp: 0,
-                windowNumber: window.windowNumber,
-                context: nil,
-                characters: "",
-                charactersIgnoringModifiers: "",
-                isARepeat: false,
-                keyCode: UInt16(code.rawValue)
-            ))
+            try TestEvents.key(UInt16(code.rawValue), window: window.windowNumber, flags: flags)
         }
 
         /// Focuses view and sends it a key, returning whether the keyboard handler took it.

@@ -125,7 +125,7 @@ struct MenuBarItemImageCacheDiskSaveTests {
         advance(by: 20)
         save(store, capture)
         let file = try #require(store.readSaveFile())
-        #expect(try store.decodeEntry(#require(file.entries[tag.tagIdentifier]), legacyJSON: false)?.scale == 2)
+        #expect(try store.decodeEntry(#require(file.entries[tag.tagIdentifier]))?.scale == 2)
         #expect(try timestamp(at: url) == Self.base + 20)
     }
 
@@ -183,11 +183,11 @@ struct MenuBarItemImageCacheDiskSaveTests {
         #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 
-    @Test("A save replaces the legacy JSON file")
-    func saveDeletesLegacyFile() throws {
+    @Test("A save deletes the JSON file 2.x left")
+    func saveDeletesSupersededFile() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
-        let legacy = try #require(store.legacyCacheFileURL)
+        let legacy = try #require(store.cacheFileURL).deletingPathExtension().appendingPathExtension("json")
         try FileManager.default.createDirectory(at: legacy.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: legacy)
         save(store, Self.capture())

@@ -19,14 +19,8 @@ struct StoreMovePeersTests {
 
     private static let hiddenFar = app("com.example.HiddenFar", id: 1, x: 1400)
     private static let hiddenNear = app("com.example.HiddenNear", id: 2, x: 1466)
-    private static let divider = MenuBarItem(
-        tag: .hiddenControlItem,
-        windowID: 3,
-        ownerPID: 500,
-        sourcePID: 500,
-        bounds: CGRect(x: 1492, y: 4, width: 2, height: 22),
-        title: "Hidden",
-        isOnScreen: true
+    private static let divider = ItemsFixture.item(
+        "Hidden", tag: .hiddenControlItem, x: 1492, y: 4, width: 2, height: 22, windowID: 3, ownerPID: 500, sourcePID: 500
     )
     private static let target = app("com.example.Target", id: 4, x: 1502)
     private static let shown = app("com.example.Shown", id: 5, x: 1560)

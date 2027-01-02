@@ -42,18 +42,7 @@ struct LayoutGroupActionsTests {
 
         func press(_ code: KeyCode, _ flags: NSEvent.ModifierFlags, on tile: LayoutBarItemView) throws -> Bool {
             window.makeFirstResponder(tile)
-            return try LayoutBarKeyboard.handle(#require(NSEvent.keyEvent(
-                with: .keyDown,
-                location: .zero,
-                modifierFlags: flags,
-                timestamp: 0,
-                windowNumber: window.windowNumber,
-                context: nil,
-                characters: "",
-                charactersIgnoringModifiers: "",
-                isARepeat: false,
-                keyCode: UInt16(code.rawValue)
-            )), in: tile)
+            return try LayoutBarKeyboard.handle(TestEvents.key(UInt16(code.rawValue), window: window.windowNumber, flags: flags), in: tile)
         }
     }
 

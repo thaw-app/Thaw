@@ -82,7 +82,7 @@ struct ExtraVisibilityChannelTests {
     @Test("The helper finds the list and the signal under the names it derives from its parent")
     func fileAndSignalNamesMatchTheHelper() {
         let own = ThawMenuBarIdentity.bundleIdentifier
-        #expect(ExtraVisibilityChannel.file == ItemStandInSlot.folder.appending(path: "hidden-extras.txt"))
+        #expect(ExtraVisibilityChannel.file == ExtraVisibilityChannel.folder.appending(path: "hidden-extras.txt"))
         #expect(ExtraVisibilityChannel.notification.rawValue == "\(own).extra.visibility")
     }
 

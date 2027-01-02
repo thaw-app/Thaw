@@ -85,62 +85,6 @@ struct SystemExtraStandInIdentityTests {
     }
 }
 
-/// The fixed stand-in bundles, which must match what ThawExtraHelper ships.
-@Suite("Item stand-in slots")
-struct ItemStandInSlotTests {
-    private static let thaw = ThawMenuBarIdentity.bundleIdentifier
-
-    @Test("There are six slots, numbered in order")
-    func sixSlots() {
-        #expect(ItemStandInSlot.all.map(\.number) == Array(1 ... 6))
-        #expect(ItemStandInSlot.all.sorted() == ItemStandInSlot.all)
-        #expect(ItemStandInSlot.all[0] < ItemStandInSlot.all[5])
-    }
-
-    @Test("A slot's names follow its number")
-    func names() throws {
-        let slot = try #require(ItemStandInSlot.all.first { $0.number == 3 })
-        #expect(slot.bundleIdentifier == "\(Self.thaw).extra.slot3")
-        #expect(slot.autosaveName == "Thaw.Extra.Slot3")
-        #expect(slot.itemIdentifier == MenuBarItemTag.canonicalPersistentIdentifier("\(Self.thaw).extra.slot3:Thaw.Extra.Slot3"))
-        #expect(slot.bundleURL.lastPathComponent == "Thaw Stand-In 3.app")
-        #expect(slot.bundleURL.path.hasPrefix(Bundle.main.bundleURL.path))
-        #expect(slot.updateNotification.rawValue == "\(Self.thaw).extra.slot3.update")
-        #expect(ItemStandInSlot.clickNotification.rawValue == "\(Self.thaw).extra.slot.clicked")
-    }
-
-    @Test("A slot is found again from its bundle identifier and tag")
-    func roundTrip() {
-        for slot in ItemStandInSlot.all {
-            #expect(ItemStandInSlot(bundleIdentifier: slot.bundleIdentifier) == slot)
-            let tag = MenuBarItemTag(namespace: .string(slot.bundleIdentifier), title: slot.autosaveName, instanceIndex: 0)
-            #expect(ItemStandInSlot(tag: tag) == slot)
-        }
-    }
-
-    @Test("Bundles that aren't slots are not taken for one")
-    func notSlots() {
-        #expect(ItemStandInSlot(bundleIdentifier: "\(Self.thaw).extra.slot7") == nil)
-        #expect(ItemStandInSlot(bundleIdentifier: "\(Self.thaw).extra.slot0") == nil)
-        #expect(ItemStandInSlot(bundleIdentifier: "\(Self.thaw).extra.slotX") == nil)
-        #expect(ItemStandInSlot(bundleIdentifier: "com.example.app") == nil)
-        let tag = MenuBarItemTag(namespace: .string("com.example.app"), title: "Item-0", instanceIndex: 0)
-        #expect(ItemStandInSlot.label(for: tag) == nil)
-    }
-
-    @MainActor
-    @Test("A slot's item is called by the label stored for it", .scratchDefaults)
-    func slotLabel() throws {
-        let slot = try #require(ItemStandInSlot.all.first)
-        let tag = MenuBarItemTag(namespace: .string(slot.bundleIdentifier), title: slot.autosaveName, instanceIndex: 0)
-        #expect(ItemStandInSlot.label(for: tag) == nil)
-
-        MenuBarEngineDefaults.store.set([slot.bundleIdentifier: "Weather"], forKey: "MenuBarItemManager.itemStandInLabels")
-        #expect(ItemStandInSlot.label(for: tag) == "Weather")
-        #expect(ItemsFixture.item("Item-0", tag: tag).displayName == "Weather")
-    }
-}
-
 @MainActor
 @Suite("Thaw's own stand-ins get a picture of their own")
 struct ThawExtraGlyphTests {
@@ -171,10 +115,8 @@ struct ThawExtraGlyphTests {
         #expect(!ThawExtraGlyph.drawsBareGlyph(item(namespace: .string("com.example.other")).tag))
     }
 
-    @Test("A slot stand-in and the user's own item draw a bare glyph")
-    func slotIsStandIn() throws {
-        let slot = try #require(ItemStandInSlot.all.first)
-        #expect(ThawExtraGlyph.drawsBareGlyph(item(namespace: .string(slot.bundleIdentifier)).tag))
+    @Test("The user's own item draws a bare glyph")
+    func customItemDrawsBareGlyph() throws {
         let custom = try #require(CustomItemSlot.all.last)
         #expect(ThawExtraGlyph.drawsBareGlyph(item(namespace: .string(custom.bundleIdentifier)).tag))
     }
@@ -198,39 +140,5 @@ struct ThawExtraGlyphTests {
         #expect(plainImage.isTemplate, "with no description yet it draws like the menu bar's own items")
         let missing = try #require(CustomItemSlot(number: 3))
         #expect(ThawExtraGlyph.image(for: item(namespace: .string(missing.bundleIdentifier)), slotFolder: folder) == nil)
-    }
-
-    private func writeSlotImage(_ slot: ItemStandInSlot, size: NSSize, template: Bool, in folder: URL) throws {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let rep = try #require(NSBitmapImageRep.rgba(width: Int(size.width), height: Int(size.height)))
-        try #require(rep.representation(using: .png, properties: [:])).write(to: folder.appending(path: "slot\(slot.number).png"))
-        if template {
-            try Data().write(to: folder.appending(path: "slot\(slot.number).template"))
-        }
-    }
-
-    @Test("A slot shows the icon Thaw handed it, capped at the menu bar's height")
-    func slotShowsItsIcon() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "ThawExtraGlyphTests-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let tall = try #require(ItemStandInSlot.all.first)
-        let short = ItemStandInSlot.all[1]
-        try writeSlotImage(tall, size: NSSize(width: 72, height: 36), template: true, in: folder)
-        try writeSlotImage(short, size: NSSize(width: 10, height: 12), template: false, in: folder)
-
-        let tallImage = try #require(ThawExtraGlyph.image(for: item(namespace: .string(tall.bundleIdentifier)), slotFolder: folder))
-        let shortImage = try #require(ThawExtraGlyph.image(for: item(namespace: .string(short.bundleIdentifier)), slotFolder: folder))
-
-        #expect(tallImage.size == NSSize(width: 36, height: 18))
-        #expect(tallImage.isTemplate)
-        #expect(shortImage.size == NSSize(width: 10, height: 12))
-        #expect(!shortImage.isTemplate)
-    }
-
-    @Test("A slot with no icon written has no picture")
-    func slotWithoutIcon() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "ThawExtraGlyphTests-\(UUID().uuidString)")
-        let slot = try #require(ItemStandInSlot.all.last)
-        #expect(ThawExtraGlyph.image(for: item(namespace: .string(slot.bundleIdentifier)), slotFolder: folder) == nil)
     }
 }

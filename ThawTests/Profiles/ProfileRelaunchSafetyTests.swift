@@ -15,54 +15,33 @@ import Testing
 struct ProfileRelaunchSafetyTests {
     private typealias Settings = ProfileRelaunchSafety.Settings
 
+    private func merged(_ current: Settings, profileConfirms: Bool, profileMode: SpacingApplyMode?) -> Settings {
+        ProfileRelaunchSafety.merged(current: current, profileConfirmRelaunch: profileConfirms, profileApplyMode: profileMode)
+    }
+
     @Test("A profile saved without confirmation keeps the user's confirmation on")
     func keepsConfirmationOn() {
-        let merged = ProfileRelaunchSafety.merged(
-            current: Settings(confirmRelaunch: true, applyMode: .relaunchApps),
-            profileConfirmRelaunch: false,
-            profileApplyMode: .relaunchApps
-        )
-        #expect(merged.confirmRelaunch)
+        #expect(merged(Settings(confirmRelaunch: true, applyMode: .relaunchApps), profileConfirms: false, profileMode: .relaunchApps).confirmRelaunch)
     }
 
     @Test("A profile saved with confirmation turns it on")
     func turnsConfirmationOn() {
-        let merged = ProfileRelaunchSafety.merged(
-            current: Settings(confirmRelaunch: false, applyMode: .relaunchApps),
-            profileConfirmRelaunch: true,
-            profileApplyMode: nil
-        )
-        #expect(merged.confirmRelaunch)
+        #expect(merged(Settings(confirmRelaunch: false, applyMode: .relaunchApps), profileConfirms: true, profileMode: nil).confirmRelaunch)
     }
 
     @Test("Confirmation stays off only when the user and the profile both turned it off")
     func confirmationOffOnlyWhenBothOff() {
-        let merged = ProfileRelaunchSafety.merged(
-            current: Settings(confirmRelaunch: false, applyMode: .relaunchApps),
-            profileConfirmRelaunch: false,
-            profileApplyMode: .relaunchApps
-        )
-        #expect(!merged.confirmRelaunch)
+        #expect(!merged(Settings(confirmRelaunch: false, applyMode: .relaunchApps), profileConfirms: false, profileMode: .relaunchApps).confirmRelaunch)
     }
 
     @Test("A profile saved with relaunching keeps the user's write-only mode")
     func keepsWriteOnly() {
-        let merged = ProfileRelaunchSafety.merged(
-            current: Settings(confirmRelaunch: true, applyMode: .writeOnly),
-            profileConfirmRelaunch: true,
-            profileApplyMode: .relaunchApps
-        )
-        #expect(merged.applyMode == .writeOnly)
+        #expect(merged(Settings(confirmRelaunch: true, applyMode: .writeOnly), profileConfirms: true, profileMode: .relaunchApps).applyMode == .writeOnly)
     }
 
     @Test("A profile saved with write-only mode turns it on")
     func turnsWriteOnlyOn() {
-        let merged = ProfileRelaunchSafety.merged(
-            current: Settings(confirmRelaunch: true, applyMode: .relaunchApps),
-            profileConfirmRelaunch: true,
-            profileApplyMode: .writeOnly
-        )
-        #expect(merged.applyMode == .writeOnly)
+        #expect(merged(Settings(confirmRelaunch: true, applyMode: .relaunchApps), profileConfirms: true, profileMode: .writeOnly).applyMode == .writeOnly)
     }
 
     @Test("Applying an old profile leaves the user's safer settings in place", .scratchDefaults)
@@ -82,12 +61,7 @@ struct ProfileRelaunchSafetyTests {
 
     @Test("A profile without a saved mode keeps the user's mode")
     func keepsModeWhenProfileHasNone() {
-        let merged = ProfileRelaunchSafety.merged(
-            current: Settings(confirmRelaunch: true, applyMode: .relaunchApps),
-            profileConfirmRelaunch: true,
-            profileApplyMode: nil
-        )
-        #expect(merged.applyMode == .relaunchApps)
+        #expect(merged(Settings(confirmRelaunch: true, applyMode: .relaunchApps), profileConfirms: true, profileMode: nil).applyMode == .relaunchApps)
     }
 
     @Test("A profile apply restarts apps without asking only when confirmation is off")

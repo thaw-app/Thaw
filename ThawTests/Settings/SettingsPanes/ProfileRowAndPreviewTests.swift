@@ -176,15 +176,7 @@ struct ProfileRowAndPreviewTests {
     @Test("The bar's live pictures are collected for every managed item under its canonical identifier")
     func livePicturesFromTheBar() {
         let appState = AppState()
-        let item = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string(Self.itemNamespace), title: "Wide", instanceIndex: 0),
-            windowID: 701,
-            ownerPID: 999_995,
-            sourcePID: 999_995,
-            bounds: CGRect(x: 1000, y: 4.5, width: 24, height: 24),
-            title: "Wide",
-            isOnScreen: true
-        )
+        let item = ItemsFixture.item("Wide", bundle: Self.itemNamespace, x: 1000, y: 4.5, windowID: 701, ownerPID: 999_995, sourcePID: 999_995)
         #expect(ProfilePreviewModel.liveImages(in: appState).isEmpty, "an empty bar has no pictures")
 
         appState.itemManager.itemCache[.visible] = [item]

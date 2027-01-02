@@ -146,20 +146,12 @@ struct ClickAttemptPolicyTests {
 
     @Test("The last attempt's silent-owner failure is rethrown and marks the owner")
     func lastSilentOwnerFailureIsRecorded() {
-        #expect(
-            ClickAttemptPolicy.afterFailure(
-                attempt: 3, budget: 3, failure: .event(indicatesUnresponsiveOwner: true)
-            ) == Self.rethrown(recordingOwner: true)
-        )
+        #expect(ClickAttemptPolicy.afterFailure(attempt: 3, budget: 3, failure: .event(indicatesUnresponsiveOwner: true)) == Self.rethrown(recordingOwner: true))
     }
 
     @Test("The last attempt's other event failure is rethrown without marking the owner")
     func lastUnrelatedEventFailureIsNotRecorded() {
-        #expect(
-            ClickAttemptPolicy.afterFailure(
-                attempt: 3, budget: 3, failure: .event(indicatesUnresponsiveOwner: false)
-            ) == Self.rethrown(recordingOwner: false)
-        )
+        #expect(ClickAttemptPolicy.afterFailure(attempt: 3, budget: 3, failure: .event(indicatesUnresponsiveOwner: false)) == Self.rethrown(recordingOwner: false))
     }
 
     @Test("The last attempt's non-event failure is reported as the catch-all")
@@ -176,11 +168,7 @@ struct ClickAttemptPolicyTests {
 
     @Test("With a budget of one, the first failure is already the last")
     func singleAttemptBudgetFailsAtOnce() {
-        #expect(
-            ClickAttemptPolicy.afterFailure(
-                attempt: 1, budget: 1, failure: .event(indicatesUnresponsiveOwner: true)
-            ) == Self.rethrown(recordingOwner: true)
-        )
+        #expect(ClickAttemptPolicy.afterFailure(attempt: 1, budget: 1, failure: .event(indicatesUnresponsiveOwner: true)) == Self.rethrown(recordingOwner: true))
     }
 }
 
@@ -195,54 +183,30 @@ struct ClickTimeoutEstimatorTests {
         #expect(ClickTimeoutEstimator<String>.defaultTimeout == .milliseconds(350))
     }
 
-    @Test("The first observation moves the estimate halfway from the default")
-    func firstObservationBlendsWithTheDefault() {
-        var estimator = ClickTimeoutEstimator<String>()
-
-        let estimate = estimator.record(.milliseconds(550), for: "a")
-
-        #expect(estimate == .milliseconds(450))
-        #expect(estimator.timeout(for: "a") == .milliseconds(450))
+    struct Observation: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        var earlier: Duration?
+        let observed: Duration
+        let estimate: Duration
     }
 
-    @Test("Each later observation moves the estimate halfway again")
-    func laterObservationsBlendWithTheEstimate() {
+    @Test("Each observation moves the estimate halfway, within the floor and the ceiling", arguments: [
+        Observation(testDescription: "The first one blends with the default", observed: .milliseconds(550), estimate: .milliseconds(450)),
+        Observation(testDescription: "A later one blends with the estimate", earlier: .milliseconds(550), observed: .milliseconds(650), estimate: .milliseconds(550)),
+        Observation(testDescription: "A fast click stops at the floor", observed: .milliseconds(10), estimate: .milliseconds(200)),
+        Observation(testDescription: "A slow click stops at the ceiling", observed: .seconds(30), estimate: .milliseconds(1000)),
+        Observation(testDescription: "The next one blends with the clamped estimate", earlier: .seconds(30), observed: .milliseconds(400), estimate: .milliseconds(700)),
+    ])
+    func observationsMoveTheEstimate(_ observation: Observation) {
         var estimator = ClickTimeoutEstimator<String>()
-        estimator.record(.milliseconds(550), for: "a")
+        if let earlier = observation.earlier {
+            estimator.record(earlier, for: "a")
+        }
 
-        let estimate = estimator.record(.milliseconds(650), for: "a")
+        let estimate = estimator.record(observation.observed, for: "a")
 
-        #expect(estimate == .milliseconds(550))
-    }
-
-    @Test("A fast click cannot take the estimate below the floor")
-    func clampsToTheFloor() {
-        var estimator = ClickTimeoutEstimator<String>()
-
-        let estimate = estimator.record(.milliseconds(10), for: "a")
-
-        #expect(estimate == .milliseconds(200))
-        #expect(estimator.timeout(for: "a") == .milliseconds(200))
-    }
-
-    @Test("A slow click cannot take the estimate above the ceiling")
-    func clampsToTheCeiling() {
-        var estimator = ClickTimeoutEstimator<String>()
-
-        let estimate = estimator.record(.seconds(30), for: "a")
-
-        #expect(estimate == .milliseconds(1000))
-        #expect(estimator.timeout(for: "a") == .milliseconds(1000))
-    }
-
-    @Test("The next blend starts from the clamped estimate, not the raw observation")
-    func blendsFromTheClampedEstimate() {
-        var estimator = ClickTimeoutEstimator<String>()
-        estimator.record(.seconds(30), for: "a")
-
-        let estimate = estimator.record(.milliseconds(400), for: "a")
-
-        #expect(estimate == .milliseconds(700))
+        #expect(estimate == observation.estimate)
+        #expect(estimator.timeout(for: "a") == observation.estimate)
     }
 
     @Test("Items learn separately")

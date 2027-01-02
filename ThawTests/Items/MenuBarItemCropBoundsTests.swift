@@ -16,52 +16,28 @@ import Testing
 struct MenuBarItemCropBoundsTests {
     private static let itemBounds = CGRect(x: 0, y: 0, width: 20, height: 20)
 
+    private func fits(_ width: Int, _ height: Int, in bounds: CGRect = Self.itemBounds, scale: CGFloat = 2) -> Bool {
+        AXCropRules.isCropWithinItemBounds(imageWidth: width, imageHeight: height, itemBounds: bounds, scale: scale)
+    }
+
     @Test("a crop that fits the item's frame is accepted")
     func cropInsideBoundsAccepted() {
-        #expect(
-            AXCropRules.isCropWithinItemBounds(
-                imageWidth: 40, imageHeight: 40, itemBounds: Self.itemBounds, scale: 2
-            )
-        )
+        #expect(fits(40, 40))
         // The tolerance allows exactly two points of outward rounding.
-        #expect(
-            AXCropRules.isCropWithinItemBounds(
-                imageWidth: 44, imageHeight: 44, itemBounds: Self.itemBounds, scale: 2
-            )
-        )
-        #expect(
-            AXCropRules.isCropWithinItemBounds(
-                imageWidth: 22, imageHeight: 22, itemBounds: Self.itemBounds, scale: 1
-            )
-        )
+        #expect(fits(44, 44))
+        #expect(fits(22, 22, scale: 1))
     }
 
     @Test("a crop one pixel past the tolerance is rejected")
     func cropPastToleranceRejected() {
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 45, imageHeight: 40, itemBounds: Self.itemBounds, scale: 2
-            )
-        )
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 23, imageHeight: 22, itemBounds: Self.itemBounds, scale: 1
-            )
-        )
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 40, imageHeight: 45, itemBounds: Self.itemBounds, scale: 2
-            )
-        )
+        #expect(!fits(45, 40))
+        #expect(!fits(23, 22, scale: 1))
+        #expect(!fits(40, 45))
     }
 
     @Test("a wider tolerance accepts a crop the default rejects")
     func toleranceWidensBounds() {
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 52, imageHeight: 40, itemBounds: Self.itemBounds, scale: 2
-            )
-        )
+        #expect(!fits(52, 40))
         #expect(
             AXCropRules.isCropWithinItemBounds(
                 imageWidth: 52, imageHeight: 40, itemBounds: Self.itemBounds, scale: 2, tolerancePoints: 6
@@ -71,47 +47,17 @@ struct MenuBarItemCropBoundsTests {
 
     @Test("unusable item bounds are rejected")
     func unusableBoundsRejected() {
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 40, imageHeight: 40, itemBounds: .null, scale: 2
-            )
-        )
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 40, imageHeight: 40, itemBounds: .zero, scale: 2
-            )
-        )
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 40, imageHeight: 40,
-                itemBounds: CGRect(x: 0, y: 0, width: 0, height: 20), scale: 2
-            )
-        )
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 40, imageHeight: 40,
-                itemBounds: CGRect(x: 0, y: 0, width: 20, height: 0), scale: 2
-            )
-        )
+        #expect(!fits(40, 40, in: .null))
+        #expect(!fits(40, 40, in: .zero))
+        #expect(!fits(40, 40, in: CGRect(x: 0, y: 0, width: 0, height: 20)))
+        #expect(!fits(40, 40, in: CGRect(x: 0, y: 0, width: 20, height: 0)))
     }
 
     @Test("an unusable scale is rejected")
     func unusableScaleRejected() {
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 40, imageHeight: 40, itemBounds: Self.itemBounds, scale: 0
-            )
-        )
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 40, imageHeight: 40, itemBounds: Self.itemBounds, scale: -2
-            )
-        )
-        #expect(
-            !AXCropRules.isCropWithinItemBounds(
-                imageWidth: 40, imageHeight: 40, itemBounds: Self.itemBounds, scale: .infinity
-            )
-        )
+        #expect(!fits(40, 40, scale: 0))
+        #expect(!fits(40, 40, scale: -2))
+        #expect(!fits(40, 40, scale: .infinity))
     }
 }
 
@@ -121,34 +67,23 @@ struct MenuBarItemCropBoundsTests {
 struct NativeOverflowContaminationTests {
     private let chevron = CGRect(x: 850, y: 0, width: 24, height: 24)
 
+    private func touchesChevron(x: CGFloat, width: CGFloat) -> Bool {
+        AXCropRules.isContaminatedByNativeOverflow(CGRect(x: x, y: 0, width: width, height: 24), overflowBounds: [chevron])
+    }
+
     @Test("a crop spanning the chevron is contaminated")
     func cropSpanningChevronContaminated() {
-        #expect(
-            AXCropRules.isContaminatedByNativeOverflow(
-                CGRect(x: 840, y: 0, width: 40, height: 24),
-                overflowBounds: [chevron]
-            )
-        )
+        #expect(touchesChevron(x: 840, width: 40))
     }
 
     @Test("a one-point graze is not contamination")
     func grazeIsNotContamination() {
-        #expect(
-            !AXCropRules.isContaminatedByNativeOverflow(
-                CGRect(x: 836, y: 0, width: 15, height: 24),
-                overflowBounds: [chevron]
-            )
-        )
+        #expect(!touchesChevron(x: 836, width: 15))
     }
 
     @Test("a disjoint frame is not contaminated")
     func disjointFrameNotContaminated() {
-        #expect(
-            !AXCropRules.isContaminatedByNativeOverflow(
-                CGRect(x: 700, y: 0, width: 24, height: 24),
-                overflowBounds: [chevron]
-            )
-        )
+        #expect(!touchesChevron(x: 700, width: 24))
     }
 
     @Test("an item on another display's bar lies on a menu bar; a parked one does not")
@@ -165,12 +100,7 @@ struct NativeOverflowContaminationTests {
     @Test("the coverage threshold is honored")
     func coverageThresholdHonored() {
         // 9 of 24 points: below the default half-control coverage...
-        #expect(
-            !AXCropRules.isContaminatedByNativeOverflow(
-                CGRect(x: 841, y: 0, width: 18, height: 24),
-                overflowBounds: [chevron]
-            )
-        )
+        #expect(!touchesChevron(x: 841, width: 18))
         // ...and above a quarter-control threshold.
         #expect(
             AXCropRules.isContaminatedByNativeOverflow(
@@ -180,12 +110,7 @@ struct NativeOverflowContaminationTests {
             )
         )
         // Exactly half of a 24 pt chevron (12 pt) on a normal-width item stays rejected.
-        #expect(
-            AXCropRules.isContaminatedByNativeOverflow(
-                CGRect(x: 838, y: 0, width: 24, height: 24),
-                overflowBounds: [chevron]
-            )
-        )
+        #expect(touchesChevron(x: 838, width: 24))
         // A narrow 8 pt item fully inside an 18 pt chevron is rejected even though 8 < 18 * 0.5.
         let narrowChevron = CGRect(x: 971, y: 1, width: 18, height: 30)
         #expect(

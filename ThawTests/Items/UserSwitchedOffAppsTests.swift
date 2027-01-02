@@ -44,9 +44,8 @@ struct UserSwitchedOffAppsTests {
 
     @Test("Only items named by an app's bundle are asked about")
     func bundleIDsOfItems() {
-        let titled = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .null, title: "Item-0", instanceIndex: 0),
-            windowID: 2, ownerPID: 2, sourcePID: 2, bounds: .zero, title: "Item-0", isOnScreen: true
+        let titled = ItemsFixture.item(
+            "Item-0", namespace: .null, x: 0, width: 0, height: 0, windowID: 2, ownerPID: 2, sourcePID: 2
         )
 
         #expect(UserSwitchedOffApps.bundleIDs(of: [item("com.example.a"), item("com.example.a", title: "Second"), titled]) == ["com.example.a"])

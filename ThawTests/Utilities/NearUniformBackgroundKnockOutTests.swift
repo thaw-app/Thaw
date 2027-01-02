@@ -48,30 +48,11 @@ struct NearUniformBackgroundKnockOutTests {
             }
         }
 
-        let colorSpace = CGColorSpaceCreateDeviceRGB()
-        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue
-        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
-              let image = CGImage(
-                  width: width,
-                  height: height,
-                  bitsPerComponent: 8,
-                  bitsPerPixel: 32,
-                  bytesPerRow: bytesPerRow,
-                  space: colorSpace,
-                  bitmapInfo: CGBitmapInfo(rawValue: bitmapInfo),
-                  provider: provider,
-                  decode: nil,
-                  shouldInterpolate: false,
-                  intent: .defaultIntent
-              )
-        else {
-            preconditionFailure("Test image synthesis failed")
-        }
-        return image
+        return makeImage(pixels: pixels, width: width, height: height)
     }
 
-    /// Whether the image has any fully-transparent pixel (alpha < 8).
-    private static func hasTransparentPixel(_ image: CGImage) -> Bool {
+    /// The RGBA bytes of an image, or none when it cannot be drawn.
+    private static func rgba(_ image: CGImage) -> [UInt8] {
         let width = image.width
         let height = image.height
         let bytesPerPixel = 4
@@ -86,10 +67,16 @@ struct NearUniformBackgroundKnockOutTests {
             space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            return false
+            return []
         }
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        for i in stride(from: 3, to: pixels.count, by: bytesPerPixel) where pixels[i] < 8 {
+        return pixels
+    }
+
+    /// Whether the image has any fully-transparent pixel (alpha < 8).
+    private static func hasTransparentPixel(_ image: CGImage) -> Bool {
+        let pixels = rgba(image)
+        for i in stride(from: 3, to: pixels.count, by: 4) where pixels[i] < 8 {
             return true
         }
         return false
@@ -101,27 +88,11 @@ struct NearUniformBackgroundKnockOutTests {
         background: (r: CGFloat, g: CGFloat, b: CGFloat),
         tolerance: UInt8 = 8
     ) -> Bool {
-        let width = image.width
-        let height = image.height
-        let bytesPerPixel = 4
-        let bytesPerRow = width * bytesPerPixel
-        var pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
-        guard let context = CGContext(
-            data: &pixels,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: bytesPerRow,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else {
-            return false
-        }
-        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let pixels = rgba(image)
         let bgR = Int((background.r * 255).rounded())
         let bgG = Int((background.g * 255).rounded())
         let bgB = Int((background.b * 255).rounded())
-        for i in stride(from: 0, to: pixels.count, by: bytesPerPixel) {
+        for i in stride(from: 0, to: pixels.count, by: 4) {
             let a = Int(pixels[i + 3])
             guard a >= 8 else { continue }
             let r = Int(pixels[i]) * 255 / a
@@ -134,58 +105,39 @@ struct NearUniformBackgroundKnockOutTests {
         return false
     }
 
-    // MARK: - Glyph touches the crop corner
+    struct GlyphCase: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let background: (r: CGFloat, g: CGFloat, b: CGFloat)
+        let glyph: (r: CGFloat, g: CGFloat, b: CGFloat)
+        let glyphRect: CGRect
+    }
 
-    @Test("A glyph that nearly fills the frame (1px background border) survives, background cleared")
-    func fullFrameGlyphSurvives() {
+    @Test("A glyph on a uniform background is kept and the background cleared", arguments: [
         // Every corner is glyph, as in a tight AX frame; only the 1px ring shows bar fill.
-        let bg: (CGFloat, CGFloat, CGFloat) = (0.12, 0.12, 0.14)
-        let glyph: (CGFloat, CGFloat, CGFloat) = (0.92, 0.32, 0.20)
+        GlyphCase(
+            testDescription: "A glyph that nearly fills the frame (1px background border)",
+            background: (0.12, 0.12, 0.14), glyph: (0.92, 0.32, 0.20), glyphRect: CGRect(x: 1, y: 1, width: 22, height: 22)
+        ),
+        GlyphCase(
+            testDescription: "A glyph that touches one corner",
+            background: (0.10, 0.10, 0.12), glyph: (0.95, 0.95, 0.95), glyphRect: CGRect(x: 0, y: 0, width: 12, height: 12)
+        ),
+        GlyphCase(
+            testDescription: "A centered glyph",
+            background: (0.15, 0.15, 0.17), glyph: (0.20, 0.60, 0.95), glyphRect: CGRect(x: 4, y: 4, width: 16, height: 16)
+        ),
+    ])
+    func glyphSurvives(_ glyphCase: GlyphCase) {
         let image = Self.image(
             size: CGSize(width: 24, height: 24),
-            background: bg,
-            glyph: glyph,
-            glyphRect: CGRect(x: 1, y: 1, width: 22, height: 22)
-        )
-
-        let knocked = image.knockingOutNearUniformBackground()
-
-        #expect(knocked != nil)
-        #expect(knocked.map { !Self.retainsBackground($0, background: bg) } ?? false)
-    }
-
-    @Test("A glyph that touches one corner still keeps the glyph and clears the background")
-    func glyphTouchingOneCorner() {
-        let bg: (CGFloat, CGFloat, CGFloat) = (0.10, 0.10, 0.12)
-        let glyph: (CGFloat, CGFloat, CGFloat) = (0.95, 0.95, 0.95)
-        let image = Self.image(
-            size: CGSize(width: 24, height: 24),
-            background: bg,
-            glyph: glyph,
-            glyphRect: CGRect(x: 0, y: 0, width: 12, height: 12)
+            background: glyphCase.background,
+            glyph: glyphCase.glyph,
+            glyphRect: glyphCase.glyphRect
         )
 
         let knocked = image.knockingOutNearUniformBackground()
         #expect(knocked != nil)
-        #expect(knocked.map { !Self.retainsBackground($0, background: bg) } ?? false)
-    }
-
-    // MARK: - The plain case must keep working
-
-    @Test("A centered glyph on a uniform background is preserved and background cleared")
-    func centeredGlyph() {
-        let bg: (CGFloat, CGFloat, CGFloat) = (0.15, 0.15, 0.17)
-        let glyph: (CGFloat, CGFloat, CGFloat) = (0.20, 0.60, 0.95)
-        let image = Self.image(
-            size: CGSize(width: 24, height: 24),
-            background: bg,
-            glyph: glyph,
-            glyphRect: CGRect(x: 4, y: 4, width: 16, height: 16)
-        )
-
-        let knocked = image.knockingOutNearUniformBackground()
-        #expect(knocked != nil)
-        #expect(knocked.map { !Self.retainsBackground($0, background: bg) } ?? false)
+        #expect(knocked.map { !Self.retainsBackground($0, background: glyphCase.background) } ?? false)
     }
 
     @Test("A slot that is only background returns nil (no glyph)")
@@ -204,28 +156,7 @@ struct NearUniformBackgroundKnockOutTests {
 
     @Test("An image that is already transparent returns nil")
     func alreadyTransparentReturnsNil() {
-        let width = 4, height = 4
-        let bytesPerPixel = 4
-        let bytesPerRow = width * bytesPerPixel
-        let pixels = [UInt8](repeating: 0, count: bytesPerRow * height)
-        let provider = CGDataProvider(data: Data(pixels) as CFData)
-        guard let provider,
-              let image = CGImage(
-                  width: width,
-                  height: height,
-                  bitsPerComponent: 8,
-                  bitsPerPixel: 32,
-                  bytesPerRow: bytesPerRow,
-                  space: CGColorSpaceCreateDeviceRGB(),
-                  bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                  provider: provider,
-                  decode: nil,
-                  shouldInterpolate: false,
-                  intent: .defaultIntent
-              )
-        else {
-            preconditionFailure("Test image synthesis failed")
-        }
+        let image = Self.makeImage(pixels: [UInt8](repeating: 0, count: 64), width: 4, height: 4)
 
         let knocked = image.knockingOutNearUniformBackground()
         #expect(knocked == nil)

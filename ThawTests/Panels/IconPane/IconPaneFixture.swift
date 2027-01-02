@@ -126,10 +126,7 @@ enum IconPaneFixture {
 
     /// A key as the pane's key monitor hears it.
     static func key(_ keyCode: UInt16, _ characters: String = "", type: NSEvent.EventType = .keyDown, modifiers: NSEvent.ModifierFlags = []) throws -> NSEvent {
-        try #require(NSEvent.keyEvent(
-            with: type, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil,
-            characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: keyCode
-        ))
+        try TestEvents.key(keyCode, characters, type: type, flags: modifiers)
     }
 
     /// Types text into pane as the key monitor hears it. True when the pane took every key.

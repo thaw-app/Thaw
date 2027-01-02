@@ -179,14 +179,8 @@ struct OverflowFallbackIconTests {
     @Test("Thaw's own icon follows the visible section's state")
     func selectedThawIcon() {
         let appState = AppState()
-        let control = MenuBarItem(
-            tag: .visibleControlItem,
-            windowID: 0xFFFF_FE01,
-            ownerPID: Self.ownPID,
-            sourcePID: Self.ownPID,
-            bounds: CGRect(x: 0, y: 0, width: 24, height: 24),
-            title: MenuBarItemTag.visibleControlItem.title,
-            isOnScreen: true
+        let control = ItemsFixture.item(
+            MenuBarItemTag.visibleControlItem.title, tag: .visibleControlItem, x: 0, windowID: 0xFFFF_FE01, ownerPID: Self.ownPID, sourcePID: Self.ownPID
         )
         #expect(OverflowFallbackIcon.selectedThawIcon(for: Self.item(.string("com.example")), appState: appState) == nil)
         let shown = OverflowFallbackIcon.selectedThawIcon(for: control, appState: appState, visibleControlItemState: .showSection)

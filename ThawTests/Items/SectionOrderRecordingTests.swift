@@ -108,15 +108,7 @@ struct SectionOrderRecordingTests {
     @Test("Control-item and boundary edits retain structural normalization")
     func structuralEditsStillNormalize() {
         let a = Self.item("A", x: 10)
-        let control = MenuBarItem(
-            tag: ControlItemIdentifier.hidden.tag,
-            windowID: 999,
-            ownerPID: 100,
-            sourcePID: 200,
-            bounds: CGRect(x: 70, y: 0, width: 24, height: 24),
-            title: ControlItemIdentifier.hidden.rawValue,
-            isOnScreen: true
-        )
+        let control = ItemsFixture.item(ControlItemIdentifier.hidden.rawValue, tag: ControlItemIdentifier.hidden.tag, x: 70, windowID: 999)
         #expect(OrderRecording.shouldNormalizeStructureAfterMove(
             item: a, destination: .leftOfItem(control), isUserInitiated: true
         ))

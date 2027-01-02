@@ -61,14 +61,8 @@ struct ControlOrderRulesStructureTests {
     @Test("A visible control parked at the sentinel x is stranded")
     func sentinelVisibleControlIsStranded() {
         let display = CGDisplayBounds(CGMainDisplayID())
-        let parked = MenuBarItem(
-            tag: .visibleControlItem,
-            windowID: 9,
-            ownerPID: 999_973,
-            sourcePID: 999_973,
-            bounds: CGRect(x: -1, y: display.maxY + 500, width: 22, height: 24),
-            title: nil,
-            isOnScreen: true
+        let parked = ItemsFixture.item(
+            "visible", tag: .visibleControlItem, x: -1, y: display.maxY + 500, width: 22, windowID: 9, ownerPID: 999_973, sourcePID: 999_973, titled: false
         )
         #expect(ControlOrderRules.visibleControlIsStranded(among: [parked]))
     }

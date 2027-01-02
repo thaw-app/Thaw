@@ -42,13 +42,6 @@ struct MenuBarTintKindTests {
         #expect(kind.id == kind.rawValue)
     }
 
-    @Test("Identifiers are unique across the cases")
-    func identifiersAreUnique() {
-        let identifiers = MenuBarTintKind.allCases.map(\.id)
-
-        #expect(Set(identifiers).count == MenuBarTintKind.allCases.count)
-    }
-
     @Test("A raw value outside the known range produces no case")
     func unknownRawValueProducesNoCase() {
         #expect(MenuBarTintKind(rawValue: -1) == nil)
@@ -97,19 +90,11 @@ struct MenuBarTintKindTests {
 
     // MARK: - Codable
 
-    @Test("Every case survives a round trip", arguments: MenuBarTintKind.allCases)
-    func caseSurvivesARoundTrip(_ kind: MenuBarTintKind) throws {
-        let data = try JSONEncoder().encode([kind])
-        let decoded = try JSONDecoder().decode([MenuBarTintKind].self, from: data)
+    @Test("Every case encodes as its bare raw value")
+    func casesEncodeAsTheirBareRawValues() throws {
+        let data = try JSONEncoder().encode(MenuBarTintKind.allCases)
 
-        #expect(decoded == [kind])
-    }
-
-    @Test("A case encodes as its bare raw value")
-    func caseEncodesAsItsBareRawValue() throws {
-        let data = try JSONEncoder().encode([MenuBarTintKind.adaptive])
-
-        #expect(String(bytes: data, encoding: .utf8) == "[4]")
+        #expect(String(bytes: data, encoding: .utf8) == "[0,1,2,3,4,5]")
     }
 
     @Test("A stored raw value decodes to the matching case")
@@ -120,22 +105,6 @@ struct MenuBarTintKindTests {
         #expect(decoded == MenuBarTintKind.allCases)
     }
 
-    /// A raw value from a future build has to fail loudly rather than resolve
-    /// to a neighbouring case.
-    @Test("An unknown raw value is rejected rather than defaulted")
-    func unknownRawValueIsRejected() {
-        #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode([MenuBarTintKind].self, from: Data("[99]".utf8))
-        }
-    }
-
-    @Test("A negative raw value is rejected")
-    func negativeRawValueIsRejected() {
-        #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode([MenuBarTintKind].self, from: Data("[-1]".utf8))
-        }
-    }
-
     @Test("A non-integer payload is rejected")
     func nonIntegerPayloadIsRejected() {
         #expect(throws: DecodingError.self) {
@@ -143,12 +112,12 @@ struct MenuBarTintKindTests {
         }
     }
 
-    /// The rejection is a dataCorrupted error specifically, which is what the
-    /// callers that recover from a bad payload match on.
-    @Test("The rejection is reported as corrupted data")
-    func rejectionIsReportedAsCorruptedData() throws {
+    /// A raw value from a future build has to fail loudly rather than resolve to a neighbouring case.
+    /// The error is dataCorrupted specifically, which is what the callers that recover from a bad payload match on.
+    @Test("An unknown raw value is rejected as corrupted data", arguments: ["[99]", "[-1]"])
+    func unknownRawValueIsRejectedAsCorruptedData(payload: String) throws {
         let error = #expect(throws: DecodingError.self) {
-            try JSONDecoder().decode([MenuBarTintKind].self, from: Data("[99]".utf8))
+            try JSONDecoder().decode([MenuBarTintKind].self, from: Data(payload.utf8))
         }
 
         guard case .dataCorrupted = try #require(error) else {

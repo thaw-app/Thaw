@@ -31,10 +31,7 @@ struct LayoutBarAccessibilityTests {
     }
 
     private func key(_ code: UInt16, _ flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
-        try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
-            context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code
-        ))
+        try TestEvents.key(code, flags: flags)
     }
 
     @Test("A locked bar's tiles read as dimmed, offer no moves and open nothing; editing brings them back")

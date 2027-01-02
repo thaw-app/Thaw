@@ -291,15 +291,7 @@ struct TrailingPillMembershipTests {
     @Test("Off-screen and empty items never join the pill")
     func offScreenItemsExcluded() {
         let offScreen = Self.item("O", x: 1300, isOnScreen: false)
-        let empty = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .string("com.example"), title: "E", instanceIndex: 0),
-            windowID: 77,
-            ownerPID: 1,
-            sourcePID: 1,
-            bounds: .zero,
-            title: "E",
-            isOnScreen: true
-        )
+        let empty = ItemsFixture.item("E", bundle: "com.example", x: 0, width: 0, height: 0, windowID: 77, ownerPID: 1, sourcePID: 1)
         let bounds = MenuBarSplitPillGeometry.trailingPillBounds(
             from: [offScreen, empty],
             context: .init(revealedSection: .hidden, section: { _ in .visible }, displayBounds: [display])

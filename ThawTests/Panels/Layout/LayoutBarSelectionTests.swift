@@ -61,17 +61,7 @@ struct LayoutBarSelectionTests {
         }
 
         func mouse(_ type: NSEvent.EventType, at location: NSPoint, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
-            try #require(NSEvent.mouseEvent(
-                with: type,
-                location: location,
-                modifierFlags: flags,
-                timestamp: 0,
-                windowNumber: window.windowNumber,
-                context: nil,
-                eventNumber: 0,
-                clickCount: 1,
-                pressure: 1
-            ))
+            try TestEvents.mouse(type, at: location, window: window.windowNumber, flags: flags)
         }
 
         /// Sends a press and release through the bar's selection input; true when the release went on to the item.
@@ -150,18 +140,7 @@ struct LayoutBarSelectionTests {
         _ = try bar.click(view)
         bar.window.makeFirstResponder(view)
         let interaction = try #require(bar.scrollView.selectionInteraction)
-        let escape = try #require(NSEvent.keyEvent(
-            with: .keyDown,
-            location: .zero,
-            modifierFlags: [],
-            timestamp: 0,
-            windowNumber: bar.window.windowNumber,
-            context: nil,
-            characters: "\u{1B}",
-            charactersIgnoringModifiers: "\u{1B}",
-            isARepeat: false,
-            keyCode: 53
-        ))
+        let escape = try TestEvents.key(53, "\u{1B}", window: bar.window.windowNumber)
 
         #expect(interaction.handle(escape) == nil)
         #expect(bar.selection.count == 0)

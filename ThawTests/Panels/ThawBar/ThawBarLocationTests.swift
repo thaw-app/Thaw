@@ -135,14 +135,10 @@ struct ThawBarPointerPlacementTests {
         #expect(abs(fixture.panel.frame.maxX - fixture.screen.frame.maxX) < 1)
 
         let iconX = fixture.screen.frame.minX + fixture.screen.frame.width * 0.6
-        fixture.appState.itemManager.itemCache[.visible] = [MenuBarItem(
-            tag: .visibleControlItem,
-            windowID: CGWindowID(UInt32.max - 7),
-            ownerPID: ProcessInfo.processInfo.processIdentifier,
-            sourcePID: ProcessInfo.processInfo.processIdentifier,
-            bounds: CGRect(x: iconX - 12, y: 0, width: 24, height: 24),
-            title: MenuBarItemTag.visibleControlItem.title,
-            isOnScreen: true
+        let pid = ProcessInfo.processInfo.processIdentifier
+        fixture.appState.itemManager.itemCache[.visible] = [ItemsFixture.item(
+            MenuBarItemTag.visibleControlItem.title, tag: .visibleControlItem, x: iconX - 12, windowID: CGWindowID(UInt32.max - 7),
+            ownerPID: pid, sourcePID: pid
         )]
         await fixture.panel.anchorRetry.waitUntilFinished()
 

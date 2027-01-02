@@ -396,10 +396,7 @@ struct LayoutBarPaddingViewTests {
         #expect(try handle.cachedPixels().contains { $0 != 0 })
         handle.resetCursorRects()
 
-        let event = try #require(NSEvent.mouseEvent(
-            with: .leftMouseDragged, location: .zero, modifierFlags: [], timestamp: 0,
-            windowNumber: bars.window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-        ))
+        let event = try TestEvents.mouse(.leftMouseDragged, window: bars.window.windowNumber)
         handle.mouseDown(with: event)
         handle.mouseDragged(with: event)
     }

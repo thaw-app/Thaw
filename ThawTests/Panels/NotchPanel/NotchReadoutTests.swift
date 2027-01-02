@@ -14,10 +14,8 @@ import Testing
 /// An item with no bundle namespace, which no descender is about.
 @MainActor
 private var untaggedItem: MenuBarItem {
-    MenuBarItem(
-        tag: MenuBarItemTag(namespace: .null, title: "Untagged", instanceIndex: 0),
-        windowID: 0xFFFF_FF01, ownerPID: 0, sourcePID: 0,
-        bounds: CGRect(x: 0, y: 0, width: 24, height: 24), title: nil, isOnScreen: true
+    ItemsFixture.item(
+        "Untagged", namespace: .null, x: 0, windowID: 0xFFFF_FF01, ownerPID: 0, sourcePID: 0, titled: false
     )
 }
 

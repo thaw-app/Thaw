@@ -23,8 +23,7 @@ struct SectionOrderApplyGateTests {
         nativeMenuBarDeferred: Bool = false,
         isWithinSettleWindow: Bool = false,
         wrapsPastNotch: String? = nil,
-        budgetExhausted: Bool = false,
-        prefersPositionWrites: Bool = true
+        positionStoreUnavailable: Bool = false
     ) -> SectionOrderApplyGate.Request {
         .init(
             isCancelled: isCancelled,
@@ -37,8 +36,7 @@ struct SectionOrderApplyGateTests {
             nativeMenuBarDeferred: nativeMenuBarDeferred,
             isWithinSettleWindow: isWithinSettleWindow,
             applicationMenuWrapsPastNotch: { wrapsPastNotch },
-            isConvergenceBudgetExhausted: { budgetExhausted },
-            prefersPositionWrites: prefersPositionWrites
+            positionStoreUnavailable: positionStoreUnavailable
         )
     }
 
@@ -207,41 +205,24 @@ struct SectionOrderApplyGateTests {
         )
     }
 
-    @Test("The budget gate fires only for cursor-free automatic visible passes")
-    func budget() {
-        let base = makeRequest(
-            budgetExhausted: true,
-            prefersPositionWrites: true
-        )
-        #expect(SectionOrderApplyGate.firstRejection(base) == .convergenceBudgetExhausted)
-        // Authored edits, reveals and repairs are exempt.
+    @Test("An automatic pass stops when the position store can't be read; authored edits and reveals still run")
+    func positionStoreUnavailable() {
         #expect(
-            SectionOrderApplyGate.firstRejection(
-                makeRequest(reason: .profileApply, budgetExhausted: true, prefersPositionWrites: true)
-            ) == nil
+            SectionOrderApplyGate.firstRejection(makeRequest(positionStoreUnavailable: true)) == .positionStoreUnavailable
+        )
+        #expect(
+            SectionOrderApplyGate.firstRejection(makeRequest(reason: .profileApply, positionStoreUnavailable: true)) == nil
         )
         #expect(
             SectionOrderApplyGate.firstRejection(
-                makeRequest(
-                    controllerRevealedSection: .hidden,
-                    revealedSection: .hidden,
-                    budgetExhausted: true,
-                    prefersPositionWrites: true
-                )
-            ) == nil
-        )
-        // Cursor-free means the drag channel is out of the picture; a pass
-        // that writes positions through the store is what the budget bounds.
-        #expect(
-            SectionOrderApplyGate.firstRejection(
-                makeRequest(budgetExhausted: true, prefersPositionWrites: false)
+                makeRequest(controllerRevealedSection: .hidden, revealedSection: .hidden, positionStoreUnavailable: true)
             ) == nil
         )
     }
 
     @Test("A lazy condition is never read once an earlier gate refuses")
     func lazyConditions() {
-        var budgetRead = false
+        var menuWidthRead = false
         let request = SectionOrderApplyGate.Request(
             isCancelled: false,
             controllerRevealedSection: nil,
@@ -252,14 +233,13 @@ struct SectionOrderApplyGateTests {
             isExplicitLayoutEdit: false,
             nativeMenuBarDeferred: false,
             isWithinSettleWindow: false,
-            applicationMenuWrapsPastNotch: { nil },
-            isConvergenceBudgetExhausted: {
-                budgetRead = true
-                return true
+            applicationMenuWrapsPastNotch: {
+                menuWidthRead = true
+                return "1234"
             },
-            prefersPositionWrites: true
+            positionStoreUnavailable: false
         )
         #expect(SectionOrderApplyGate.firstRejection(request) == .circuitBreakerOpen)
-        #expect(!budgetRead)
+        #expect(!menuWidthRead)
     }
 }

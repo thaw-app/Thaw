@@ -256,7 +256,7 @@ struct MenuBarItemImageCacheHiddenTTLTests {
         cache.appState = appState
 
         let saved = try #require(store.readSaveFile())
-        let aged = MenuBarItemImageCacheDiskStore.SaveFileContents(entries: saved.entries, age: 420, isLegacyJSON: false)
+        let aged = MenuBarItemImageCacheDiskStore.SaveFileContents(entries: saved.entries, age: 420)
         let classifications = cache.diskLoadClassifications(for: aged.entries.keys)
         let decoded = try #require(cache.decodeGapFill(aged, classifications: classifications, occupiedIdentifiers: []))
 
@@ -278,8 +278,7 @@ struct MenuBarItemImageCacheHiddenTTLTests {
         let png = try #require(Self.capture().cgImage.pngData())
         let aged = MenuBarItemImageCacheDiskStore.SaveFileContents(
             entries: [rawKey: ["png": png, "scale": 2.0]],
-            age: 420,
-            isLegacyJSON: false
+            age: 420
         )
         let cache = MenuBarItemImageCache(diskStore: store)
         let decoded = try #require(cache.decodeGapFill(

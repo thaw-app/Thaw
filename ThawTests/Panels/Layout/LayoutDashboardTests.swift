@@ -106,27 +106,6 @@ struct LayoutDashboardTests {
         #expect(LayoutDashboardText.title(profileName: nil) == "Editing the current layout")
     }
 
-    // MARK: Migration
-
-    @Test("The stored values of retired options are removed, harmlessly again, and nothing else")
-    func removesRetiredFlags() throws {
-        let suiteName = ScratchDefaults.name("LayoutDashboardTests")
-        let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { ScratchDefaults.remove(suiteName) }
-        let retired = [MigrationManager.reorderEditorFlagKey, MigrationManager.showClickedItemsOptionKey, MigrationManager.statusMenuPanelOptionKey]
-        retired.forEach { defaults.set(true, forKey: $0) }
-        defaults.set(true, forKey: "RememberSearchQuery")
-        for _ in 0 ..< 2 {
-            MigrationManager().removeReorderEditorFlag(from: defaults)
-            MigrationManager().removeShowClickedItemsOption(from: defaults)
-            MigrationManager().removeStatusMenuPanelOption(from: defaults)
-            for key in retired {
-                #expect(defaults.persistentDomain(forName: suiteName)?[key] == nil)
-            }
-        }
-        #expect(defaults.bool(forKey: "RememberSearchQuery"))
-    }
-
     // MARK: Window
 
     @Test("A toggle closes only a window that was in front before it: one a link's sender just raised counts as behind")

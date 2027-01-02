@@ -170,10 +170,8 @@ struct SectionReadingPropertyTests {
         let namespace = MenuBarItemTag.Namespace.string("com.property.meters")
         // macOS 27 hands an item a new window between reads, so the press's tag names an older one.
         let pressedTag = MenuBarItemTag(namespace: namespace, title: "Item-0", windowID: 41)
-        let dropped = MenuBarItem(
-            tag: MenuBarItemTag(namespace: namespace, title: "Item-0", windowID: 77),
-            windowID: 77, ownerPID: 1, sourcePID: 1,
-            bounds: CGRect(x: 30, y: 3, width: 24, height: 24), title: "Item-0", isOnScreen: true
+        let dropped = ItemsFixture.item(
+            "Item-0", tag: MenuBarItemTag(namespace: namespace, title: "Item-0", windowID: 77), x: 30, y: 3, windowID: 77, ownerPID: 1, sourcePID: 1
         )
         let baseline = ObservedMembership.DragBaseline(
             candidates: [ObservedMembership.Candidate(item: dropped, weight: 250, authored: .visible)],

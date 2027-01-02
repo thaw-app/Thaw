@@ -228,10 +228,7 @@ struct DragRevealDecisionTests {
         let appState = AppState()
         let manager = appState.hidEventManager
         manager.pressedItemTag = .screenCaptureUI
-        let event = try #require(NSEvent.mouseEvent(
-            with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
-            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-        ))
+        let event = try TestEvents.mouse(.leftMouseDown)
         manager.notePressForItemDrag(event, appState: appState)
         #expect(manager.pressedItemTag == nil)
     }
@@ -241,10 +238,7 @@ struct DragRevealDecisionTests {
     @Test func aCommandPressOverNothingGrabsNothing() throws {
         let appState = AppState()
         let manager = appState.hidEventManager
-        let event = try #require(NSEvent.mouseEvent(
-            with: .leftMouseDown, location: .zero, modifierFlags: .command, timestamp: 0,
-            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-        ))
+        let event = try TestEvents.mouse(.leftMouseDown, flags: .command)
         manager.notePressForItemDrag(event, appState: appState)
         #expect(manager.pressedItemTag == nil)
     }

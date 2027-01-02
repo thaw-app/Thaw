@@ -13,6 +13,7 @@ import MenuBarModel
 final class TablePositionStore: MenuBarPositionStoring {
     private(set) var positions: [String: Int]
     private(set) var writes: [[String: Int]] = []
+    private var queuedReads: [[String: Int]]?
     private let acceptsOrders: Bool
     private let onControlItemOrder: () -> Void
     private let resolve: (_ item: MenuBarItem, _ existingKeys: [String]) -> String?
@@ -22,16 +23,19 @@ final class TablePositionStore: MenuBarPositionStoring {
     }
 
     /// - Parameters:
+    ///   - queuedReads: What each readPositions() answers in turn, then an empty table; without them it answers the positions.
     ///   - acceptsOrders: Whether a move succeeds and an order call answers with the order it was given.
     ///   - onControlItemOrder: Runs when the control order is applied through this store.
     ///   - resolveKey: The table key of an item; none by default.
     init(
         positions: [String: Int] = [:],
+        queuedReads: [[String: Int]]? = nil,
         acceptsOrders: Bool = false,
         onControlItemOrder: @escaping () -> Void = {},
         resolveKey: @escaping (_ item: MenuBarItem, _ existingKeys: [String]) -> String? = { _, _ in nil }
     ) {
         self.positions = positions
+        self.queuedReads = queuedReads
         self.acceptsOrders = acceptsOrders
         self.onControlItemOrder = onControlItemOrder
         self.resolve = resolveKey
@@ -42,7 +46,9 @@ final class TablePositionStore: MenuBarPositionStoring {
     }
 
     func readPositions() -> [String: Int] {
-        positions
+        guard let next = queuedReads?.first else { return queuedReads == nil ? positions : [:] }
+        queuedReads?.removeFirst()
+        return next
     }
 
     func writePositions(_ positions: [String: Int]) {

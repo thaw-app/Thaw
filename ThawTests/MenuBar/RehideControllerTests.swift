@@ -431,17 +431,7 @@ struct LiveRehideEnvironmentTests {
         // item before the sections are asked.
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 10, height: 10), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let event = try #require(NSEvent.mouseEvent(
-            with: .leftMouseDown,
-            location: .zero,
-            modifierFlags: [],
-            timestamp: 0,
-            windowNumber: window.windowNumber,
-            context: nil,
-            eventNumber: 0,
-            clickCount: 1,
-            pressure: 1
-        ))
+        let event = try TestEvents.mouse(.leftMouseDown, window: window.windowNumber)
         try #require(event.window === window)
         input.handleSmartRehide(with: event, appState: appState, screen: screen)
         await world.settle()
