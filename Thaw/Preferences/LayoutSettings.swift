@@ -15,10 +15,7 @@ import Observation
 @Observable
 final class LayoutSettings: SettingsURIHandling {
     var enableAlwaysHiddenSection = Defaults.DefaultValue.enableAlwaysHiddenSection {
-        didSet {
-            guard oldValue != enableAlwaysHiddenSection else { return }
-            Defaults.set(enableAlwaysHiddenSection, forKey: .enableAlwaysHiddenSection)
-        }
+        didSet { Defaults.save(enableAlwaysHiddenSection, replacing: oldValue, for: .enableAlwaysHiddenSection) }
     }
 
     /// The effective state of the always-hidden section. Route behavior through
@@ -28,17 +25,11 @@ final class LayoutSettings: SettingsURIHandling {
     }
 
     var showAllSectionsOnUserDrag = Defaults.DefaultValue.showAllSectionsOnUserDrag {
-        didSet {
-            guard oldValue != showAllSectionsOnUserDrag else { return }
-            Defaults.set(showAllSectionsOnUserDrag, forKey: .showAllSectionsOnUserDrag)
-        }
+        didSet { Defaults.save(showAllSectionsOnUserDrag, replacing: oldValue, for: .showAllSectionsOnUserDrag) }
     }
 
     var sectionDividerStyle = Defaults.DefaultValue.sectionDividerStyle {
-        didSet {
-            guard oldValue != sectionDividerStyle else { return }
-            Defaults.set(sectionDividerStyle.rawValue, forKey: .sectionDividerStyle)
-        }
+        didSet { Defaults.save(sectionDividerStyle.rawValue, replacing: oldValue.rawValue, for: .sectionDividerStyle) }
     }
 
     /// The image a Custom section divider draws, or nil before one is chosen.
@@ -54,10 +45,7 @@ final class LayoutSettings: SettingsURIHandling {
     }
 
     var customSectionDividerIsTemplate = Defaults.DefaultValue.customSectionDividerIsTemplate {
-        didSet {
-            guard oldValue != customSectionDividerIsTemplate else { return }
-            Defaults.set(customSectionDividerIsTemplate, forKey: .customSectionDividerIsTemplate)
-        }
+        didSet { Defaults.save(customSectionDividerIsTemplate, replacing: oldValue, for: .customSectionDividerIsTemplate) }
     }
 
     /// Manual arrangement disables moves and position-table writes, but keeps hiding and revealing.
@@ -110,10 +98,7 @@ final class LayoutSettings: SettingsURIHandling {
     /// Extreme hidden-item weights try to make native overflow collapse them first on macOS 27 notched displays.
     /// Experimental URI/Defaults-only control has no Settings or search entry; see SearchIndex.nonSearchableProperties.
     var enableExperimentalOverflowPrevention = Defaults.DefaultValue.enableExperimentalOverflowPrevention {
-        didSet {
-            guard oldValue != enableExperimentalOverflowPrevention else { return }
-            Defaults.set(enableExperimentalOverflowPrevention, forKey: .enableExperimentalOverflowPrevention)
-        }
+        didSet { Defaults.save(enableExperimentalOverflowPrevention, replacing: oldValue, for: .enableExperimentalOverflowPrevention) }
     }
 
     /// Native hiding in place of the assessment assertion, on unless Full is chosen. Native app visibility
@@ -148,44 +133,29 @@ final class LayoutSettings: SettingsURIHandling {
     /// App-icon rendering avoids macOS 27 overflow-control bleed in Thaw Bar and layout captures.
     /// Only affects those previews, not the system menu bar.
     var alwaysUseAppIconForMenuBarItems = Defaults.DefaultValue.alwaysUseAppIconForMenuBarItems {
-        didSet {
-            guard oldValue != alwaysUseAppIconForMenuBarItems else { return }
-            Defaults.set(alwaysUseAppIconForMenuBarItems, forKey: .alwaysUseAppIconForMenuBarItems)
-        }
+        didSet { Defaults.save(alwaysUseAppIconForMenuBarItems, replacing: oldValue, for: .alwaysUseAppIconForMenuBarItems) }
     }
 
     /// Shows hidden items on the menu bar for their missing pictures while nobody is using the Mac.
     /// Off leaves that to Capture Hidden Items.
     var captureHiddenItemsAutomatically = Defaults.DefaultValue.captureHiddenItemsAutomatically {
-        didSet {
-            guard oldValue != captureHiddenItemsAutomatically else { return }
-            Defaults.set(captureHiddenItemsAutomatically, forKey: .captureHiddenItemsAutomatically)
-        }
+        didSet { Defaults.save(captureHiddenItemsAutomatically, replacing: oldValue, for: .captureHiddenItemsAutomatically) }
     }
 
     /// Movable, hideable stand-ins replace Focus, AirDrop, Now Playing, and Fast User Switching.
     /// macOS hides their originals whenever another item is hidden, even if assigned Visible.
     var enableModuleStandIns = Defaults.DefaultValue.enableModuleStandIns {
-        didSet {
-            guard oldValue != enableModuleStandIns else { return }
-            Defaults.set(enableModuleStandIns, forKey: .enableModuleStandIns)
-        }
+        didSet { Defaults.save(enableModuleStandIns, replacing: oldValue, for: .enableModuleStandIns) }
     }
 
     /// The modules enableModuleStandIns leaves as Apple's own.
     var skippedModuleStandIns: Set<String> = Set(Defaults.DefaultValue.skippedModuleStandIns) {
-        didSet {
-            guard oldValue != skippedModuleStandIns else { return }
-            Defaults.set(skippedModuleStandIns.sorted(), forKey: .skippedModuleStandIns)
-        }
+        didSet { Defaults.save(skippedModuleStandIns.sorted(), replacing: oldValue.sorted(), for: .skippedModuleStandIns) }
     }
 
     /// Replace hidden Time Machine with a stand-in; restore the original on Visible assignment, disable, or quit.
     var enableTimeMachineTakeover = Defaults.DefaultValue.enableTimeMachineTakeover {
-        didSet {
-            guard oldValue != enableTimeMachineTakeover else { return }
-            Defaults.set(enableTimeMachineTakeover, forKey: .enableTimeMachineTakeover)
-        }
+        didSet { Defaults.save(enableTimeMachineTakeover, replacing: oldValue, for: .enableTimeMachineTakeover) }
     }
 
     /// The Timer counterpart of enableTimeMachineTakeover. Reports itself
@@ -200,36 +170,24 @@ final class LayoutSettings: SettingsURIHandling {
     /// Removes the Input menu through its own switch and puts a Thaw stand-in
     /// in its place that can be hidden and moved like any item.
     var enableTextInputTakeover = Defaults.DefaultValue.enableTextInputTakeover {
-        didSet {
-            guard oldValue != enableTextInputTakeover else { return }
-            Defaults.set(enableTextInputTakeover, forKey: .enableTextInputTakeover)
-        }
+        didSet { Defaults.save(enableTextInputTakeover, replacing: oldValue, for: .enableTextInputTakeover) }
     }
 
     /// The stand-ins each turned on by their own box: their menus differ
     /// from Apple's, so the modules switch never turns them on.
     var optInStandIns: Set<String> = Set(Defaults.DefaultValue.optInStandIns) {
-        didSet {
-            guard oldValue != optInStandIns else { return }
-            Defaults.set(optInStandIns.sorted(), forKey: .optInStandIns)
-        }
+        didSet { Defaults.save(optInStandIns.sorted(), replacing: oldValue.sorted(), for: .optInStandIns) }
     }
 
     /// Maximum time to wait for MenuBarAgent to apply a preferred-position
     /// reorder before Thaw continues with residual reconciliation.
     var menuBarOrderFulfillmentTimeout = Defaults.DefaultValue.menuBarOrderFulfillmentTimeout {
-        didSet {
-            guard oldValue != menuBarOrderFulfillmentTimeout else { return }
-            Defaults.set(menuBarOrderFulfillmentTimeout, forKey: .menuBarOrderFulfillmentTimeout)
-        }
+        didSet { Defaults.save(menuBarOrderFulfillmentTimeout, replacing: oldValue, for: .menuBarOrderFulfillmentTimeout) }
     }
 
     /// The interval between icon image refreshes in panels (Thaw Bar, search, layout).
     var iconRefreshInterval = Defaults.DefaultValue.iconRefreshInterval {
-        didSet {
-            guard oldValue != iconRefreshInterval else { return }
-            Defaults.set(iconRefreshInterval, forKey: .iconRefreshInterval)
-        }
+        didSet { Defaults.save(iconRefreshInterval, replacing: oldValue, for: .iconRefreshInterval) }
     }
 
     @ObservationIgnored

@@ -30,8 +30,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "dynamic, light, dark, appearance, mode",
                 comment: "Words that find the Separate looks for Light and Dark Mode setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "appearance.showsOnlyWhenWindowTouches",
@@ -41,8 +40,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "window, maximized, transparent, clear, desktop, automatic",
                 comment: "Words that find the Only when a window touches the menu bar setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "appearance.showLookOnBuiltInDisplayOnly",
@@ -65,20 +63,17 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "background, style, solid, gradient, glass, adaptive, opacity, shadow, border",
                 comment: "Words that find the Background setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "appearance.shape",
             title: "Shape",
-            descriptionText: nil,
             pane: .menuBarAppearance,
             section: "Shape",
             keywords: String(
                 localized: "shape, full, split, notch, corners, round, square, margin, inset",
                 comment: "Words that find the Shape setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "appearance.isInset",
@@ -89,8 +84,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "inset, notch, shape",
                 comment: "Words that find the Inset on notched displays setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "appearance.shapeFill",
@@ -101,8 +95,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "tint, fill, style, solid, gradient, glass, adaptive, opacity, shadow, border",
                 comment: "Words that find the Shape fill setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "appearance.beam",
@@ -113,8 +106,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "beam, light, glow, border, animation, colorful, mono, ocean, sunset",
                 comment: "Words that find the Beam setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "appearance.reset",
@@ -124,8 +116,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "reset, appearance, default",
                 comment: "Words that find the Reset Appearance setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
     ]
 }

@@ -61,8 +61,7 @@ enum SettingsMenuLink {
 
     static func child(_ mirror: Mirror = .shared) -> SettingsChildFeature {
         SettingsChildFeature(statuses: [
-            state: { payload in
-                guard let state = SettingsLinkPayload.decode(State.self, from: payload) else { return }
+            state: SettingsLinkPayload.reading(State.self) { state in
                 mirror.state = state
             },
         ])

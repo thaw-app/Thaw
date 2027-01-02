@@ -80,8 +80,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "search, panel, shortcut, bar, bottom, footer, hints, keys, rename, actions, hide, minimal",
                 comment: "Words that find the Show shortcut bar setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "general.rememberSearchQuery",
@@ -92,8 +91,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "search, query, remember, last, keep, text, restore",
                 comment: "Words that find the Remember last search setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "general.showMenuBarTooltips",
@@ -128,8 +126,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "reveal, alert, icon, change, badge, notification, hidden, temporarily",
                 comment: "Words that find the Show an item when its icon changes setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
         SearchEntry(
             id: "advanced.enableMenuBarItemOverflow",
@@ -175,9 +172,7 @@ nonisolated extension SearchIndex {
             descriptionText: String(localized: "Keeps the Live Activities setting under System & App Protection Override off for every app, and the indicator in Always Hidden. Other Live Activities still show."),
             pane: .menuBarLayout,
             section: "Hiding",
-            keywords: [
-                "live activities", "indicator", "protection override", "accessibility", "blue", "pill", "privacy", "hide",
-            ],
+            keywords: "live activities, indicator, protection override, accessibility, blue, pill, privacy, hide".searchTerms,
             property: .layout("hideOverrideIndicator")
         ),
         SearchEntry(
@@ -202,8 +197,7 @@ nonisolated extension SearchIndex {
             keywords: String(
                 localized: "language, locale, translation, localization, override",
                 comment: "Words that find the App language setting in Settings search, separated by commas."
-            ).searchTerms,
-            property: nil
+            ).searchTerms
         ),
     ]
 }

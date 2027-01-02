@@ -272,21 +272,17 @@ final class LayoutStateMirror {
     private var statuses: [String: (Data) -> Void] {
         [
             SettingsItemsLink.hello: { [self] _ in startReporting() },
-            LayoutSettingsLink.sections: Self.reading(LayoutState.Sections.self) { [controller] in controller.sections = $0 },
-            LayoutSettingsLink.items: Self.reading(LayoutState.Items.self) { [controller] in controller.items = $0 },
-            LayoutSettingsLink.conditions: Self.reading(LayoutState.Conditions.self) { [self] in show($0) },
-            LayoutSettingsLink.groups: Self.reading(LayoutState.Groups.self) { [self] in show($0) },
-            LayoutSettingsLink.spacers: Self.reading(LayoutState.Spacers.self) { [self] in show($0) },
-            LayoutSettingsLink.customItems: Self.reading(LayoutState.CustomItems.self) { [self] in show($0) },
-            LayoutSettingsLink.history: Self.reading(LayoutHistory.self) { [self] in appState?.layoutHistory.mirror($0) },
-            LayoutSettingsLink.notice: Self.reading(LayoutState.Notice.self) { [self] in show($0) },
-            LayoutSettingsLink.capturing: Self.reading(Bool.self) { [controller] in controller.isCapturingPictures = $0 },
-            LayoutSettingsLink.edits: Self.reading(LayoutEditLink.Progress.self) { [controller] in controller.remote.take($0) },
+            LayoutSettingsLink.sections: SettingsLinkPayload.reading(LayoutState.Sections.self) { [controller] in controller.sections = $0 },
+            LayoutSettingsLink.items: SettingsLinkPayload.reading(LayoutState.Items.self) { [controller] in controller.items = $0 },
+            LayoutSettingsLink.conditions: SettingsLinkPayload.reading(LayoutState.Conditions.self) { [self] in show($0) },
+            LayoutSettingsLink.groups: SettingsLinkPayload.reading(LayoutState.Groups.self) { [self] in show($0) },
+            LayoutSettingsLink.spacers: SettingsLinkPayload.reading(LayoutState.Spacers.self) { [self] in show($0) },
+            LayoutSettingsLink.customItems: SettingsLinkPayload.reading(LayoutState.CustomItems.self) { [self] in show($0) },
+            LayoutSettingsLink.history: SettingsLinkPayload.reading(LayoutHistory.self) { [self] in appState?.layoutHistory.mirror($0) },
+            LayoutSettingsLink.notice: SettingsLinkPayload.reading(LayoutState.Notice.self) { [self] in show($0) },
+            LayoutSettingsLink.capturing: SettingsLinkPayload.reading(Bool.self) { [controller] in controller.isCapturingPictures = $0 },
+            LayoutSettingsLink.edits: SettingsLinkPayload.reading(LayoutEditLink.Progress.self) { [controller] in controller.remote.take($0) },
         ]
-    }
-
-    private static func reading<Value: Decodable>(_: Value.Type, _ keep: @escaping (Value) -> Void) -> (Data) -> Void {
-        { payload in SettingsLinkPayload.decode(Value.self, from: payload).map(keep) }
     }
 }
 

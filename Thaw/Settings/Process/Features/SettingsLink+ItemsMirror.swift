@@ -164,7 +164,7 @@ extension MenuBarItemImageCacheDiskStore {
             if let known = decoded[identifier], known.png == png {
                 read[identifier] = known
             } else {
-                read[identifier] = decodeEntry(entry, legacyJSON: false).map { SavedPicture(png: png, capture: $0) }
+                read[identifier] = decodeEntry(entry).map { SavedPicture(png: png, capture: $0) }
             }
         }
     }

@@ -19,9 +19,7 @@ enum AutomationLink {
 
     static func child(_ log: AutomationLog) -> SettingsChildFeature {
         SettingsChildFeature(statuses: [
-            recent: { payload in
-                SettingsLinkPayload.decode([AutomationEvent].self, from: payload).map(log.mirror)
-            },
+            recent: SettingsLinkPayload.reading([AutomationEvent].self, log.mirror),
         ])
     }
 }

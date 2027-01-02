@@ -36,8 +36,7 @@ enum VisibilitySettingsLink {
 
     static func child(_ menuBarManager: MenuBarManager) -> SettingsChildFeature {
         SettingsChildFeature(statuses: [
-            zenMode: { payload in
-                guard let state = SettingsLinkPayload.decode(ZenMode.self, from: payload) else { return }
+            zenMode: SettingsLinkPayload.reading(ZenMode.self) { state in
                 menuBarManager.automaticZenRequests.show(appCause: state.cause)
             },
         ])

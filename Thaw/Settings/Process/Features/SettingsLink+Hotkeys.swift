@@ -166,12 +166,8 @@ extension SettingsAppFeature {
                 HotkeysSettingsLink.bindings: { SettingsLinkPayload.encode(relay.bindings) },
             ],
             commands: [
-                HotkeysSettingsLink.assign: { payload in
-                    SettingsLinkPayload.decode(HotkeysSettingsLink.Assignment.self, from: payload).map(relay.assign)
-                },
-                HotkeysSettingsLink.recording: { payload in
-                    SettingsLinkPayload.decode(HotkeysSettingsLink.Recording.self, from: payload).map(relay.setRecording)
-                },
+                HotkeysSettingsLink.assign: SettingsLinkPayload.reading(HotkeysSettingsLink.Assignment.self, relay.assign),
+                HotkeysSettingsLink.recording: SettingsLinkPayload.reading(HotkeysSettingsLink.Recording.self, relay.setRecording),
                 HotkeysSettingsLink.capture: { _ in capture() },
             ],
             processEnded: { relay.processEnded() }
@@ -329,9 +325,7 @@ extension SettingsChildFeature {
 
     static func hotkeys(mirror: SettingsHotkeysMirror) -> SettingsChildFeature {
         SettingsChildFeature(statuses: [
-            HotkeysSettingsLink.bindings: { payload in
-                SettingsLinkPayload.decode(HotkeysSettingsLink.Bindings.self, from: payload).map(mirror.show)
-            },
+            HotkeysSettingsLink.bindings: SettingsLinkPayload.reading(HotkeysSettingsLink.Bindings.self, mirror.show),
         ])
     }
 }

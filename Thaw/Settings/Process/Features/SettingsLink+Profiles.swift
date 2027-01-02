@@ -39,11 +39,9 @@ enum ProfilesLink {
     /// What the settings process does with what the app sends for the Profiles page.
     static func child(profiles: ProfileManager) -> SettingsChildFeature {
         SettingsChildFeature(statuses: [
-            list: { payload in
-                SettingsLinkPayload.decode([ProfileMetadata].self, from: payload).map(profiles.mirror)
-            },
-            activation: { payload in
-                guard let state = SettingsLinkPayload.decode(ProfileActivationState.self, from: payload), profiles.activationState != state else { return }
+            list: SettingsLinkPayload.reading([ProfileMetadata].self, profiles.mirror),
+            activation: SettingsLinkPayload.reading(ProfileActivationState.self) { state in
+                guard profiles.activationState != state else { return }
                 profiles.activationState = state
             },
         ])

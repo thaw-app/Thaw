@@ -79,24 +79,15 @@ enum DisplaysSettingsLink {
                 },
             ],
             commands: [
-                reapplySpacing: { [weak appState] payload in
-                    guard let displayID = SettingsLinkPayload.decode(String.self, from: payload) else { return }
+                reapplySpacing: SettingsLinkPayload.reading(String.self) { [weak appState] displayID in
                     appState?.settings.displaySettings.reapplySpacingConfirmedInSettingsProcess(forDisplayUUID: displayID)
                 },
             ],
             requests: [
-                commit: { [weak appState] payload in
-                    guard let appState, let request = SettingsLinkPayload.decode(CommitRequest.self, from: payload),
-                          let answer = SettingsLinkPayload.encode(run(request, on: appState))
-                    else { throw SettingsRequestError.unreadable }
-                    return answer
+                commit: SettingsLinkPayload.answering(CommitRequest.self) { [weak appState] request in
+                    appState.map { run(request, on: $0) }
                 },
-                Self.presentation: { payload in
-                    guard let request = SettingsLinkPayload.decode(RemoteMenuBarPresentation.Request.self, from: payload),
-                          let answer = SettingsLinkPayload.encode(await request.send(to: presentation))
-                    else { throw SettingsRequestError.unreadable }
-                    return answer
-                },
+                Self.presentation: SettingsLinkPayload.answering(RemoteMenuBarPresentation.Request.self) { await $0.send(to: presentation) },
             ],
             reload: { [weak appState] in appState?.settings.displaySettings.loadStoredValues() }
         )
@@ -116,21 +107,18 @@ enum DisplaysSettingsLink {
         let settings = appState.settings.displaySettings
         return SettingsChildFeature(
             statuses: [
-                spacingApply: { payload in
-                    guard let state = SettingsLinkPayload.decode(SpacingApply.self, from: payload) else { return }
+                spacingApply: SettingsLinkPayload.reading(SpacingApply.self) { state in
                     assign(state.isReapplying, to: \.isReapplyingSpacing, of: settings)
                     assign(state.failure, to: \.lastSpacingApplyFailure, of: settings)
                 },
-                spaces: { payload in
-                    guard let state = SettingsLinkPayload.decode(Spaces.self, from: payload) else { return }
+                spaces: SettingsLinkPayload.reading(Spaces.self) { state in
                     assign(SpaceInfo(spaceID: state.active), to: \.activeSpace, of: appState)
                     appState.spaceDirectory.refresh()
                     // A choice made for a Space that wasn't listed yet is stored once it is.
                     appState.spaceMenuBarKeeper.resolvePending(in: appState.spaceDirectory.spaces)
                     assign(state.takesPresentationRequests, to: \.isSupported, of: presentation)
                 },
-                activeProfile: { payload in
-                    guard let state = SettingsLinkPayload.decode(ActiveProfile.self, from: payload) else { return }
+                activeProfile: SettingsLinkPayload.reading(ActiveProfile.self) { state in
                     assign(state.id, to: \.activeProfileID, of: appState.profileManager)
                 },
             ],

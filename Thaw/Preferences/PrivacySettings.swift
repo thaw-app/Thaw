@@ -27,18 +27,12 @@ final class PrivacySettings: SettingsURIHandling {
     var whitelistedApps: [WhitelistedApp] = []
 
     var fetchReleaseNotes = Defaults.DefaultValue.fetchReleaseNotes {
-        didSet {
-            guard oldValue != fetchReleaseNotes else { return }
-            Defaults.set(fetchReleaseNotes, forKey: .fetchReleaseNotes)
-        }
+        didSet { Defaults.save(fetchReleaseNotes, replacing: oldValue, for: .fetchReleaseNotes) }
     }
 
     /// Whether What's New opens by itself after an update. The menu and About links work either way.
     var showReleaseNotesAfterUpdate = Defaults.DefaultValue.showReleaseNotesAfterUpdate {
-        didSet {
-            guard oldValue != showReleaseNotesAfterUpdate else { return }
-            Defaults.set(showReleaseNotesAfterUpdate, forKey: .showReleaseNotesAfterUpdate)
-        }
+        didSet { Defaults.save(showReleaseNotesAfterUpdate, replacing: oldValue, for: .showReleaseNotesAfterUpdate) }
     }
 
     // MARK: - Types

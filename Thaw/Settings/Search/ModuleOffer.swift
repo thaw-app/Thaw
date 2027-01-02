@@ -36,10 +36,7 @@ enum ModuleOffer {
             titleText: offer.title.key,
             descriptionText: summary,
             pane: pane,
-            sectionKey: nil,
-            sectionText: nil,
-            keywords: [],
-            property: nil
+            keywords: []
         )
     }
 
