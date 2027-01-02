@@ -247,7 +247,7 @@ public final class CardEngine {
 
     /// The first pass after a gap starts the chart over, so it never joins readings from before and after it.
     private static func refresh(_ models: [CardModel], from reader: any CardReader, continuing charted: Set<Card> = []) async {
-        guard !models.isEmpty else { return }
+        guard !models.isEmpty, !Task.isCancelled else { return }
         let samples = await reader.samples(for: models.map(\.card))
         guard !Task.isCancelled else { return }
         for model in models {
