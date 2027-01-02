@@ -14,25 +14,6 @@ import UniformTypeIdentifiers
 @MainActor
 @Observable
 final class SettingsBackupFlow {
-    /// The panels that choose a file. Tests supply their own, so none opens.
-    struct FileChoosers {
-        var save: @MainActor (_ suggestedName: String) -> URL? = { suggestedName in
-            let panel = NSSavePanel()
-            panel.allowedContentTypes = [.propertyList]
-            panel.nameFieldStringValue = suggestedName
-            panel.canCreateDirectories = true
-            return panel.runModal() == .OK ? panel.url : nil
-        }
-
-        var open: @MainActor () -> URL? = {
-            let panel = NSOpenPanel()
-            panel.allowedContentTypes = [.propertyList]
-            panel.allowsMultipleSelection = false
-            panel.canChooseDirectories = false
-            return panel.runModal() == .OK ? panel.url : nil
-        }
-    }
-
     /// An export that was read and checked, waiting for the person to confirm the import.
     struct PendingImport: Identifiable {
         var file: URL
@@ -53,7 +34,7 @@ final class SettingsBackupFlow {
     @ObservationIgnored private let choosers: FileChoosers
     @ObservationIgnored private let place: SettingsBackup.Place
 
-    init(choosers: FileChoosers = FileChoosers(), place: SettingsBackup.Place = .live) {
+    init(choosers: FileChoosers = .panels(for: .propertyList), place: SettingsBackup.Place = .live) {
         self.choosers = choosers
         self.place = place
     }

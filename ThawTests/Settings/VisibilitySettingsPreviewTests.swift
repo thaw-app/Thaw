@@ -38,12 +38,12 @@
         func rowsDraw() async {
             let suite = ScratchDefaults.name("visibility-previews")
             defer { ScratchDefaults.remove(suite) }
-            let timing = VisibilitySettingsPreview(suiteName: suite) { settings in
+            let timing = SettingsRowsPreview(VisibilityPreviewSettings.make(suiteName: suite), height: 560) { settings in
                 HoverDelayRow(settings: settings)
                 TooltipDelayRow(settings: settings)
                 RehideDelayRow(settings: settings)
             }
-            let alerts = VisibilitySettingsPreview(suiteName: suite) { settings in
+            let alerts = SettingsRowsPreview(VisibilityPreviewSettings.make(suiteName: suite), height: 560) { settings in
                 RecordingAlertRows(settings: settings)
             }
             for (view, labels) in [

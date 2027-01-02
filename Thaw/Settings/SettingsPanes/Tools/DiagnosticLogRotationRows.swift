@@ -52,7 +52,7 @@ struct DiagnosticLogRotationRows: View {
 
 #if DEBUG
     #Preview("Log rotation") {
-        ToolsSettingsPreview { settings in
+        SettingsRowsPreview(ToolsPreviewSettings.make(), height: 360) { settings in
             DiagnosticLogRotationRows(settings: settings)
         }
     }
