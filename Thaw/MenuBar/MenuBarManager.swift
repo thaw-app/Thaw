@@ -247,7 +247,7 @@ final class MenuBarManager {
         wallpaperColorMonitor.observeSettingsWindowReference(into: &bag)
         observeUserSettings(into: &bag)
         wallpaperColorMonitor.observeSamplingTriggers(into: &bag)
-        applicationMenuHider.observeSectionStates(of: sections, into: &bag)
+        applicationMenuHider.observeChanges(of: sections, into: &bag)
         cancellables = bag
     }
 
