@@ -76,22 +76,13 @@ struct ApplicationMenuHiderTests {
         #expect(!hider.isHidingApplicationMenus)
     }
 
-    @Test("One subscription covers every section's control state, and another the menu bar's owner")
-    func subscriptions() {
-        let hider = ApplicationMenuHider()
-        var bag = Set<AnyCancellable>()
-        hider.observeChanges(of: [MenuBarSection(name: .hidden), MenuBarSection(name: .alwaysHidden)], into: &bag)
-        #expect(bag.count == 2)
-    }
-
     // MARK: - Against a fake environment
 
     /// The live calls a hider made, in order.
     @MainActor
     private final class Calls {
         var log: [String] = []
-        /// The process that owns the menu bar.
-        var owner: pid_t?
+        let owners = PassthroughSubject<pid_t?, Never>()
         /// The sections that are revealed.
         var shown = Set<MenuBarSection.Name>()
     }
@@ -113,7 +104,8 @@ struct ApplicationMenuHiderTests {
             activeMenuBarScreen: { screen },
             mainScreen: { screen },
             isShown: { calls.shown.contains($0.name) },
-            menuBarOwner: { calls.owner },
+            menuBarOwner: { Self.otherApp },
+            menuBarOwnerChanges: { calls.owners.eraseToAnyPublisher() },
             presentationMode: { _, _ in mode },
             sleep: { try sleeps.sleep(for: $0) }
         )
@@ -201,10 +193,8 @@ struct ApplicationMenuHiderTests {
         hider.performSetup(with: appState, environment: environment(
             calls: calls, sleeps: RecordedSleeps(), screen: screen, mode: .thawBar
         ))
-        calls.owner = Self.otherApp
         await hider.hideApplicationMenus(manual: manual)?.value
-        calls.owner = getpid()
-        hider.menuBarOwnerChanged()
+        hider.menuBarOwnerChanged(to: getpid())
         return hider
     }
 
@@ -215,11 +205,40 @@ struct ApplicationMenuHiderTests {
         let hider = await hidingHider(appState, calls: calls, manual: manual)
         #expect(hider.isHidingApplicationMenus)
         calls.log = []
-        calls.owner = Self.otherApp
-        hider.menuBarOwnerChanged()
-        hider.menuBarOwnerChanged()
+        hider.menuBarOwnerChanged(to: Self.otherApp)
+        hider.menuBarOwnerChanged(to: Self.otherApp)
         #expect(!hider.isHidingApplicationMenus)
         #expect(calls.log == ["restoreAccessoryPolicy"], "the app the user switched to keeps the focus")
+    }
+
+    @Test("An app switch counts even if Thaw never got the menu bar")
+    func appSwitchWithoutThawOwningTheBar() async {
+        let calls = Calls()
+        let appState = AppState()
+        let hider = ApplicationMenuHider()
+        hider.performSetup(with: appState, environment: environment(calls: calls, sleeps: RecordedSleeps()))
+        await hider.hideApplicationMenus(manual: true)?.value
+        hider.menuBarOwnerChanged(to: Self.otherApp + 1)
+        #expect(!hider.isHidingApplicationMenus)
+        #expect(calls.log.last == "restoreAccessoryPolicy")
+    }
+
+    @Test("Owners reported in a row are each followed, so a quick switch back still ends the hiding")
+    func quickSwitchReachesTheHider() async {
+        let calls = Calls()
+        let appState = AppState()
+        let hider = ApplicationMenuHider()
+        hider.performSetup(with: appState, environment: environment(calls: calls, sleeps: RecordedSleeps()))
+        var bag = Set<AnyCancellable>()
+        hider.observeChanges(of: [MenuBarSection(name: .hidden), MenuBarSection(name: .alwaysHidden)], into: &bag)
+        #expect(bag.count == 2, "one for every section's control state, and one for the owner")
+        calls.owners.send(Self.otherApp + 1)
+        await hider.hideApplicationMenus(manual: true)?.value
+        #expect(hider.isHidingApplicationMenus, "an owner from before the hide doesn't end it")
+        calls.owners.send(getpid())
+        calls.owners.send(Self.otherApp)
+        #expect(!hider.isHidingApplicationMenus)
+        #expect(calls.log.last == "restoreAccessoryPolicy")
     }
 
     @Test("After an app switch, one toggle hides the menus again")
@@ -227,26 +246,22 @@ struct ApplicationMenuHiderTests {
         let calls = Calls()
         let appState = AppState()
         let hider = await hidingHider(appState, calls: calls, manual: true)
-        calls.owner = Self.otherApp
-        hider.menuBarOwnerChanged()
+        hider.menuBarOwnerChanged(to: Self.otherApp)
         hider.toggleApplicationMenus()
         #expect(hider.isHidingApplicationMenus)
     }
 
-    @Test("Another owner before Thaw takes the menu bar, or none at all, changes nothing")
+    @Test("The app Thaw is hiding, or no owner at all, changes nothing")
     func ownerBeforeThawTakesTheBar() async {
         let appState = AppState()
         let calls = Calls()
         let hider = ApplicationMenuHider()
         hider.performSetup(with: appState, environment: environment(calls: calls, sleeps: RecordedSleeps()))
-        calls.owner = Self.otherApp
         await hider.hideApplicationMenus(manual: true)?.value
-        hider.menuBarOwnerChanged()
+        hider.menuBarOwnerChanged(to: Self.otherApp)
         #expect(hider.isHidingApplicationMenus)
-        calls.owner = getpid()
-        hider.menuBarOwnerChanged()
-        calls.owner = nil
-        hider.menuBarOwnerChanged()
+        hider.menuBarOwnerChanged(to: getpid())
+        hider.menuBarOwnerChanged(to: nil)
         #expect(hider.isHidingApplicationMenus)
         #expect(!calls.log.contains("restoreAccessoryPolicy"))
     }
@@ -260,8 +275,7 @@ struct ApplicationMenuHiderTests {
         let hidden = try #require(appState.menuBarManager.section(withName: .hidden))
         calls.shown = [.hidden]
 
-        calls.owner = Self.otherApp
-        hider.menuBarOwnerChanged()
+        hider.menuBarOwnerChanged(to: Self.otherApp)
         await hider.hideIfNeedingRoom(hidden, on: screen)?.value
         #expect(!hider.isHidingApplicationMenus)
 

@@ -32,6 +32,13 @@ final class ApplicationMenuHider {
         var isShown: @MainActor (MenuBarSection) -> Bool = { !$0.isHidden }
         /// The process whose menus are in the menu bar, or nil when macOS names none.
         var menuBarOwner: @MainActor () -> pid_t? = { NSWorkspace.shared.menuBarOwningApplication?.processIdentifier }
+        /// Each new owner as macOS reports it. Reading the current one later could miss an owner in between.
+        var menuBarOwnerChanges: @MainActor () -> AnyPublisher<pid_t?, Never> = {
+            NSWorkspace.shared.publisher(for: \.menuBarOwningApplication, options: .new)
+                .map { $0?.processIdentifier }
+                .eraseToAnyPublisher()
+        }
+
         var presentationMode: @MainActor (MenuBarSection, NSScreen) -> MenuBarSection.PresentationMode = {
             $0.presentationMode(on: $1)
         }
@@ -61,9 +68,9 @@ final class ApplicationMenuHider {
     /// Manual URL/hotkey hiding must not be undone by automatic section state.
     private var isManuallyHidingApplicationMenus = false
 
-    /// Thaw has owned the menu bar since this hide began, so another owner means the user switched apps.
+    /// The last owner seen since this hide began. Any other app after it has its menus back.
     @ObservationIgnored
-    private var hasTakenMenuBar = false
+    private var ownerWhileHiding: pid_t?
 
     /// An app switch ended the hiding while a section was shown. Hiding again for that section would take the focus back.
     @ObservationIgnored
@@ -133,26 +140,24 @@ final class ApplicationMenuHider {
 
     /// Follows the menu bar from Thaw to the app the user switches to.
     private func observeMenuBarOwner(into bag: inout Set<AnyCancellable>) {
-        NSWorkspace.shared.publisher(for: \.menuBarOwningApplication, options: .new)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.menuBarOwnerChanged()
+        // No hop to the main queue: an owner from before a hide must not arrive during it.
+        environment?.menuBarOwnerChanges()
+            .sink { [weak self] owner in
+                self?.menuBarOwnerChanged(to: owner)
             }
             .store(in: &bag)
     }
 
     /// Another app's menus are back once it owns the menu bar, so hiding is over and Thaw can leave the Dock.
-    func menuBarOwnerChanged() {
-        guard isHidingApplicationMenus, let environment, let owner = environment.menuBarOwner() else { return }
-        if owner == getpid() {
-            hasTakenMenuBar = true
-            return
-        }
-        guard hasTakenMenuBar else { return }
+    /// It counts even if Thaw never got the bar, as when macOS ignores the activation.
+    func menuBarOwnerChanged(to owner: pid_t?) {
+        guard isHidingApplicationMenus, let owner, owner != ownerWhileHiding else { return }
+        ownerWhileHiding = owner
+        guard owner != getpid() else { return }
         diagLog.info("Another app took the menu bar, so its menus show again")
         endHiding()
         waitsForSectionsToClose = isShowing(.hidden) || isShowing(.alwaysHidden)
-        environment.restoreAccessoryPolicy()
+        environment?.restoreAccessoryPolicy()
     }
 
     private func isShowing(_ name: MenuBarSection.Name) -> Bool {
@@ -163,7 +168,7 @@ final class ApplicationMenuHider {
     private func endHiding() {
         isHidingApplicationMenus = false
         isManuallyHidingApplicationMenus = false
-        hasTakenMenuBar = false
+        ownerWhileHiding = nil
     }
 
     /// Do not take app menus when Thaw Bar presents elsewhere, the system hides the bar, or fullscreen/settings needs them.
@@ -250,7 +255,7 @@ final class ApplicationMenuHider {
 
         diagLog.info("Hiding application menus")
         isHidingApplicationMenus = true
-        hasTakenMenuBar = environment.menuBarOwner() == getpid()
+        ownerWhileHiding = environment.menuBarOwner()
         if manual {
             isManuallyHidingApplicationMenus = true
         }
