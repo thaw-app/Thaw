@@ -130,7 +130,7 @@ Thaw persists item order per profile. Drift usually comes from one of:
 - A display topology change (plugging in a monitor, waking from sleep, Sidecar, KVM switch).
 - A spacing change that requires Thaw to relaunch apps with menu bar items.
 
-When spacing must be applied across a transition, Thaw may relaunch affected apps, which can look like icons jumping or duplicating briefly. Enable **Confirm before relaunching apps** in **Settings → Displays** to get a prompt first.
+When a spacing change is applied, Thaw may relaunch affected apps, which can look like icons jumping or duplicating briefly. Connecting or disconnecting a display doesn't relaunch apps. Enable **Confirm before relaunching apps** in **Settings → Displays** to get a prompt first.
 
 If order keeps changing without any display or app changes, it may be a bug. See [Before you file a bug](#before-you-file-a-bug).
 
@@ -223,13 +223,12 @@ Corrupted Control Center state from 0.29.x can also cause **Little Snitch**, **T
 
 Connecting, disconnecting, or switching displays can cause brief visual glitches (resolution flicker, extra spacing), often transient.
 
-Thaw may relaunch apps with menu bar items when a display transition requires applying different menu bar spacing. That can produce duplicate icons if the host app also relaunches its agent. The duplicate usually belongs to the app, not Thaw. Thaw does not quit macOS system services during this; see [What Thaw will and won't quit](#what-thaw-will-and-wont-quit).
+Thaw doesn't relaunch apps when the display changes. If the new display has different menu bar spacing, Thaw saves it, and each app uses it the next time it starts. Until then, the menu bar can look unevenly spaced.
 
 Fix:
 
-1. Enable **Confirm before relaunching apps** in **Settings → Displays**.
-2. Wait a few seconds after a display change before editing layout.
-3. After wake from sleep, quit and reopen Thaw if layout looks stale.
+1. Wait a few seconds after a display change before editing layout.
+2. After wake from sleep, quit and reopen Thaw if layout looks stale.
 
 Related: [#591](https://github.com/thaw-app/Thaw/issues/591), [#685](https://github.com/thaw-app/Thaw/issues/685), [#641](https://github.com/thaw-app/Thaw/issues/641), [#708](https://github.com/thaw-app/Thaw/issues/708).
 
@@ -255,7 +254,7 @@ Menu bar spacing lives in a single system-wide preference, and a status item onl
 
 The trade-off is that anything Thaw skips keeps its old spacing until it next starts on its own. Spacing changes are rare; a permanently dead Spotlight is not worth an evenly spaced menu bar.
 
-If you would rather Thaw never restart apps, set **When applying spacing** to **Wait until next restart** in **Settings → Displays**. Thaw still writes the new spacing to the system preference, but leaves every app running; the new spacing appears the next time each app starts on its own (after a restart, or when you reopen it). This avoids the restart disruption when plugging in or unplugging monitors, at the cost of spacing not taking effect immediately.
+If you would rather Thaw never restart apps, set **When applying spacing** to **Wait until next restart** in **Settings → Displays**. Thaw still writes the new spacing to the system preference, but leaves every app running; the new spacing appears the next time each app starts on its own (after a restart, or when you reopen it). Connecting or disconnecting a display always works this way, whichever option you choose.
 
 ### Screen Recording and permission prompts
 

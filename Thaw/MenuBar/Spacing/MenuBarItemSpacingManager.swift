@@ -294,13 +294,22 @@ final class MenuBarItemSpacingManager {
             && currentlyAppliedValue(forKey: .padding) == Key.padding.defaultValue + offset
     }
 
+    /// Whether an apply may fire a relaunch wave: only when its caller wants
+    /// one and the user hasn't chosen to wait until apps restart.
+    static func mayRelaunchApps(mode: SpacingApplyMode, requested: Bool) -> Bool {
+        requested && mode == .relaunchApps
+    }
+
     /// Applies the current offset. didRelaunch in the outcome gates any
     /// settling period.
+    ///
+    /// With relaunchesApps false the value is only written, and running apps
+    /// pick it up the next time they start.
     @discardableResult
-    func applyOffset() async throws -> ApplyOutcome {
+    func applyOffset(relaunchesApps: Bool = true) async throws -> ApplyOutcome {
         try await applyOffsetSemaphore.wait()
         do {
-            let outcome = try await applyOffsetLocked()
+            let outcome = try await applyOffsetLocked(relaunchesApps: relaunchesApps)
             await applyOffsetSemaphore.signal()
             MenuBarItemSpacingManager.diagLog.debug(
                 "applyOffset finished: didRelaunch=\(outcome.didRelaunch), recovered=\(outcome.recoveredBundleIDs.count), failed=\(outcome.failedAppNames.count)"
@@ -316,7 +325,7 @@ final class MenuBarItemSpacingManager {
     /// Runs under applyOffsetSemaphore. Split out so the caller awaits the
     /// signal on both paths; a defer + Task signal could starve under
     /// MainActor load and leak the semaphore.
-    private func applyOffsetLocked() async throws -> ApplyOutcome {
+    private func applyOffsetLocked(relaunchesApps: Bool) async throws -> ApplyOutcome {
         let targetSpacing = Key.spacing.defaultValue + offset
         let targetPadding = Key.padding.defaultValue + offset
         let onDiskSpacing = currentlyAppliedValue(forKey: .spacing)
@@ -331,11 +340,11 @@ final class MenuBarItemSpacingManager {
             return ApplyOutcome(didRelaunch: false, recoveredBundleIDs: [], failedAppNames: [])
         }
 
-        // writeOnly: persist the preference and leave every app running.
-        if spacingApplyMode == .writeOnly {
+        // Persist the preference and leave every app running.
+        guard Self.mayRelaunchApps(mode: spacingApplyMode, requested: relaunchesApps) else {
             try await writeDefaults(for: offset)
             MenuBarItemSpacingManager.diagLog.info(
-                "applyOffset writeOnly: wrote spacing=\(targetSpacing)/padding=\(targetPadding); skipping relaunch wave"
+                "applyOffset without relaunching: wrote spacing=\(targetSpacing)/padding=\(targetPadding); skipping relaunch wave"
             )
             return ApplyOutcome(didRelaunch: false, recoveredBundleIDs: [], failedAppNames: [])
         }

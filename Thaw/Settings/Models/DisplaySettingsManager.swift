@@ -64,9 +64,10 @@ final class DisplaySettingsManager {
     }
 
     /// Whether Thaw asks for confirmation before a spacing change relaunches
-    /// menu bar apps. When true, the automatic display-transition path shows
-    /// a just-in-time prompt and the Displays pane shows its Apply/global
-    /// confirmation alerts. When false, both apply without asking.
+    /// menu bar apps. When true, a profile switch shows a just-in-time prompt
+    /// and the Displays pane shows its Apply/global confirmation alerts. When
+    /// false, both apply without asking. A display change never relaunches
+    /// apps, so it never asks.
     var confirmSpacingRelaunch = Defaults.DefaultValue.confirmSpacingRelaunch {
         didSet {
             guard oldValue != confirmSpacingRelaunch else { return }
@@ -242,6 +243,17 @@ final class DisplaySettingsManager {
         lastAppliedActiveDisplayUUID lastUUID: String?
     ) -> Bool {
         currentUUID == nil || currentUUID == lastUUID
+    }
+
+    /// The reason a display change applies spacing under.
+    static let displayChangeReason = "screenParametersChanged"
+
+    /// Whether an apply may relaunch apps. Connecting or disconnecting a
+    /// display isn't a spacing edit, so it only writes the value: spacing that
+    /// is off until an app next starts is better than quitting every menu bar
+    /// app (#2017).
+    static func spacingApplyRelaunchesApps(reason: String) -> Bool {
+        reason != displayChangeReason
     }
 
     /// Whether a spacing apply has to ask before it relaunches apps. Only a
