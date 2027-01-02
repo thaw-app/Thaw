@@ -184,6 +184,20 @@ extension Trait where Self == ScratchDefaultsTrait {
     }
 }
 
+/// A folder path of a test's own, with anything at it deleted when the test lets go of it, failed or not. Nothing is
+/// created there. Keep it in a property of the suite, which lives until the test ends.
+final nonisolated class ScratchFolder: Sendable {
+    let url: URL
+
+    init(_ prefix: String) {
+        url = URL(filePath: ScratchDefaults.name(prefix), directoryHint: .isDirectory)
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: url)
+    }
+}
+
 /// Runs body with SettingsURIHandler announcing changes on a private center,
 /// so the live settings models never hear a test's writes.
 @MainActor

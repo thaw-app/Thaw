@@ -16,9 +16,12 @@ import Testing
 @Suite("Image cache saves")
 @MainActor
 struct MenuBarItemImageCacheDiskSaveTests {
-    private let directory = FileManager.default.temporaryDirectory
-        .appending(path: ScratchDefaults.name("MenuBarItemImageCacheDiskSaveTests"), directoryHint: .isDirectory)
+    private let folder = ScratchFolder("MenuBarItemImageCacheDiskSaveTests")
     private let queue = DispatchQueue(label: "MenuBarItemImageCacheDiskSaveTests")
+    private var directory: URL {
+        folder.url
+    }
+
     /// Whole seconds near now, so a file the store stamps is young enough for readSaveFile() to keep.
     private static let base = Date().timeIntervalSince1970.rounded(.down)
     private let clock = OSAllocatedUnfairLock(initialState: Date(timeIntervalSince1970: base))
@@ -57,7 +60,6 @@ struct MenuBarItemImageCacheDiskSaveTests {
 
     @Test("A save stamps the file with the store's clock")
     func saveUsesClock() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
         let url = try #require(store.cacheFileURL)
         save(store, Self.capture())
@@ -66,7 +68,6 @@ struct MenuBarItemImageCacheDiskSaveTests {
 
     @Test("An unchanged cache saved again soon after is not written")
     func unchangedSoonIsSkipped() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
         let url = try #require(store.cacheFileURL)
         let capture = Self.capture()
@@ -80,7 +81,6 @@ struct MenuBarItemImageCacheDiskSaveTests {
 
     @Test("An unchanged cache past the refresh interval only gets a new timestamp")
     func unchangedLaterIsRestamped() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
         let url = try #require(store.cacheFileURL)
         let capture = Self.capture()
@@ -99,7 +99,6 @@ struct MenuBarItemImageCacheDiskSaveTests {
 
     @Test("A different concealed set counts as a change and rewrites the file")
     func concealedChangeRewrites() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
         let url = try #require(store.cacheFileURL)
         let capture = Self.capture()
@@ -115,7 +114,6 @@ struct MenuBarItemImageCacheDiskSaveTests {
 
     @Test("A re-stamp that finds the file gone writes it out in full")
     func missingFileIsRewritten() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
         let url = try #require(store.cacheFileURL)
         let capture = Self.capture()
@@ -131,7 +129,6 @@ struct MenuBarItemImageCacheDiskSaveTests {
 
     @Test("A re-stamp that finds another version's file writes the current one")
     func otherVersionIsRewritten() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
         let url = try #require(store.cacheFileURL)
         let capture = Self.capture()
@@ -173,7 +170,6 @@ struct MenuBarItemImageCacheDiskSaveTests {
 
     @Test("A save whose folder cannot be made leaves no file")
     func uncreatableFolder() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let blocker = directory.appending(path: "blocker", directoryHint: .notDirectory)
         try Data("x".utf8).write(to: blocker)
@@ -185,7 +181,6 @@ struct MenuBarItemImageCacheDiskSaveTests {
 
     @Test("A save deletes the JSON file 2.x left")
     func saveDeletesSupersededFile() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
         let legacy = try #require(store.cacheFileURL).deletingPathExtension().appendingPathExtension("json")
         try FileManager.default.createDirectory(at: legacy.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -13,16 +13,14 @@ import Testing
 /// The lock file that only one copy of Thaw can hold, tried on a scratch file.
 @Suite("Instance lock")
 struct InstanceLockTests {
-    private func scratchURL() -> URL {
-        FileManager.default.temporaryDirectory
-            .appending(path: "InstanceLockTests-\(UUID().uuidString)", directoryHint: .isDirectory)
-            .appending(path: "Thaw.instance.lock", directoryHint: .notDirectory)
+    private let folder = ScratchFolder("InstanceLockTests")
+
+    private var url: URL {
+        folder.url.appending(path: "Thaw.instance.lock", directoryHint: .notDirectory)
     }
 
     @Test("Only one holder at a time, and the lock is free again once released")
     func exclusive() {
-        let url = scratchURL()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let first = InstanceLock(url: url)
         let second = InstanceLock(url: url)
         #expect(first.tryAcquire() == .acquired, "The missing folder and file are created")
@@ -37,8 +35,6 @@ struct InstanceLockTests {
 
     @Test("A holder that goes away frees the lock")
     func freedWithHolder() {
-        let url = scratchURL()
-        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         var holder: InstanceLock? = InstanceLock(url: url)
         #expect(holder?.tryAcquire() == .acquired)
         holder = nil

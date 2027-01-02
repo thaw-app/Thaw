@@ -11,16 +11,23 @@ import Testing
 
 @Suite("Diagnostic export")
 struct DiagnosticExportTests {
-    private static func scratch() throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appending(path: "DiagnosticExportTests-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
+    private let folder = ScratchFolder("DiagnosticExportTests")
+
+    private var root: URL {
+        folder.url
+    }
+
+    /// A logs folder holding a log and an item list.
+    private func makeLogs() throws -> URL {
+        let logs = root.appending(path: "Logs", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
+        try Data("log".utf8).write(to: logs.appending(path: "thaw.log"))
+        try Data("{}".utf8).write(to: logs.appending(path: "item-dump-1.json"))
+        return logs
     }
 
     @Test("Capture samples show only once the folder holds some")
     func samplesNeedFiles() throws {
-        let root = try Self.scratch()
-        defer { try? FileManager.default.removeItem(at: root) }
         let samples = root.appending(path: "samples", directoryHint: .isDirectory)
         #expect(!MaintenanceTools.hasCaptureSamples(in: samples), "a missing folder has none")
         try FileManager.default.createDirectory(at: samples, withIntermediateDirectories: true)
@@ -31,12 +38,7 @@ struct DiagnosticExportTests {
 
     @Test("The export holds the logs, and the capture samples when there are any")
     func stagedContents() throws {
-        let root = try Self.scratch()
-        defer { try? FileManager.default.removeItem(at: root) }
-        let logs = root.appending(path: "Logs", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
-        try Data("log".utf8).write(to: logs.appending(path: "thaw.log"))
-        try Data("{}".utf8).write(to: logs.appending(path: "item-dump-1.json"))
+        let logs = try makeLogs()
         let samples = root.appending(path: "samples", directoryHint: .isDirectory)
 
         let withoutSamples = try MaintenanceTools.stageDiagnostics(logs: logs, samples: samples, in: root.appending(path: "a"))
@@ -52,8 +54,6 @@ struct DiagnosticExportTests {
 
     @Test("A symlinked logs folder is staged as a copy, so its item lists survive")
     func symlinkedLogs() throws {
-        let root = try Self.scratch()
-        defer { try? FileManager.default.removeItem(at: root) }
         let logs = root.appending(path: "Real", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
         let dump = logs.appending(path: "item-dump-1.json")
@@ -68,12 +68,7 @@ struct DiagnosticExportTests {
 
     @Test("Export writes a zip that unpacks to the logs")
     func exportZips() async throws {
-        let root = try Self.scratch()
-        defer { try? FileManager.default.removeItem(at: root) }
-        let logs = root.appending(path: "Logs", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
-        try Data("log".utf8).write(to: logs.appending(path: "thaw.log"))
-        try Data("{}".utf8).write(to: logs.appending(path: "item-dump-1.json"))
+        let logs = try makeLogs()
         let zip = root.appending(path: "out.zip")
 
         try await MaintenanceTools.exportDiagnostics(logs: logs, samples: root.appending(path: "none"), to: zip)
