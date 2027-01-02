@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - The Edge glass effect sits behind application menu text on desktop Spaces.
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes.
 
 ## [3.1.0-rc.4] - 2027-01-01
 
