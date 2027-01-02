@@ -39,6 +39,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- The Widgets icon uses much less memory each time it changes.
 - A shortcut you set in the welcome is still there after you reopen Thaw.
 - Pressing Return in a group's name without changing it no longer erases the name.
 - Continue in the permissions window no longer makes macOS ask for Screen Recording when you haven't asked for it.

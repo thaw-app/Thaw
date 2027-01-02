@@ -83,6 +83,18 @@ struct StatusIconNetworkTests {
         #expect(wifiPixels != ethernetPixels)
     }
 
+    @Test("The icon is drawn upright and at twice its size for a Retina menu bar")
+    func iconIsUprightAndSharp() throws {
+        let composition = StatusIconComposition(outer: .none, center: .none, bottom: .dots, bottomSource: .cpu)
+        let icon = StatusItemPublisher.render(CompositeStatusIcon(composition: composition, samples: StatusIconSamples(cpu: 1)), size: 22)
+        let picture = try #require(icon.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        #expect(picture.width == 44 && picture.height == 44)
+        let bitmap = NSBitmapImageRep(cgImage: picture)
+        let inkedRows = (0 ..< 44).filter { y in (0 ..< 44).contains { x in (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.5 } }
+        let top = try #require(inkedRows.first, "Four dots are lit")
+        #expect(top > 22, "The dots sit at the bottom, and rows count from the top")
+    }
+
     @Test("A center-only Wi-Fi symbol responds to signal strength")
     func wifiSignalChanges() throws {
         let composition = StatusIconComposition(outer: .none, center: .wifi, bottom: .none)
