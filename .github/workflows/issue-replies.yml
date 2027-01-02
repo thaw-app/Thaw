@@ -18,19 +18,24 @@ jobs:
     runs-on: ubuntu-slim
     permissions:
       issues: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      ISSUE: ${{ github.event.issue.number }}
     steps:
-      - name: Reopen
-        if: github.event.issue.state == 'closed' && github.event.issue.state_reason == 'not_planned'
-        run: gh issue reopen "$ISSUE"
-      - name: Remove needs-info
-        run: gh issue edit "$ISSUE" --remove-label needs-info
-      - name: Remove the reminder's label
-        if: contains(github.event.issue.labels.*.name, 'awaiting-reply')
-        run: gh issue edit "$ISSUE" --remove-label awaiting-reply
+      - name: Remove needs-info and reopen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          # The issue as it is now; another reply or a maintainer may have changed it.
+          issue="$(gh issue view "$ISSUE" --json state,stateReason,labels)"
+          has_label() { jq -e --arg name "$1" 'any(.labels[]; .name == $name)' <<< "$issue" > /dev/null; }
+          has_label needs-info || exit 0
+          if jq -e '.state == "CLOSED" and .stateReason == "NOT_PLANNED"' <<< "$issue" > /dev/null; then
+            gh issue reopen "$ISSUE"
+          fi
+          gh issue edit "$ISSUE" --remove-label needs-info
+          if has_label awaiting-reply; then
+            gh issue edit "$ISSUE" --remove-label awaiting-reply
+          fi
 
   asked:
     if: >-
@@ -47,10 +52,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           ISSUE: ${{ github.event.issue.number }}
+          REPORTER: ${{ github.event.issue.user.login }}
+          ASKED_AT: ${{ github.event.comment.created_at }}
           BODY: ${{ github.event.comment.body }}
         run: |
           # A question mark in a quote or a link asks nothing.
-          text="$(sed -E -e '/^[[:space:]]*>/d' -e 's#https?://[^[:space:])>]+##g' <<< "$BODY")"
-          if [[ "$text" == *'?'* ]]; then
+          text="$(sed -E -e '/^[[:space:]]*>/d' -e 's#\[[^]]*\]\([^)]*\)##g' -e 's#https?://[^[:space:])>]+##g' <<< "$BODY")"
+          [[ "$text" == *'?'* ]] || exit 0
+          # The reporter may have answered before this job started.
+          answers="$(gh api --paginate "repos/$GH_REPO/issues/$ISSUE/comments?since=$ASKED_AT&per_page=100" |
+            jq -s --arg who "$REPORTER" --arg at "$ASKED_AT" \
+              '[.[][] | select(.user.login == $who and .created_at > $at)] | length')"
+          if [[ "$answers" == 0 ]]; then
             gh issue edit "$ISSUE" --add-label needs-info
           fi
