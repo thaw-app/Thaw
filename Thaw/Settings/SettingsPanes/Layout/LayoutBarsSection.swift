@@ -21,6 +21,10 @@ struct LayoutBarsSection: View {
     var isOutOfRoom = false
     /// Under Native hiding only while editing.
     var isEditable = true
+    /// The edit under Native hiding, whose button and next step share the row above the bars.
+    var nativeEdit: NativeLayoutEdit?
+    /// False for a host with a Done of its own.
+    var ownsDefaultAction = true
     /// The items selected across the bars in Settings, which the toolbar above them acts on.
     @State private var ownSelection = LayoutSelectionModel(onMultiSelect: { FeatureTips.shared.noteMultiSelect() })
     /// One surface in Settings; the three bars as cards in the Layout window, the Pop Out Editor.
@@ -73,14 +77,27 @@ struct LayoutBarsSection: View {
 
     /// The hint and the page's actions above the bars, which several selected items swap for their own.
     private var toolRow: some View {
-        HiddenItemCaptureFooter(text: isEditable ? Text("Drag items between sections.") : nil, more: Self.dragHint, searchAnchor: "layout.captureHiddenItems") {
-            LayoutUndoButtons(history: appState.layoutHistory)
-        } trailing: {
-            LayoutPopOutButton()
-                .labelStyle(.iconOnly)
+        HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.base) {
+            HiddenItemCaptureFooter(more: Self.dragHint, searchAnchor: "layout.captureHiddenItems") {
+                if let nativeEdit {
+                    NativeLayoutEditStatus(edit: nativeEdit, itemManager: itemManager, ownsDefaultAction: ownsDefaultAction)
+                } else if isEditable {
+                    Text("Drag items between sections.")
+                }
+            } leading: {
+                LayoutUndoButtons(history: appState.layoutHistory)
+            } trailing: {
+                LayoutPopOutButton()
+                    .labelStyle(.iconOnly)
+            }
+            // The Layout window's item editor acts on its selection, so only Settings gets the toolbar.
+            .layoutSelectionToolbar(selection ?? ownSelection, isEnabled: isEditable)
+            // Outside the swap: selecting several items mustn't take Done away.
+            if let nativeEdit {
+                NativeLayoutEditButton(edit: nativeEdit, itemManager: itemManager, ownsDefaultAction: ownsDefaultAction)
+                    .foregroundStyle(.primary)
+            }
         }
-        // The Layout window's item editor acts on its selection, so only Settings gets the toolbar.
-        .layoutSelectionToolbar(ownSelection, isEnabled: isEditable)
         .textCase(nil)
         .containerRelativeFrame(.horizontal) { width, _ in FormCardWidth.inColumn(width) }
         .frame(minWidth: 0, maxWidth: .infinity)

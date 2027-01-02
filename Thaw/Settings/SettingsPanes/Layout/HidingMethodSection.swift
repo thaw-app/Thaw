@@ -64,7 +64,9 @@ struct HidingMethodSection: View {
 
             overrideIndicatorToggle
 
-            PlatformLimitationsNotice(isFullAvailable: isFullAvailable)
+            if isFullAvailable {
+                PlatformLimitationsNotice()
+            }
 
             if experiment.journalNeedsAttention {
                 unreadableRecordNotice

@@ -22,7 +22,7 @@ struct NativeLayoutEditRowTests {
         (false, true, "Back.", "Choose Edit to move items between sections."),
     ] as [(Bool, Bool, String?, String)])
     func hint(isEditing: Bool, isNothingHidden: Bool, wayBack: String?, expected: String) {
-        #expect(NativeLayoutEditRow.hint(isEditing: isEditing, isNothingHidden: isNothingHidden, finish: "Done", wayBack: wayBack) == expected)
+        #expect(NativeLayoutEditStatus.hint(isEditing: isEditing, isNothingHidden: isNothingHidden, finish: "Done", wayBack: wayBack) == expected)
     }
 
     @Test("The line names the button that ends the edit", arguments: [(true, "Done"), (false, "Stop Editing")])

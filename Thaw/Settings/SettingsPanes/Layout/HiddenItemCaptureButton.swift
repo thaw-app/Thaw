@@ -10,13 +10,12 @@ import SwiftUI
 import ThawUI
 
 /// A line of text with Capture Hidden Items at its end, beside the Layout page's editor.
-struct HiddenItemCaptureFooter<Leading: View, Trailing: View>: View {
-    /// Nil while the bars are locked, when dragging does nothing.
-    let text: Text?
+struct HiddenItemCaptureFooter<Hint: View, Leading: View, Trailing: View>: View {
     /// The rest of the explanation, behind an info button after the text.
     var more: LocalizedStringResource?
     /// Where Settings search lands for the button, on the page that has one.
     var searchAnchor: String?
+    @ViewBuilder var hint: Hint
     /// What comes before Capture.
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
@@ -25,12 +24,10 @@ struct HiddenItemCaptureFooter<Leading: View, Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.base) {
-            if let text {
-                text
-                    .font(ThawType.footnote)
-                    .foregroundStyle(ThawInk.supporting)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            hint
+                .font(ThawType.footnote)
+                .foregroundStyle(ThawInk.supporting)
+                .fixedSize(horizontal: false, vertical: true)
             if let more {
                 moreButton(more)
             }
@@ -65,9 +62,9 @@ struct HiddenItemCaptureFooter<Leading: View, Trailing: View>: View {
     }
 }
 
-extension HiddenItemCaptureFooter where Leading == EmptyView {
-    init(text: Text?, more: LocalizedStringResource? = nil, searchAnchor: String? = nil, @ViewBuilder trailing: () -> Trailing) {
-        self.init(text: text, more: more, searchAnchor: searchAnchor, leading: { EmptyView() }, trailing: trailing)
+extension HiddenItemCaptureFooter where Hint == Text, Leading == EmptyView {
+    init(text: Text, more: LocalizedStringResource? = nil, searchAnchor: String? = nil, @ViewBuilder trailing: () -> Trailing) {
+        self.init(more: more, searchAnchor: searchAnchor, hint: { text }, leading: { EmptyView() }, trailing: trailing)
     }
 }
 

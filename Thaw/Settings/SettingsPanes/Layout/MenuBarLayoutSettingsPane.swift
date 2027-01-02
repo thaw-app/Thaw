@@ -91,12 +91,18 @@ struct MenuBarLayoutSettingsPane: View {
                         }
                     }
                 }
-                if usesNativeHiding {
+                if usesNativeHiding, editor == .workshop {
                     NativeLayoutEditRow(edit: nativeEdit, itemManager: itemManager, ownsDefaultAction: sharedEdit == nil)
                 }
                 switch editor {
                 case .bars:
-                    LayoutBarsSection(itemManager: itemManager, isOutOfRoom: warnings.barsAreOutOfRoom, isEditable: editPhase.allowsArranging)
+                    LayoutBarsSection(
+                        itemManager: itemManager,
+                        isOutOfRoom: warnings.barsAreOutOfRoom,
+                        isEditable: editPhase.allowsArranging,
+                        nativeEdit: usesNativeHiding ? nativeEdit : nil,
+                        ownsDefaultAction: sharedEdit == nil
+                    )
                 case .workshop:
                     LayoutWorkshopSection(itemManager: itemManager)
                         .disabled(!editPhase.allowsArranging)

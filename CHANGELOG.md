@@ -31,6 +31,8 @@ the items under New and Fixed.
 ### Changed
 
 - Capture Hidden Items and Pop Out Editor are now above your sections, next to new Undo and Redo buttons.
+- With Native hiding, Edit is in the same row as those buttons.
+- From macOS 27.4, Layout no longer shows the list of known macOS 27 limitations.
 - The first time you set up Thaw, it opens Layout, where you can hide your first item.
 - With Native hiding, Layout tells you to choose Edit, then Done, and how to see your hidden items again.
 - When Layout can't load your items, you can try again without closing the window.

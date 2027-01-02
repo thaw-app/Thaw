@@ -45,7 +45,7 @@ struct LayoutSettingsPagesRenderTests {
         let appState = seededAppState()
         let page = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager), appState: appState)
         let texts = await page.texts(once: "Item arrangement")
-        #expect(texts.contains { $0.contains("Known macOS 27 limitations") })
+        #expect(texts.contains { $0.contains("Known macOS 27 limitations") } == HidingMethod.isFullAvailable)
         #expect(texts.contains { $0.contains("Move items that don’t fit into Hidden") })
         let bars = page.views(LayoutBarScrollView.self)
         #expect(!bars.isEmpty && bars.allSatisfy { !$0.hasHorizontalScroller }, "the bars wrap rather than scroll sideways")
@@ -71,7 +71,7 @@ struct LayoutSettingsPagesRenderTests {
         let appState = seededAppState()
         let workshop = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .workshop), appState: appState)
         let workshopTexts = await workshop.texts(once: "Drag an app up onto the menu bar")
-        #expect(workshopTexts.contains { $0.contains("Known macOS 27 limitations") })
+        #expect(workshopTexts.contains { $0.contains("Known macOS 27 limitations") } == HidingMethod.isFullAvailable)
         #expect(!workshopTexts.contains { $0.contains("Menu Bar Items") })
         #expect(!workshopTexts.contains { $0.contains("Drag items between sections") })
         #expect(!workshop.elements(role: .button, label: "Groups, Spacers and Modules").isEmpty)
@@ -126,6 +126,33 @@ struct LayoutSettingsPagesRenderTests {
         #expect(!page.elements(role: .button, label: "More about moving items").isEmpty)
     }
 
+    @Test("Under Native hiding Edit shares the row above the bars, and Done stays while several items are selected")
+    func nativeEditInTheRow() async {
+        let appState = AppState()
+        let items = [MenuBarItem.fixture("One", x: 200), MenuBarItem.fixture("Two", x: 300)]
+        appState.itemManager.itemCache[.visible] = items
+        let edit = NativeLayoutEdit()
+        let selection = LayoutSelectionModel(announce: { _ in })
+        func section(isEditable: Bool) -> some View {
+            ThawForm { LayoutBarsSection(itemManager: appState.itemManager, selection: selection, isEditable: isEditable, nativeEdit: edit) }
+        }
+        let locked = page(section(isEditable: false), appState: appState)
+        let hint = "Choose Edit to move items between sections."
+        #expect(await locked.texts(once: hint).contains(hint))
+        #expect(locked.elements(role: .button, label: "Edit").count == 1)
+        #expect(!locked.shows("Drag items between sections."))
+
+        edit.begin(hold: OverflowArrangingHold())
+        let editing = page(section(isEditable: true), appState: appState)
+        _ = await editing.texts(once: "then choose Done")
+        selection.update(items.map { LayoutSelection.Unit(memberIDs: [$0.uniqueIdentifier], isSelectable: true) }, in: .visible)
+        for item in items {
+            selection.click(item.uniqueIdentifier, in: .visible, kind: .toggle)
+        }
+        #expect(await editing.texts(once: "2 items selected").contains("2 items selected"))
+        #expect(editing.elements(role: .button, label: "Done").count == 1)
+    }
+
     @Test("Without the bars, the tabs offer only Options and Spacers")
     func detailTabsWithoutBars() async {
         let appState = seededAppState()
@@ -169,7 +196,7 @@ struct LayoutSettingsPagesRenderTests {
         #expect(!page.elements(role: .button, label: "Change Image…").isEmpty)
     }
 
-    @Test("The hiding method explains Standard and Native, leaves the page without Full, lists the macOS limitations and sends a failed recovery to Troubleshooting")
+    @Test("The hiding method explains Standard and Native, leaves the page without Full, lists the macOS limitations only with Full, and sends a failed recovery to Troubleshooting")
     func hidingMethod() async throws {
         let appState = AppState()
         let layout = appState.settings.layout
@@ -186,18 +213,15 @@ struct LayoutSettingsPagesRenderTests {
         #expect(page.texts() != before, "choosing Native swaps in its own explanation")
 
         let nativeOnly = self.page(ThawForm { HidingMethodSection(settings: layout, isFullAvailable: false) }, appState: appState)
-        let withoutFull = await nativeOnly.texts(once: "Known macOS 27 limitations")
+        let withoutFull = await nativeOnly.texts(once: "Move items that don’t fit into Hidden")
         #expect(!withoutFull.contains { $0.contains("Hiding method") })
+        #expect(!withoutFull.contains { $0.contains("Known macOS 27 limitations") })
         #expect(withoutFull.contains { $0.contains("Move items that don’t fit into Hidden") })
         #expect(nativeOnly.elements(role: .radioButton, label: full).isEmpty, "no picker offers Full")
 
-        let list = self.page(PlatformLimitationsList(isFullAvailable: true), appState: appState)
+        let list = self.page(PlatformLimitationsList(), appState: appState)
         let limitations = await list.texts(once: "Several items from one app")
         #expect(limitations.contains { $0.contains("with the Full hiding method") })
-        let withoutFullList = self.page(PlatformLimitationsList(isFullAvailable: false), appState: appState)
-        let nativeLimitations = await withoutFullList.texts(once: "Several items from one app")
-        #expect(!nativeLimitations.contains { $0.contains("with the Full hiding method") })
-        #expect(nativeLimitations.contains { $0.contains("The Native hiding method") })
 
         // The notice reads as one button, labelled by its text and its action.
         let pageName = String(localized: SettingsNavigationIdentifier.tools.localized)
