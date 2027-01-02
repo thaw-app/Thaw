@@ -1,7 +1,7 @@
 ## What changes and why
 
 <!--
-What changes for someone using Thaw, and why. Keep it to one bug fix or one feature, plus what it needs.
+What changes for someone using Thaw, and why. Keep it to one feature or one group of related fixes, plus what it needs.
 
 External contributors: a new feature needs an issue that a maintainer agreed to first. Ideas start in Discussions (https://github.com/orgs/thaw-app/discussions). A bug fix can come straight in.
 
