@@ -66,6 +66,18 @@ jobs:
             CHANGELOG.md
           sparse-checkout-cone-mode: false
 
+      # The thaw-release App writes to thaw-app/updates.
+      - name: Create the updates token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          # UPDATES_REPOSITORY without its owner.
+          repositories: updates
+          permission-contents: write
+
       - name: Resolve versions
         id: meta
         env:
@@ -139,7 +151,7 @@ jobs:
         id: inputs
         env:
           TAG: ${{ steps.meta.outputs.tag }}
-          GH_TOKEN: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/promote"
@@ -254,7 +266,7 @@ jobs:
           TAG: ${{ steps.meta.outputs.tag }}
           STABLE: ${{ steps.meta.outputs.stable }}
           ZIP_PATH: ${{ steps.inputs.outputs.zip }}
-          GH_TOKEN: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           set -euo pipefail
           stable_zip="$RUNNER_TEMP/promote/Thaw_${STABLE}.zip"
@@ -329,7 +341,7 @@ jobs:
           branch: gh-pages
           source-path: ${{ steps.appcasts.outputs.appcast-path }}
           destination-path: appcast.xml
-          token: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           commit-message: "chore(sparkle): promote ${{ steps.meta.outputs.tag }} to ${{ steps.meta.outputs.stable }}"
           gitignore-allowlist: |
             *
