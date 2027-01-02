@@ -32,15 +32,21 @@ enum TestImages {
         return try #require(bitmap.representation(using: .png, properties: [:]))
     }
 
-    /// The colour of image at point, in image points from the bottom-leading corner, drawn at 2x.
-    static func color(of image: NSImage, at point: CGPoint) throws -> NSColor {
-        let width = Int(image.size.width * 2)
-        let height = Int(image.size.height * 2)
+    /// Image drawn at 2x into a transparent bitmap of at least one pixel a side.
+    static func bitmap(of image: NSImage) throws -> NSBitmapImageRep {
+        let width = max(1, Int(image.size.width * 2))
+        let height = max(1, Int(image.size.height * 2))
         let bitmap = try #require(NSBitmapImageRep.rgba(width: width, height: height))
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
         image.draw(in: CGRect(x: 0, y: 0, width: width, height: height))
         NSGraphicsContext.restoreGraphicsState()
-        return try #require(bitmap.colorAt(x: Int(point.x * 2), y: height - Int(point.y * 2)))
+        return bitmap
+    }
+
+    /// The colour of image at point, in image points from the bottom-leading corner, drawn at 2x.
+    static func color(of image: NSImage, at point: CGPoint) throws -> NSColor {
+        let bitmap = try bitmap(of: image)
+        return try #require(bitmap.colorAt(x: Int(point.x * 2), y: bitmap.pixelsHigh - Int(point.y * 2)))
     }
 }

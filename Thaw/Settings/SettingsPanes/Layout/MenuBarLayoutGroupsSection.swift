@@ -59,7 +59,7 @@ struct MenuBarLayoutGroupsSection: View {
                     }
                 }
                 Text(navigation == nil
-                    ? "Groups always move and hide together. Drag any member in the bars above to move the whole group."
+                    ? "Groups always move and hide together. In the bars above, drag an item within its group to reorder it, or out of it to move the whole group."
                     : "Groups always move and hide together. Select a group to select its items, or drop items on a group to add them.")
                     .font(ThawType.footnote)
                     .foregroundStyle(.secondary)
@@ -215,9 +215,9 @@ struct MenuBarLayoutGroupsSection: View {
     }
 
     private func commitName(for group: MenuBarItemGroup) {
-        let name = editingNames[group.id] ?? ""
+        // Return in a field nobody typed in keeps the name; an emptied field has an edit and clears it.
+        guard let name = editingNames.removeValue(forKey: group.id) else { return }
         appState.itemGroupManager.rename(.user(group.id), to: name, members: [])
-        editingNames.removeValue(forKey: group.id)
     }
 
     private func removeMember(_ identifier: String) {

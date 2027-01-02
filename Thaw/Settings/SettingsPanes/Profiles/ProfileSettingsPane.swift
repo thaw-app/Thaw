@@ -16,7 +16,7 @@ struct ProfileSettingsPane: View {
     let profileManager: ProfileManager
 
     /// Where the page asks for a file to export to or import from. Tests replace these so no panel opens.
-    var fileChoosers = FileChoosers()
+    var fileChoosers = FileChoosers.panels(for: .json)
     /// Set in the settings process, where the app runs the page's actions.
     var remote: SettingsRemote? = .current
 

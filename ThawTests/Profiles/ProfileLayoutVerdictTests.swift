@@ -24,19 +24,9 @@ import Testing
 @MainActor
 @Suite("Profile layout verdict", .serialized)
 struct ProfileLayoutVerdictTests {
-    /// Runs body with a manager whose profiles live in a throwaway
-    /// directory, so nothing reads or rewrites the tester's real profiles.
-    private func withManager<T>(_ body: (ProfileManager) throws -> T) throws -> T {
-        let tmp = FileManager.default.temporaryDirectory
-            .appendingPathComponent(ScratchDefaults.name("ProfileLayoutVerdictTests"), isDirectory: true)
-        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: tmp) }
-        return try body(ProfileManager(profilesDirectory: tmp))
-    }
-
     @Test("A manager that has applied nothing reports no failed layout")
     func freshManagerHasNoVerdict() throws {
-        try withManager { manager in
+        try ProfileTestDirectory.withManager(seeding: []) { manager, _ in
             #expect(!manager.layoutDidNotRun, "Nothing has been applied, so nothing can have failed to apply")
             #expect(manager.layoutTask == nil)
         }
@@ -44,7 +34,7 @@ struct ProfileLayoutVerdictTests {
 
     @Test("Opening a new apply clears the previous verdict")
     func newApplyClearsTheVerdict() throws {
-        try withManager { manager in
+        try ProfileTestDirectory.withManager(seeding: []) { manager, _ in
             let first = manager.beginLayoutApply()
             manager.recordLayoutDidNotRun(generation: first)
             #expect(manager.layoutDidNotRun)
@@ -60,7 +50,7 @@ struct ProfileLayoutVerdictTests {
 
     @Test("Each apply keeps its own verdict whatever the applies after it do")
     func laterAppliesLeaveEarlierVerdicts() throws {
-        try withManager { manager in
+        try ProfileTestDirectory.withManager(seeding: []) { manager, _ in
             let ran = manager.beginLayoutApply()
             let failed = manager.beginLayoutApply()
             manager.recordLayoutDidNotRun(generation: failed)
@@ -76,7 +66,7 @@ struct ProfileLayoutVerdictTests {
 
     @Test("A superseded apply cannot raise the flag over the one that replaced it")
     func staleApplyCannotRaiseTheFlag() throws {
-        try withManager { manager in
+        try ProfileTestDirectory.withManager(seeding: []) { manager, _ in
             let superseded = manager.beginLayoutApply()
             let current = manager.beginLayoutApply()
 
@@ -91,7 +81,7 @@ struct ProfileLayoutVerdictTests {
 
     @Test("Every apply gets its own generation")
     func generationsDoNotRepeat() throws {
-        try withManager { manager in
+        try ProfileTestDirectory.withManager(seeding: []) { manager, _ in
             let generations = (0 ..< 8).map { _ in manager.beginLayoutApply() }
             #expect(Set(generations).count == generations.count)
         }
@@ -99,7 +89,7 @@ struct ProfileLayoutVerdictTests {
 
     @Test("The apply in force can report more than once without changing the answer")
     func recordingIsIdempotent() throws {
-        try withManager { manager in
+        try ProfileTestDirectory.withManager(seeding: []) { manager, _ in
             let generation = manager.beginLayoutApply()
             manager.recordLayoutDidNotRun(generation: generation)
             manager.recordLayoutDidNotRun(generation: generation)
@@ -110,7 +100,7 @@ struct ProfileLayoutVerdictTests {
 
     @Test("An apply that runs never raises the flag")
     func silenceMeansItRan() throws {
-        try withManager { manager in
+        try ProfileTestDirectory.withManager(seeding: []) { manager, _ in
             // A cancelled apply and an empty item order both report true
             // from applyProfileLayout, so the flag stays down: neither is a
             // layout that could not be written.

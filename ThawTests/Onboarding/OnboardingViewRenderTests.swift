@@ -72,6 +72,22 @@ struct OnboardingViewRenderTests {
         #expect(!finished)
     }
 
+    @Test("The last page names what opens next, and promises Simple Mode only where it stays on", arguments: [
+        (false, false, "Open Layout", "Layout opens next"),
+        (true, true, "Open \(Constants.displayName)", "Settings opens next in Simple Mode"),
+        (true, false, "Open \(Constants.displayName)", nil),
+    ] as [(Bool, Bool, String, String?)])
+    func donePageNamesWhatOpens(hasSeenOnboarding: Bool, simpleMode: Bool, button: String, line: String?) async {
+        Defaults.set(hasSeenOnboarding, forKey: .hasSeenOnboarding)
+        let appState = AppState()
+        appState.settings.general.simpleMode = simpleMode
+        let render = OffscreenRender(OnboardingDoneView { _ in }.environment(appState), size: Self.windowSize)
+        #expect(await render.settle { !render.elements(role: .button, label: button).isEmpty })
+        let shown = render.texts().filter { $0.contains("opens next") }
+        #expect(shown.count == (line == nil ? 0 : 1))
+        #expect(shown.allSatisfy { $0.hasPrefix(line ?? "") })
+    }
+
     @Test("The permissions step draws in both modes", arguments: [true, false])
     func permissionsViewDraws(onboarding: Bool) throws {
         let appState = AppState()

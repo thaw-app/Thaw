@@ -17,19 +17,7 @@ extension SettingsURIResponseSuites {
     @Suite("Settings URI display and app reads", .scratchDefaults)
     struct SettingsURIDisplayReadTests {
         private func get(_ key: String, display: String? = nil) async throws -> [String: Any] {
-            let capture = URIDeliveryCapture()
-            let sent = await capture.run {
-                SettingsURIHandler.handleGet(
-                    key: key,
-                    displayUUID: display,
-                    callback: "floe://thaw-response",
-                    broadcast: false,
-                    requestId: "req",
-                    recipient: nil
-                )
-            }
-            #expect(sent)
-            return try capture.callbackResponse()
+            try await URIDeliveryCapture.response(reading: key, display: display)
         }
 
         @Test("Reading a connected display describes that display")

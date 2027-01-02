@@ -15,8 +15,6 @@ import ThawUI
 /// every presentation because most of it reflects live state.
 @MainActor
 final class ControlItemMenuController: NSObject {
-    private static nonisolated let diagLog = DiagLog(category: "ControlItemMenu")
-
     private weak var appState: AppState?
 
     init(appState: AppState) {
@@ -54,7 +52,7 @@ final class ControlItemMenuController: NSObject {
             menu.addItem(item)
         }
 
-        if let profilesItem = profilesItem(appState: appState, profileManager: profileManager) {
+        if let profilesItem = ProfilesMenu.item(appState: appState, profileManager: profileManager) {
             menu.addItem(.separator())
             menu.addItem(profilesItem)
         }
@@ -167,7 +165,7 @@ final class ControlItemMenuController: NSObject {
                 return nil
             }
 
-            let title = Self.sectionToggleTitle(isHidden: section.isHidden, name: name)
+            let title = IconPaneContent.sectionToggleTitle(isHidden: section.isHidden, name: name)
             let item = NSMenuItem(
                 title: title,
                 action: section.isToggleEnabled ? #selector(toggleMenuBarSection) : nil,
@@ -185,52 +183,6 @@ final class ControlItemMenuController: NSObject {
             item.representedObject = section
             return item
         }
-    }
-
-    /// Spelled out rather than composed so each title is a fixed key for translators.
-    static func sectionToggleTitle(isHidden: Bool, name: MenuBarSection.Name) -> String {
-        switch (isHidden, name) {
-        case (true, .hidden):
-            String(localized: "Show Hidden Items")
-        case (false, .hidden):
-            String(localized: "Hide Hidden Items")
-        case (true, .alwaysHidden):
-            String(localized: "Show Always Hidden Items")
-        case (false, .alwaysHidden):
-            String(localized: "Hide Always Hidden Items")
-        default:
-            String(localized: "\(isHidden ? "Show" : "Hide") \(name.localizedName) Items")
-        }
-    }
-
-    private func profilesItem(appState: AppState, profileManager: ProfileManager?) -> NSMenuItem? {
-        let profileManager = profileManager ?? appState.profileManager
-        guard appState.profilesFeature.isOn, !profileManager.profiles.isEmpty else {
-            return nil
-        }
-
-        let submenu = NSMenu()
-        for metadata in profileManager.profiles {
-            let item = NSMenuItem(
-                title: metadata.name,
-                action: #selector(applyProfileFromMenu(_:)),
-                keyEquivalent: ""
-            )
-            item.target = self
-            item.representedObject = metadata.id
-            if metadata.id == profileManager.activeProfileID {
-                item.state = .on
-            }
-            submenu.addItem(item)
-        }
-
-        let item = NSMenuItem(
-            title: String(localized: "Profiles"),
-            action: nil,
-            keyEquivalent: ""
-        )
-        item.submenu = submenu
-        return item
     }
 
     private func checkForUpdatesItem() -> NSMenuItem {
@@ -306,28 +258,6 @@ extension ControlItemMenuController {
         visibility.enableSwapBar.toggle()
     }
 
-    @objc private func applyProfileFromMenu(_ menuItem: NSMenuItem) {
-        guard
-            let profileID = menuItem.representedObject as? UUID,
-            let appState,
-            appState.profileManager.layoutTask == nil,
-            profileID != appState.profileManager.activeProfileID
-        else {
-            return
-        }
-        let profileManager = appState.profileManager
-        Task {
-            // The menu is already closed, so a silent failure would look like
-            // success. Report it the way the Profiles pane does.
-            do {
-                try profileManager.switchToProfile(id: profileID, on: appState)
-            } catch {
-                Self.diagLog.error("Could not apply profile \(profileID) from the status menu: \(error)")
-                NSAlert(error: error).runModal()
-            }
-        }
-    }
-
     @objc private func checkForUpdates() {
         appState?.updatesManager.checkForUpdates()
     }
@@ -345,10 +275,6 @@ extension ControlItemMenuController {
     /// Deferred like quitFromMenu(): the teardown before exit(0) must drain
     /// after menu tracking has unwound.
     @objc private func restartFromMenu() {
-        RunLoop.main.perform(inModes: [.default]) { [weak self] in
-            MainActor.assumeIsolated {
-                self?.appState?.restartSelf()
-            }
-        }
+        ApplicationTermination.scheduleOnDefaultRunLoop { [weak self] in self?.appState?.restartSelf() }
     }
 }

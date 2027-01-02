@@ -53,13 +53,6 @@ enum PunktoPanelProcess {
         return NSPoint(x: x, y: y)
     }
 
-    /// The panel's place. A sidebar's window is wider than its cards by their bleed, and the cards keep the margin.
-    nonisolated static func frame(_ placement: PanelPlacement, under anchor: NSRect, in visibleFrame: NSRect, rightToLeft: Bool) -> PanelFrame {
-        let bleed = placement == .sidebar ? PanelMetrics.cardBleed : 0
-        let width = PanelMetrics.width(for: placement) + 2 * bleed
-        return PanelFrame(placement, under: anchor, in: visibleFrame, width: width, bleed: bleed, rightToLeft: rightToLeft)
-    }
-
     /// Quit Punkto: asks the menu bar process, this process's parent, to quit. A direct signal,
     /// so the request can't be lost when this process exits right after.
     static func quitPunkto() {
@@ -233,7 +226,7 @@ private final class PanelProcessController {
     }
 
     private func panelFrame(_ placement: PanelPlacement, in visibleFrame: NSRect) -> PanelFrame {
-        PunktoPanelProcess.frame(placement, under: anchor, in: visibleFrame, rightToLeft: NSApp.userInterfaceLayoutDirection == .rightToLeft)
+        PanelFrame(placement, under: anchor, in: visibleFrame, rightToLeft: NSApp.userInterfaceLayoutDirection == .rightToLeft)
     }
 
     private func placementMayHaveChanged() {

@@ -47,7 +47,7 @@ struct RehideDelayRow: View {
 
 #if DEBUG
     #Preview("Visibility timing") {
-        VisibilitySettingsPreview { settings in
+        SettingsRowsPreview(VisibilityPreviewSettings.make(), height: 560) { settings in
             HoverDelayRow(settings: settings)
             TooltipDelayRow(settings: settings)
             RehideDelayRow(settings: settings)

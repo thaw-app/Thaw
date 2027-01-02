@@ -16,12 +16,7 @@ import Testing
 @Suite("Settings URI reads and writes", .serialized, .scratchDefaults)
 struct SettingsURIReadWriteTests {
     private func get(_ key: String?, display: String? = nil) async throws -> [String: Any] {
-        let capture = URIDeliveryCapture()
-        let sent = await capture.run {
-            SettingsURIHandler.handleGet(key: key, displayUUID: display, callback: "floe://thaw-response", broadcast: false, requestId: "req", recipient: nil)
-        }
-        #expect(sent)
-        return try capture.callbackResponse()
+        try await URIDeliveryCapture.response(reading: key, display: display)
     }
 
     /// A display that is not connected but has a saved configuration.

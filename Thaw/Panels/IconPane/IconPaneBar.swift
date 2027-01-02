@@ -64,8 +64,11 @@ struct IconPaneBar: View {
     }
 
     private func selectionButton(_ target: IconPaneTarget, selected: [IconPaneApp]) -> some View {
-        let name = target.fixedName ?? ""
-        return Button {
+        PanelToolButton(
+            systemName: Self.symbolName(of: target),
+            title: Text(verbatim: target.fixedName ?? ""),
+            isFocused: state.focus == target
+        ) {
             if case let .destination(section) = target {
                 if let move = IconPaneArrange.send(selected, to: section) {
                     run(move)
@@ -73,13 +76,7 @@ struct IconPaneBar: View {
             } else {
                 state.clearSelection()
             }
-        } label: {
-            Self.symbol(Self.symbolName(of: target))
         }
-        .buttonStyle(.plain)
-        .help(Text(verbatim: name))
-        .accessibilityLabel(Text(verbatim: name))
-        .modifier(PanelToolChrome(place: .bar, isFocused: state.focus == target))
     }
 
     /// A destination shows its card's symbol; Deselect All a cross.
@@ -92,7 +89,7 @@ struct IconPaneBar: View {
         Button {
             run(.settings)
         } label: {
-            Self.symbol("gearshape")
+            PanelToolSymbol(systemName: "gearshape")
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: "\(String(localized: "Settings")) ⌘,"))
@@ -105,7 +102,7 @@ struct IconPaneBar: View {
         Button {
             run(.more)
         } label: {
-            Self.symbol("ellipsis")
+            PanelToolSymbol(systemName: "ellipsis")
                 .overlay(alignment: .topTrailing) {
                     if updateAvailable {
                         Circle()
@@ -119,14 +116,6 @@ struct IconPaneBar: View {
         .help(Text(verbatim: IconPaneMoreMenu.name(updateAvailable: updateAvailable)))
         .accessibilityLabel(Text(verbatim: IconPaneMoreMenu.name(updateAvailable: updateAvailable)))
         .modifier(PanelToolChrome(place: .bar, isFocused: state.focus == .more))
-    }
-
-    private static func symbol(_ name: String) -> some View {
-        Image(systemName: name)
-            .font(.callout)
-            .foregroundStyle(ThawInk.supporting)
-            .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-            .contentShape(Rectangle())
     }
 }
 

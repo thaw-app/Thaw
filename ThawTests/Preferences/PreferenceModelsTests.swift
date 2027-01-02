@@ -497,6 +497,25 @@ struct HotkeysSettingsTests {
         settings.clearPersistenceError()
     }
 
+    @Test("A shortcut set or cleared in the welcome, before the app is set up, is there after a relaunch")
+    func savesBeforeSetup() throws {
+        let action = HotkeyAction.toggleHiddenSection
+        // Launches without access: the welcome shows, and performSetup(with:) never runs.
+        let launches = (1 ... 3).map { _ in HotkeysSettings() }
+        func launch(_ index: Int) throws -> Hotkey {
+            launches[index].loadAndSaveChanges()
+            return try #require(launches[index].hotkey(withAction: action))
+        }
+
+        let first = try launch(0)
+        first.keyCombination = Self.combination
+        #expect(!first.isRefused, "nobody has asked macOS for the keys yet")
+        let replayed = try launch(1)
+        #expect(replayed.keyCombination == Self.combination, "a replay shows the one in use")
+        replayed.keyCombination = nil
+        #expect(try launch(2).keyCombination == nil)
+    }
+
     @Test("A stored binding that cannot be decoded is skipped")
     func badStoredBinding() throws {
         let action = try #require(HotkeyAction.settingsActions.first)

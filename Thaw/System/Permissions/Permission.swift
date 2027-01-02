@@ -48,6 +48,11 @@ class Permission: Identifiable {
 
     private(set) var requestState = RequestState.idle
 
+    /// Whether the person has asked for this permission here. Its slower check can itself bring up a system prompt,
+    /// so it waits for that.
+    @ObservationIgnored
+    private var wasRequested = false
+
     /// A shown prompt remained ungranted, so surfaces may offer System Settings instead of waiting.
     /// Persists across ungranted requests until a grant; requests without a prompt open Settings directly and do not count.
     var wasDeclined: Bool {
@@ -253,6 +258,7 @@ class Permission: Identifiable {
     /// Open Settings automatically only when no prompt appeared; respect decline until the user requests again or chooses Settings.
     /// Arm preflight-only activation checks either way to recognize later grants without prompting.
     func performRequest() {
+        wasRequested = true
         configureCancellables()
         beginWaiting()
         if settingsURL != nil {
@@ -319,11 +325,11 @@ class Permission: Identifiable {
         setHasPermissionIfChanged(check())
     }
 
-    /// Re-checks current system authorization, including any asynchronous
-    /// system probe needed to observe a grant without relaunching.
+    /// Re-checks current system authorization. Once the person has asked for the permission, that includes any
+    /// asynchronous system probe needed to observe a grant without relaunching.
     func refreshStatus() async {
         let synchronouslyGranted = check()
-        guard !synchronouslyGranted, let asyncCheck else {
+        guard !synchronouslyGranted, wasRequested, let asyncCheck else {
             setHasPermissionIfChanged(synchronouslyGranted)
             return
         }

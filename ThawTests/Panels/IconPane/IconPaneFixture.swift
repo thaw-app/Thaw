@@ -92,7 +92,7 @@ enum IconPaneFixture {
     ])
 
     /// A sidebar under an icon at the top of a 1000 × 800 screen.
-    static let sidebar = IconPane.frame(.sidebar, under: CGRect(x: 500, y: 800, width: 24, height: 24), in: CGRect(x: 0, y: 0, width: 1000, height: 800))
+    static let sidebar = PanelFrame(.sidebar, under: CGRect(x: 500, y: 800, width: 24, height: 24), in: CGRect(x: 0, y: 0, width: 1000, height: 800))
 
     static func app(_ name: String, in content: IconPaneContent) throws -> IconPaneApp {
         try #require(content.apps.first { $0.name == name })

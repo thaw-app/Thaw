@@ -345,7 +345,10 @@ struct SettingsLinkHotkeysTests {
         app.processEnded()
         #expect(appState.settings.hotkeys.hotkey(withAction: .toggleSwap)?.keyCombination == optionA)
         #expect(HotkeyBindingStore.items.rawBindings()[clockTarget.id] != nil)
-        #expect(try bindings(app).actions == [swapTarget.id: Link.Binding(combination: optionA, isRegistered: false)])
+        #expect(
+            try bindings(app).actions == [swapTarget.id: Link.Binding(combination: optionA, isRegistered: true)],
+            "nobody has refused a shortcut the welcome sets before the app asks for it"
+        )
 
         // The same models as the settings process has them, where the app's bindings replace their own.
         let status = try #require(SettingsLinkFeatures.child(appState).compactMap { $0.statuses[Link.bindings] }.first)

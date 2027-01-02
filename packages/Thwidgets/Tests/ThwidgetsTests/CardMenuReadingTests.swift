@@ -80,4 +80,23 @@ extension CardEngineTests {
         try await Task.sleep(for: .milliseconds(100))
         #expect(readings == before)
     }
+
+    @Test func `a menu's reading that hasn't started when the cards are hidden asks for nothing`() async throws {
+        let reader = HoldingReader()
+        let engine = CardEngine(surface: .window, store: try temporaryStore(), reader: reader, firstReadingDelay: .zero)
+        let cpu = try #require(engine.models.first { $0.card == .cpu })
+        var readings = 0
+        cpu.onReading = { readings += 1 }
+        engine.isMounted = true
+        engine.isPresented = true
+        try await wait { readings == 1 }
+        await reader.hold()
+        // Without a pause between them, the reading is cancelled before it can begin.
+        engine.read(.cpu)
+        engine.isPresented = false
+        try await Task.sleep(for: .milliseconds(100))
+        let asked = await reader.waiting
+        await reader.letGo()
+        #expect(asked == 0)
+    }
 }

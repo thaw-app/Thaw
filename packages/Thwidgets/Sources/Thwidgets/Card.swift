@@ -75,6 +75,11 @@ public enum Card: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// The interval as chosen in the settings, where the cards that measure a rate can go at half the pace.
+    func interval(readsRatesSlowly: Bool) -> Duration? {
+        interval.map { isRate && readsRatesSlowly ? $0 * 2 : $0 }
+    }
+
     /// Whether a card nobody can see is still read now and then. The system announces every change of the others.
     var isSampledUnseen: Bool {
         switch self {

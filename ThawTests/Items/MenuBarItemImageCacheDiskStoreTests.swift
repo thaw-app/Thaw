@@ -16,10 +16,13 @@ import Testing
 @Suite("Image cache file")
 @MainActor
 struct MenuBarItemImageCacheDiskStoreTests {
-    private let directory = FileManager.default.temporaryDirectory
-        .appending(path: ScratchDefaults.name("MenuBarItemImageCacheDiskStoreTests"), directoryHint: .isDirectory)
+    private let folder = ScratchFolder("MenuBarItemImageCacheDiskStoreTests")
 
     private let queue = DispatchQueue(label: "MenuBarItemImageCacheDiskStoreTests")
+
+    private var directory: URL {
+        folder.url
+    }
 
     private var store: MenuBarItemImageCacheDiskStore {
         MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
@@ -41,7 +44,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("A second instance is saved with its index, a first instance without one")
     func savesInstanceIndex() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = store
         let url = try #require(store.cacheFileURL)
         let first = MenuBarItemTag(namespace: .string("com.example.two"), title: "Item-0", instanceIndex: 0)
@@ -56,7 +58,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("A load that starts after a delete was queued waits for it and finds nothing")
     func loadAfterQueuedRemovalFindsNothing() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = store
         let url = try #require(store.cacheFileURL)
         let tag = MenuBarItemTag(namespace: .string("com.example.a"), title: "A", instanceIndex: 0)
@@ -78,7 +79,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("A saved cache reads back with its concealed flag")
     func saveAndRead() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = store
         let url = try #require(store.cacheFileURL)
         #expect(url.path.hasPrefix(directory.path))
@@ -94,7 +94,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("An empty cache writes nothing")
     func emptyCacheWritesNothing() {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = store
         store.enqueueSave([:])
         store.waitForQueuedSaves()
@@ -104,7 +103,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("A file from another cache version is deleted, not read")
     func otherVersionIsDeleted() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = store
         let url = try #require(store.cacheFileURL)
         try writePlist(["version": -1, "timestamp": Date().timeIntervalSince1970, "images": [String: Any]()], to: url)
@@ -128,7 +126,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("A file from another build keeps only hidden items' pictures, marked as an earlier build's")
     func otherBuildKeepsHiddenPictures() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let hidden = MenuBarItemTag(namespace: .string("com.example.h"), title: "H", instanceIndex: 0)
         let shown = MenuBarItemTag(namespace: .string("com.example.s"), title: "S", instanceIndex: 0)
         let url = try await writeOtherBuildFile([hidden, shown], concealed: [hidden.tagIdentifier])
@@ -162,7 +159,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("A file from another build with no hidden items' pictures is deleted")
     func otherBuildWithoutHiddenPicturesIsDeleted() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let shown = MenuBarItemTag(namespace: .string("com.example.s"), title: "S", instanceIndex: 0)
         let url = try await writeOtherBuildFile([shown], concealed: [])
 
@@ -177,7 +173,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("An earlier build's mark is saved, and a confirmed picture is saved again without it")
     func earlierBuildMarkRoundTrips() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = store
         let url = try #require(store.cacheFileURL)
         let tag = MenuBarItemTag(namespace: .string("com.example.e"), title: "E", instanceIndex: 0)
@@ -198,7 +193,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("A file older than the longest lifetime is deleted, not read")
     func expiredFileIsDeleted() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = store
         let url = try #require(store.cacheFileURL)
         store.enqueueSave([MenuBarItemTag(namespace: .string("com.example.c"), title: "C", instanceIndex: 0): Self.capture()])
@@ -215,7 +209,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
 
     @Test("A file that is not a property list reads as nothing and is left alone")
     func unreadableFile() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let store = store
         let url = try #require(store.cacheFileURL)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

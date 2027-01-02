@@ -25,7 +25,7 @@ struct IconPaneColumnTests {
     /// A sidebar under a bar at the top of a screen, with room points free below the bar.
     private static func sidebar(room: CGFloat) -> PanelFrame {
         let screen = CGRect(x: 0, y: 0, width: 1000, height: room + 14)
-        return IconPane.frame(.sidebar, under: CGRect(x: 500, y: room + 14, width: 24, height: 24), in: screen)
+        return PanelFrame(.sidebar, under: CGRect(x: 500, y: room + 14, width: 24, height: 24), in: screen)
     }
 
     private func render(

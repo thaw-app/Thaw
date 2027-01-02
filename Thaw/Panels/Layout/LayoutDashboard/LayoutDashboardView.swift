@@ -113,6 +113,7 @@ struct LayoutDashboardView: View {
                         }
                     },
                     isOutOfRoom: warnings.barsAreOutOfRoom,
+                    // The bars always show the live bar, so away from the target they only show it.
                     isEditable: canArrange
                 )
             }
@@ -121,9 +122,6 @@ struct LayoutDashboardView: View {
                 sections: enabledSectionCount,
                 available: availableHeight
             ))
-            // The bars always show the live bar, so away from the target they only show it.
-            .disabled(!canArrange)
-            .modifier(LayoutLockedDim(isLocked: !canArrange))
             Divider()
             // The list and the editor stay readable while locked.
             HSplitView {

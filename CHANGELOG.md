@@ -24,15 +24,11 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-### New
-
-- Your Items is one list for as many apps, files, links and Shortcuts as you like, in groups. All of it opens in a panel under the menu bar, with your battery's time left at the top.
-
 ## [3.2.0-alpha.1] - 2027-01-01
 
 **macOS 27 only · Build 150**
 
-The first alpha of 3.2.0, with your Mac's readings in the menu bar. Includes everything in 3.1.0.
+The first alpha of 3.2.0, with your Mac's readings in the menu bar and your own items in a panel. Includes everything in 3.1.0.
 
 > [!WARNING]
 > Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
@@ -43,9 +39,25 @@ The first alpha of 3.2.0, with your Mac's readings in the menu bar. Includes eve
 - The Widgets icon shows your Mac's volume in live mode, and says when it's muted or fixed.
 - With Native hiding, each widget and the unified icon can go in its own section in Layout.
 - Settings › Widgets has everything the Widgets window had, with your Mac's readings at the top, one tab for the widgets and one for the unified icon, which you can turn off on its own. Clicking the Widgets icon opens it.
+- Your Items is one list for as many apps, files, links and Shortcuts as you like, in groups. All of it opens in a panel under the menu bar, with your battery's time left at the top.
+- Choose whether the CPU and network widgets update every 2 or 4 seconds, in Settings › Widgets.
+
+### Changed
+
+- Capture Hidden Items and Pop Out Editor are now above your sections, next to new Undo and Redo buttons.
+- With Native hiding, Edit is in the same row as those buttons.
+- From macOS 27.4, Layout no longer shows the list of known macOS 27 limitations.
+- The first time you set up Thaw, it opens Layout, where you can hide your first item.
+- With Native hiding, Layout tells you to choose Edit, then Done, and how to see your hidden items again.
+- When Layout can't load your items, you can try again without closing the window.
 
 ### Fixed
 
+- The Widgets icon uses much less memory each time it changes.
+- A shortcut you set in the welcome is still there after you reopen Thaw.
+- Pressing Return in a group's name without changing it no longer erases the name.
+- Continue in the permissions window no longer makes macOS ask for Screen Recording when you haven't asked for it.
+- Layout loads your items without Screen Recording, and Pop Out Editor works before you choose Edit.
 - When you connect or disconnect a display while Thaw's icon is missing, Thaw tries to bring it back right away instead of after up to a minute.
 
 ## [3.1.0] - 2027-01-04

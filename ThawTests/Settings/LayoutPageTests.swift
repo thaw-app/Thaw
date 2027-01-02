@@ -154,24 +154,6 @@ struct LayoutRefusalNoticeTests {
     }
 }
 
-/// Keeps the Layout pane and Simple Mode off a spinner that never resolves. The overlay's
-/// deadline is armed by the preload's timeout, so a path that skips the preload must arm it itself.
-@MainActor
-@Suite("Layout bars loading plan")
-struct LayoutBarsLoadingPlanTests {
-    @Test("Without items, a denied grant resolves at once and a granted one preloads; with items nothing loads", arguments: [
-        (false, false, LayoutBarsLoading.PreloadPlan.resolveWithoutLoading, true),
-        (false, true, .preload, false),
-        (true, false, .nothingToLoad, false),
-        (true, true, .nothingToLoad, false),
-    ])
-    func plan(hasItems: Bool, hasScreenRecording: Bool, expected: LayoutBarsLoading.PreloadPlan, armsDeadline: Bool) {
-        let plan = LayoutBarsLoading.preloadPlan(hasItems: hasItems, hasScreenRecordingPermission: hasScreenRecording)
-        #expect(plan == expected)
-        #expect(plan.armsDeadlineImmediately == armsDeadline)
-    }
-}
-
 @Suite("Group drop target")
 struct GroupDropTargetTests {
     private let group = UUID()

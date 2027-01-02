@@ -23,13 +23,7 @@ struct ProfileSettingsPaneActionTests {
     /// so nothing a test does can restart an app.
     private static func makeAppState() throws -> AppState {
         let appState = AppState()
-        let offset = (DisplaySettingsManager.currentSystemSpacing() ?? 16) - 16
-        try #require(
-            appState.spacingManager.isOnDisk(offset: offset),
-            "spacing and padding on disk differ, so an apply would rewrite them"
-        )
-        appState.spacingManager.offset = offset
-        appState.spacingManager.spacingApplyMode = .writeOnly
+        try appState.keepSpacingOnDisk()
         appState.settings.displaySettings.spacingApplyMode = .writeOnly
         return appState
     }
@@ -47,7 +41,7 @@ struct ProfileSettingsPaneActionTests {
     /// Draws the page over a folder seeded with the named profiles and waits for it to show.
     private func withPage(
         seeding names: [String],
-        fileChoosers: ProfileSettingsPane.FileChoosers = .init(),
+        fileChoosers: FileChoosers = .panels(for: .json),
         prepare: (ProfileManager, AppState) throws -> Void = { _, _ in /* Most tests start from the seeded profiles as they are. */ },
         _ body: (ProfileManager, AppState, Page) async throws -> Void
     ) async throws {
@@ -184,14 +178,14 @@ struct ProfileSettingsPaneActionTests {
         var answer: URL?
         var suggestedNames = [String]()
 
-        var choosers: ProfileSettingsPane.FileChoosers {
-            var choosers = ProfileSettingsPane.FileChoosers()
-            choosers.save = { [self] name in
-                suggestedNames.append(name)
-                return answer
-            }
-            choosers.open = { [self] in answer }
-            return choosers
+        var choosers: FileChoosers {
+            FileChoosers(
+                save: { [self] name in
+                    suggestedNames.append(name)
+                    return answer
+                },
+                open: { [self] in answer }
+            )
         }
     }
 

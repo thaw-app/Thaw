@@ -35,11 +35,7 @@
 
         /// Redirects process-wide defaults before creating the model, as VisibilityPreviewSettings does.
         static func appState() -> AppState {
-            guard let store = UserDefaults(suiteName: suiteName) else {
-                preconditionFailure("Could not create the onboarding preview preferences")
-            }
-            store.removePersistentDomain(forName: suiteName)
-            Defaults.store = store
+            PreviewDefaults.use(emptySuite: suiteName)
             return AppState()
         }
 

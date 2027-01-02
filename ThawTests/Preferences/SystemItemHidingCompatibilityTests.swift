@@ -113,21 +113,7 @@ struct SystemItemHidingCompatibilityTests {
     func uriGetReadsTheMethod(nativeHiding: Bool) async throws {
         Defaults.set(nativeHiding, forKey: .enableNativeAppHiding)
         Defaults.set(nativeHiding, forKey: .enableExperimentalSystemItemHiding)
-        let capture = URIDeliveryCapture()
-
-        let sent = await capture.run {
-            SettingsURIHandler.handleGet(
-                key: "enableExperimentalSystemItemHiding",
-                displayUUID: nil,
-                callback: "floe://thaw-response",
-                broadcast: false,
-                requestId: "r1",
-                recipient: nil
-            )
-        }
-
-        #expect(sent)
-        let response = try capture.callbackResponse()
+        let response = try await URIDeliveryCapture.response(reading: "enableExperimentalSystemItemHiding")
         let data = try #require(response["data"] as? [String: Any])
         #expect(data["value"] as? Bool == !nativeHiding)
     }

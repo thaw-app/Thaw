@@ -53,7 +53,7 @@ struct RecordingAlertRows: View {
 
 #if DEBUG
     #Preview("Recording alerts") {
-        VisibilitySettingsPreview { settings in
+        SettingsRowsPreview(VisibilityPreviewSettings.make(), height: 560) { settings in
             RecordingAlertRows(settings: settings)
         }
     }

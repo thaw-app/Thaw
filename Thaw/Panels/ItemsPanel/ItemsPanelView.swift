@@ -29,7 +29,7 @@ final class ItemsPanelState {
     var battery: ItemsPanelBattery?
 }
 
-/// All of the user's own items on one sheet of glass that flows out of the menu bar.
+/// All of the user's own items on one sheet of glass under the menu bar.
 struct ItemsPanelView: View {
     let source: ItemsPanelSource
     let state: ItemsPanelState
@@ -62,7 +62,6 @@ struct ItemsPanelView: View {
         .frame(width: PanelMetrics.width)
         .coordinateSpace(.named(PanelMetrics.panelSpace))
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, ItemsPanelPlacement.shape.flare)
         .panelGlass(in: ItemsPanelPlacement.shape)
     }
 

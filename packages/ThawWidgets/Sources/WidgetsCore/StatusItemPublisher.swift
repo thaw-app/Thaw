@@ -151,16 +151,32 @@ final class StatusItemPublisher: NSObject {
     }
 
     /// Renders a SwiftUI view hierarchy into an NSImage at the given point size.
+    /// The view draws into a bitmap of its own: asking ImageRenderer for the image goes through the GPU,
+    /// which takes some 60 MB for a moment at each drawing.
     static func render(
         _ view: some View,
         size: CGFloat,
         scheme: ColorScheme = .light,
         isTemplate: Bool = true
     ) -> NSImage {
+        let scale: CGFloat = 2
+        let side = Int((size * scale).rounded(.up))
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB), let context = CGContext(
+            data: nil,
+            width: side,
+            height: side,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return NSImage() }
+        context.scaleBy(x: scale, y: scale)
         let renderer = ImageRenderer(content: view.frame(width: size, height: size).environment(\.colorScheme, scheme))
-        renderer.scale = 2.0
-        renderer.isOpaque = false
-        let image = renderer.nsImage ?? NSImage()
+        // The layout snaps to this scale, apart from the one the drawing gets.
+        renderer.scale = scale
+        renderer.render(rasterizationScale: scale) { _, draw in draw(context) }
+        guard let picture = context.makeImage() else { return NSImage() }
+        let image = NSImage(cgImage: picture, size: NSSize(width: size, height: size))
         image.isTemplate = isTemplate
         return image
     }

@@ -173,10 +173,10 @@ extension PunktoPanel {
             }
             Spacer(minLength: ThawSpacing.base)
             PanelLayoutToggle(layout: $appListLayout, words: .punkto, place: .bar)
-            barButton("gearshape", title: Text("Settings", bundle: .module)) {
+            PanelToolButton(systemName: "gearshape", title: Text("Settings", bundle: .module)) {
                 navigation.page = navigation.page == .settings ? nil : .settings
             }
-            barButton("ellipsis", title: Text("More", bundle: .module), action: showMore)
+            PanelToolButton(systemName: "ellipsis", title: Text("More", bundle: .module), action: showMore)
                 .background(PanelMenuAnchor { moreAnchor.view = $0 })
             PanelPinToggle(isPinned: pinBinding, words: .punkto, place: .bar)
         }
@@ -191,31 +191,17 @@ extension PunktoPanel {
                 .lineLimit(1)
             Spacer(minLength: ThawSpacing.base)
             if !hidden.isEmpty {
-                barButton(PunktoPanelCard.visible.systemImage, title: Text(verbatim: PunktoPanelCard.visible.name)) {
+                PanelToolButton(systemName: PunktoPanelCard.visible.systemImage, title: Text(verbatim: PunktoPanelCard.visible.name)) {
                     model.setHidden(false, for: hidden)
                 }
             }
             if !hideable.isEmpty {
-                barButton(PunktoPanelCard.hidden.systemImage, title: Text(verbatim: PunktoPanelCard.hidden.name)) {
+                PanelToolButton(systemName: PunktoPanelCard.hidden.systemImage, title: Text(verbatim: PunktoPanelCard.hidden.name)) {
                     model.setHidden(true, for: hideable)
                 }
             }
-            barButton("xmark", title: Text("Deselect All", bundle: .module), action: model.clearSelection)
+            PanelToolButton(systemName: "xmark", title: Text("Deselect All", bundle: .module), action: model.clearSelection)
         }
-    }
-
-    private func barButton(_ systemName: String, title: Text, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.callout)
-                .foregroundStyle(ThawInk.supporting)
-                .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(title)
-        .accessibilityLabel(title)
-        .modifier(PanelToolChrome(place: .bar))
     }
 
     /// What the sidebar leaves out of its bar: the other pages, About and Quit. It opens once the click that asked

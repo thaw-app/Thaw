@@ -98,26 +98,59 @@ struct OverflowPillReservationsTests {
         return manager
     }
 
+    private static let arrow = CGRect(x: 100, y: 1, width: 18, height: 30)
+
+    /// A 400 point lane on the main display, with these overflow controls on it.
+    private static func capacity(_ overflowControls: [CGRect]) -> MenuBarCapacitySnapshot {
+        let display = CGMainDisplayID()
+        return MenuBarCapacitySnapshot(
+            displayID: display, displayBounds: CGDisplayBounds(display), notchFrame: nil,
+            applicationMenuFrame: CGRect(x: 0, y: 0, width: 100, height: 30), trailingBoundary: 500, overflowControlBounds: overflowControls
+        )
+    }
+
+    /// One pass over Thaw and a visible lane, in the room the reservations leave. macOS folds items while there is an arrow.
+    private static func overflowPass(
+        _ manager: MenuBarItemManager,
+        controller: RecordingSectionController,
+        reservations: OverflowReservations,
+        arrow: CGRect?,
+        thaw: MenuBarItem,
+        lane: [MenuBarItem],
+        trailingLaneItemWidth: CGFloat,
+        lastRead: BarReadRecord
+    ) throws -> LayoutSolver.NotchOverflowResult {
+        let arrows = [arrow].compactMap(\.self)
+        let capacity = capacity(arrows)
+        let available = try #require(reservations.room(in: capacity))
+        let widths = Dictionary(uniqueKeysWithValues: ([thaw] + lane).map { ($0.uniqueIdentifier, $0.bounds.width) })
+        return try manager.planMacOS27Overflow(
+            context: .init(
+                display: .init(id: capacity.displayID, width: capacity.displayBounds.width), capacity: capacity,
+                referenceBudget: #require(reservations.measuredRoom(in: Self.capacity([]))),
+                availableWidth: available, geometricAvailableWidth: available, overflowControlBounds: arrows,
+                isNativeOverflowActive: arrow != nil, usesCacheInventory: true, items: [thaw] + lane, visibleLive: lane, visibleControlWidth: 30,
+                desiredFiltered: ([thaw] + lane).map(\.uniqueIdentifier) + ["H"], unmanagedUIDs: [],
+                controlUIDs: ControlUIDs(visible: thaw.uniqueIdentifier, hidden: "H", alwaysHidden: nil),
+                sectionMap: widths.mapValues { _ in MenuBarSection.Name.visible.rawValue }, uidWidths: widths,
+                trailingLaneItemWidth: trailingLaneItemWidth, collapsedWidthCount: 0, pillShortfall: reservations.pillShortfall
+            ),
+            controller: controller, screens: [capacity.displayBounds], lastRead: lastRead
+        )
+    }
+
     @Test("While a fold waits for confirmation, a pill that just left does not let a concealed app back")
     func confirmingPassKeepsHeldRoom() throws {
         let display = CGMainDisplayID()
-        let bounds = CGDisplayBounds(display)
-        let arrow = CGRect(x: 100, y: 1, width: 18, height: 30)
-        func capacity(_ overflowControls: [CGRect]) -> MenuBarCapacitySnapshot {
-            MenuBarCapacitySnapshot(
-                displayID: display, displayBounds: bounds, notchFrame: nil,
-                applicationMenuFrame: CGRect(x: 0, y: 0, width: 100, height: 30), trailingBoundary: 500, overflowControlBounds: overflowControls
-            )
-        }
         let manager = Self.nativeManager()
         let start = ContinuousClock.now
         let before = manager.overflowReservations([Self.pill], on: display, isProfileItem: { _ in false }, now: start)
         let after = manager.overflowReservations([], on: display, isProfileItem: { _ in false }, now: start.advanced(by: .seconds(2)))
-        let reference = try #require(after.measuredRoom(in: capacity([])))
-        let available = try #require(after.room(in: capacity([arrow])))
+        let reference = try #require(after.measuredRoom(in: Self.capacity([])))
+        let available = try #require(after.room(in: Self.capacity([Self.arrow])))
         #expect(reference == 400)
-        #expect(after.room(in: capacity([])) == before.room(in: capacity([])))
-        #expect(available == before.room(in: capacity([arrow])))
+        #expect(after.room(in: Self.capacity([])) == before.room(in: Self.capacity([])))
+        #expect(available == before.room(in: Self.capacity([Self.arrow])))
 
         // 336 points with the pill's room held, 400 without it.
         let thaw = ItemsFixture.item("Thaw.ControlItem.Visible", bundle: "com.stonerl.Thaw", x: 200, width: 30, windowID: 1)
@@ -131,20 +164,11 @@ struct OverflowPillReservationsTests {
         }
         controller.overflowHiddenIdentifiers = [concealed.uniqueIdentifier]
         controller.effectivelyConcealedIdentifiers = [concealed.uniqueIdentifier]
-        let widths = Dictionary(uniqueKeysWithValues: ([thaw] + lane).map { ($0.uniqueIdentifier, $0.bounds.width) })
         var read = BarReadRecord()
         read.note(.init(hasFreshKnownInventory: true))
-        let result = manager.planMacOS27Overflow(
-            context: .init(
-                display: .init(id: display, width: bounds.width), capacity: capacity([arrow]), referenceBudget: reference,
-                availableWidth: available, geometricAvailableWidth: available, overflowControlBounds: [arrow],
-                isNativeOverflowActive: true, usesCacheInventory: true, items: [thaw] + lane, visibleLive: lane, visibleControlWidth: 30,
-                desiredFiltered: ([thaw] + lane).map(\.uniqueIdentifier) + ["H"], unmanagedUIDs: [],
-                controlUIDs: ControlUIDs(visible: thaw.uniqueIdentifier, hidden: "H", alwaysHidden: nil),
-                sectionMap: widths.mapValues { _ in MenuBarSection.Name.visible.rawValue }, uidWidths: widths,
-                trailingLaneItemWidth: 360, collapsedWidthCount: 0, pillShortfall: after.pillShortfall
-            ),
-            controller: controller, screens: [bounds], lastRead: read
+        let result = try Self.overflowPass(
+            manager, controller: controller, reservations: after, arrow: Self.arrow,
+            thaw: thaw, lane: lane, trailingLaneItemWidth: 360, lastRead: read
         )
         #expect(manager.overflowDeficits.hasPendingConfirmation)
         #expect(result.overflowUIDs == [concealed.uniqueIdentifier])
@@ -154,14 +178,6 @@ struct OverflowPillReservationsTests {
     @Test("A shortfall measured while a pill's room is held does not come out smaller by that room")
     func shortfallIsMeasuredAgainstTheWholeRoom() throws {
         let display = CGMainDisplayID()
-        let bounds = CGDisplayBounds(display)
-        let arrow = CGRect(x: 100, y: 1, width: 18, height: 30)
-        func capacity(_ overflowControls: [CGRect]) -> MenuBarCapacitySnapshot {
-            MenuBarCapacitySnapshot(
-                displayID: display, displayBounds: bounds, notchFrame: nil,
-                applicationMenuFrame: CGRect(x: 0, y: 0, width: 100, height: 30), trailingBoundary: 500, overflowControlBounds: overflowControls
-            )
-        }
         let manager = Self.nativeManager()
         let start = ContinuousClock.now
         _ = manager.overflowReservations([Self.pill], on: display, isProfileItem: { _ in false }, now: start)
@@ -177,23 +193,12 @@ struct OverflowPillReservationsTests {
         for item in [thaw] + lane {
             controller.authoredSections[item.uniqueIdentifier] = .visible
         }
-        let widths = Dictionary(uniqueKeysWithValues: ([thaw] + lane).map { ($0.uniqueIdentifier, $0.bounds.width) })
-        let reference = try #require(held.measuredRoom(in: capacity([])))
-        let available = try #require(held.room(in: capacity([arrow])))
         var read = BarReadRecord()
         for _ in 0 ..< NotShownOnBar.notShownStreakThreshold {
             read.note(.init(hasFreshKnownInventory: true))
-            _ = manager.planMacOS27Overflow(
-                context: .init(
-                    display: .init(id: display, width: bounds.width), capacity: capacity([arrow]), referenceBudget: reference,
-                    availableWidth: available, geometricAvailableWidth: available, overflowControlBounds: [arrow],
-                    isNativeOverflowActive: true, usesCacheInventory: true, items: [thaw] + lane, visibleLive: lane, visibleControlWidth: 30,
-                    desiredFiltered: ([thaw] + lane).map(\.uniqueIdentifier) + ["H"], unmanagedUIDs: [],
-                    controlUIDs: ControlUIDs(visible: thaw.uniqueIdentifier, hidden: "H", alwaysHidden: nil),
-                    sectionMap: widths.mapValues { _ in MenuBarSection.Name.visible.rawValue }, uidWidths: widths,
-                    trailingLaneItemWidth: 290, collapsedWidthCount: 0, pillShortfall: held.pillShortfall
-                ),
-                controller: controller, screens: [bounds], lastRead: read
+            _ = try Self.overflowPass(
+                manager, controller: controller, reservations: held, arrow: Self.arrow,
+                thaw: thaw, lane: lane, trailingLaneItemWidth: 290, lastRead: read
             )
         }
         #expect(manager.overflowDeficits.parkedLanes[display]?.width == CGFloat(140))
@@ -224,29 +229,13 @@ struct OverflowPillReservationsTests {
         }
 
         func overflow(pills: [MenuBarItem], after seconds: Int, isFreshRead: Bool = true) throws -> [String] {
-            let bounds = CGDisplayBounds(display)
-            let capacity = MenuBarCapacitySnapshot(
-                displayID: display, displayBounds: bounds, notchFrame: nil,
-                applicationMenuFrame: CGRect(x: 0, y: 0, width: 100, height: 30), trailingBoundary: 500, overflowControlBounds: []
-            )
             let now = start.advanced(by: .seconds(seconds))
             let reservations = manager.overflowReservations(pills, on: display, isProfileItem: { _ in false }, now: now)
-            let available = try #require(reservations.room(in: capacity))
-            let lane = [concealed, seated]
-            let widths = Dictionary(uniqueKeysWithValues: ([thaw] + lane).map { ($0.uniqueIdentifier, $0.bounds.width) })
             var read = BarReadRecord()
             if isFreshRead { read.note(.init(hasFreshKnownInventory: true)) }
-            return try manager.planMacOS27Overflow(
-                context: .init(
-                    display: .init(id: display, width: bounds.width), capacity: capacity, referenceBudget: #require(reservations.measuredRoom(in: capacity)),
-                    availableWidth: available, geometricAvailableWidth: available, overflowControlBounds: [],
-                    isNativeOverflowActive: false, usesCacheInventory: true, items: [thaw] + lane, visibleLive: lane, visibleControlWidth: 30,
-                    desiredFiltered: ([thaw] + lane).map(\.uniqueIdentifier) + ["H"], unmanagedUIDs: [],
-                    controlUIDs: ControlUIDs(visible: thaw.uniqueIdentifier, hidden: "H", alwaysHidden: nil),
-                    sectionMap: widths.mapValues { _ in MenuBarSection.Name.visible.rawValue }, uidWidths: widths,
-                    trailingLaneItemWidth: 260, collapsedWidthCount: 0, pillShortfall: reservations.pillShortfall
-                ),
-                controller: controller, screens: [bounds], lastRead: read
+            return try OverflowPillReservationsTests.overflowPass(
+                manager, controller: controller, reservations: reservations, arrow: nil,
+                thaw: thaw, lane: [concealed, seated], trailingLaneItemWidth: 260, lastRead: read
             ).overflowUIDs
         }
     }

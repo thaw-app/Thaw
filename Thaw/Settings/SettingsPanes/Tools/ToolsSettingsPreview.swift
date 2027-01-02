@@ -7,7 +7,6 @@
 
 #if DEBUG
     import SwiftUI
-    import ThawUI
 
     /// Only for the canvas: redirects process-wide defaults before creating the preview's model.
     /// No settings setup runs and the log rotation policy is never sent to the real logger.
@@ -16,39 +15,12 @@
         static let defaultSuiteName = "com.stonerl.Thaw.tools-previews"
 
         static func make(suiteName domain: String = defaultSuiteName) -> ToolsSettings {
-            guard let store = UserDefaults(suiteName: domain) else {
-                preconditionFailure("Could not create the Tools preview preferences")
-            }
-            store.removePersistentDomain(forName: domain)
-            Defaults.store = store
+            PreviewDefaults.use(emptySuite: domain)
             let settings = ToolsSettings()
             // A changed value would otherwise prune the real log folder, or switch the real log on or off.
             settings.sendRotationPolicy = { _ in /* Preview only. */ }
             settings.setLogEnabled = { _ in /* Preview only. */ }
             return settings
-        }
-    }
-
-    /// Gives the Tools rows interactive state and the same form layout they use in Settings.
-    struct ToolsSettingsPreview<Content: View>: View {
-        @State private var settings: ToolsSettings
-        private let content: (ToolsSettings) -> Content
-
-        init(
-            suiteName: String = ToolsPreviewSettings.defaultSuiteName,
-            @ViewBuilder content: @escaping (ToolsSettings) -> Content
-        ) {
-            _settings = State(initialValue: ToolsPreviewSettings.make(suiteName: suiteName))
-            self.content = content
-        }
-
-        var body: some View {
-            ThawForm {
-                ThawSection {
-                    content(settings)
-                }
-            }
-            .frame(width: 680, height: 360)
         }
     }
 

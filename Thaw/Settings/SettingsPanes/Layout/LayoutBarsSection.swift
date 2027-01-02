@@ -9,6 +9,7 @@ import SwiftUI
 import ThawUI
 
 struct LayoutBarsSection: View {
+    @Environment(AppState.self) private var appState
     let itemManager: MenuBarItemManager
     /// The Layout window's selection, shared with its item list.
     var selection: LayoutSelectionModel?
@@ -20,7 +21,11 @@ struct LayoutBarsSection: View {
     var isOutOfRoom = false
     /// Under Native hiding only while editing.
     var isEditable = true
-    /// The items selected across the bars in Settings, which the toolbar under them acts on.
+    /// The edit under Native hiding, whose button and next step share the row above the bars.
+    var nativeEdit: NativeLayoutEdit?
+    /// False for a host with a Done of its own.
+    var ownsDefaultAction = true
+    /// The items selected across the bars in Settings, which the toolbar above them acts on.
     @State private var ownSelection = LayoutSelectionModel(onMultiSelect: { FeatureTips.shared.noteMultiSelect() })
     /// One surface in Settings; the three bars as cards in the Layout window, the Pop Out Editor.
     var arrangement: FoldedMenuBar.Arrangement {
@@ -30,14 +35,19 @@ struct LayoutBarsSection: View {
     var body: some View {
         // A header avoids row clipping 20pt below the card's top edge; no rows means no card obscuring the first bar.
         Section { /* No rows: the bars are the header. */ } header: {
-            // Wrapped, so every item and every section shows without scrolling sideways during a drag.
-            FoldedMenuBar(itemManager: itemManager, arrangement: arrangement, sharedSelection: selection ?? ownSelection, wrapsRows: true, isOutOfRoom: isOutOfRoom, isEditable: isEditable)
-                .onGeometryChange(for: CGFloat.self, of: \.size.height) { onBarsHeightChange?($0) }
-                .textCase(nil)
-                .font(ThawType.body)
-                .foregroundStyle(.primary)
-                // Grouped Form rows stop growing at a fixed width; match the cards in Settings and fill the Layout window, but never set the Form's minimum.
-                .containerRelativeFrame(.horizontal) { width, _ in FormCardWidth.inColumn(width, capped: !isInLayoutWindow) }.frame(minWidth: 0, maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: ThawSpacing.base) {
+                if !isInLayoutWindow {
+                    toolRow
+                }
+                // Wrapped, so every item and every section shows without scrolling sideways during a drag.
+                FoldedMenuBar(itemManager: itemManager, arrangement: arrangement, sharedSelection: selection ?? ownSelection, wrapsRows: true, isOutOfRoom: isOutOfRoom, isEditable: isEditable)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { onBarsHeightChange?($0) }
+                    .textCase(nil)
+                    .font(ThawType.body)
+                    .foregroundStyle(.primary)
+                    // Grouped Form rows stop growing at a fixed width; match the cards in Settings and fill the Layout window, but never set the Form's minimum.
+                    .containerRelativeFrame(.horizontal) { width, _ in FormCardWidth.inColumn(width, capped: !isInLayoutWindow) }.frame(minWidth: 0, maxWidth: .infinity)
+            }
         } footer: {
             if isInLayoutWindow {
                 // The window's toolbar has Capture and the notice; one line keeps the bars close to the list.
@@ -45,14 +55,11 @@ struct LayoutBarsSection: View {
                     .font(ThawType.footnote)
                     .foregroundStyle(ThawInk.supporting)
                     .help(Text(Self.dragHint))
+                    // Keeps its line while locked, so Edit doesn't move the bars.
+                    .opacity(isEditable ? 1 : 0)
+                    .accessibilityHidden(!isEditable)
                     // The same width as the bars, which the form would otherwise centre at its row width.
                     .containerRelativeFrame(.horizontal, alignment: .leading) { width, _ in FormCardWidth.inColumn(width, capped: !isInLayoutWindow) }
-            } else {
-                HiddenItemCaptureFooter(text: Text("Drag items between sections."), more: Self.dragHint, searchAnchor: "layout.captureHiddenItems") {
-                    LayoutPopOutButton()
-                }
-                // The Layout window's item editor acts on its selection, so only Settings gets the toolbar.
-                .layoutSelectionToolbar(ownSelection, isEnabled: isEditable)
             }
         }
         // A selection made while editing would keep its toolbar's moves after Done.
@@ -68,10 +75,57 @@ struct LayoutBarsSection: View {
         }
     }
 
+    /// The hint and the page's actions above the bars, which several selected items swap for their own.
+    private var toolRow: some View {
+        HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.base) {
+            HiddenItemCaptureFooter(more: Self.dragHint, searchAnchor: "layout.captureHiddenItems") {
+                if let nativeEdit {
+                    NativeLayoutEditStatus(edit: nativeEdit, itemManager: itemManager, ownsDefaultAction: ownsDefaultAction)
+                } else if isEditable {
+                    Text("Drag items between sections.")
+                }
+            } leading: {
+                LayoutUndoButtons(history: appState.layoutHistory)
+            } trailing: {
+                LayoutPopOutButton()
+                    .labelStyle(.iconOnly)
+            }
+            // The Layout window's item editor acts on its selection, so only Settings gets the toolbar.
+            .layoutSelectionToolbar(selection ?? ownSelection, isEnabled: isEditable)
+            // Outside the swap: selecting several items mustn't take Done away.
+            if let nativeEdit {
+                NativeLayoutEditButton(edit: nativeEdit, itemManager: itemManager, ownsDefaultAction: ownsDefaultAction)
+                    .foregroundStyle(.primary)
+            }
+        }
+        .textCase(nil)
+        .containerRelativeFrame(.horizontal) { width, _ in FormCardWidth.inColumn(width) }
+        .frame(minWidth: 0, maxWidth: .infinity)
+    }
+
     private static let dragHint: LocalizedStringResource = "Drag items between sections, or ⌥-arrows to move the selected one. ⌘- or ⇧-click selects several. Hold ⌘ Command to drag in the menu bar."
 }
 
-/// Opens the Layout window, beside Capture under the page's editor. Not inside the pop-out itself.
+/// Undo and Redo for the layout, as the Layout window's toolbar has them.
+struct LayoutUndoButtons: View {
+    let history: LayoutUndoState
+    @Environment(\.layoutEditPhase) private var editPhase
+
+    var body: some View {
+        HStack(spacing: ThawSpacing.compact) {
+            Button("Undo", systemImage: "arrow.uturn.backward") { history.undo() }
+                .help(history.undoTitle)
+                .disabled(!editPhase.allowsArranging || !history.canUndo)
+            Button("Redo", systemImage: "arrow.uturn.forward") { history.redo() }
+                .help(history.redoTitle)
+                .disabled(!editPhase.allowsArranging || !history.canRedo)
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.settingsGlass)
+    }
+}
+
+/// Opens the Layout window, beside Capture at the page's editor. Not inside the pop-out itself.
 struct LayoutPopOutButton: View {
     /// What the window is opened for: the Layout editor itself, or the groups, spacers and modules that the
     /// one-bar editor leaves to it.
@@ -93,7 +147,11 @@ struct LayoutPopOutButton: View {
                 guard let screen = MenuBarLayoutEditorPanel.defaultScreen else { return }
                 appState.menuBarManager.layoutEditorPanel.showWindow(on: screen)
             } label: {
-                Text(title)
+                Label {
+                    Text(title)
+                } icon: {
+                    Image(systemName: "arrow.up.forward.square")
+                }
             }
             .buttonStyle(.settingsGlass)
             .help(Text(help))

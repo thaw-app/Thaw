@@ -31,6 +31,11 @@ public final class CardChoices {
         !settings.cards(on: .menuBar).isEmpty
     }
 
+    /// Whether a widget that measures a rate is in the menu bar, as only those have a pace to choose.
+    var hasMenuBarRates: Bool {
+        settings.cards(on: .menuBar).contains(where: \.isRate)
+    }
+
     func setVisibility(_ visibility: CardVisibility, of card: Card) {
         save { try $0.setVisibility(visibility, of: card) }
     }
@@ -88,6 +93,12 @@ public struct CardOptionRows: View {
     }
 
     public var body: some View {
+        if choices.hasMenuBarRates {
+            Picker("Update CPU and network", selection: Binding(get: { choices.settings.isOn(.readsRatesSlowly) }, set: { choices.set(.readsRatesSlowly, $0) })) {
+                Text("Every 2 seconds").tag(false)
+                Text("Every 4 seconds").tag(true)
+            }
+        }
         option(.openOnHover, "Open on hover", detail: "Rest the pointer on a widget in the menu bar to see more. Clicking still opens its menu.")
         option(.peek, "Show changes briefly", detail: "A widget’s panel opens for a moment when the sound, the charger or the connection changes, or a device’s battery runs low.")
         if canAskForAttention {

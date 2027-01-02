@@ -238,17 +238,12 @@ struct SettingsItemsRelayTests {
 @Suite("Settings process item mirror, in the settings process", .serialized, .scratchDefaults)
 @MainActor
 final class SettingsItemsMirrorTests {
-    private let directory = FileManager.default.temporaryDirectory
-        .appending(path: ScratchDefaults.name("SettingsItemsMirrorTests"), directoryHint: .isDirectory)
+    private let folder = ScratchFolder("SettingsItemsMirrorTests")
     private let queue = DispatchQueue(label: "SettingsItemsMirrorTests")
     private var reported = [Demand]()
 
-    isolated deinit {
-        try? FileManager.default.removeItem(at: directory)
-    }
-
     private var store: MenuBarItemImageCacheDiskStore {
-        MenuBarItemImageCacheDiskStore(cachesDirectory: directory, queue: queue)
+        MenuBarItemImageCacheDiskStore(cachesDirectory: folder.url, queue: queue)
     }
 
     private func mirror(_ appState: AppState, showsPane: @escaping (String) -> Bool = { _ in true }) -> SettingsItemsMirror {
@@ -322,7 +317,7 @@ final class SettingsItemsMirrorTests {
         try PropertyListSerialization.data(fromPropertyList: root, format: .binary, options: 0).write(to: url)
         #expect((MenuBarItemImageCacheDiskStore.savedPictures(at: url) == nil) == (ImageCacheFileValidity.appBuild != nil))
         #expect(FileManager.default.fileExists(atPath: url.path))
-        #expect(MenuBarItemImageCacheDiskStore.savedPictures(at: directory.appending(path: "missing")) == nil)
+        #expect(MenuBarItemImageCacheDiskStore.savedPictures(at: folder.url.appending(path: "missing")) == nil)
     }
 
     @Test("Pictures taken while the app still reads its file are named once the file holds them")

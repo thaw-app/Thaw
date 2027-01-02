@@ -32,9 +32,11 @@ Once the item is in Hidden, it stays out of the menu bar until you click Thaw's 
 
 1. Right-click Thaw's icon in the menu bar and choose **Settings…**.
 2. Choose **Layout**.
-3. Drag the item from **Visible** into **Hidden**.
+3. If there is an **Edit** button above the items, click it. Thaw 3 shows it with the Native hiding method.
+4. Drag the item from **Visible** into **Hidden**.
+5. If you clicked **Edit**, click **Done**. The item leaves the menu bar then.
 
-On Thaw 3, Settings opens as one page with no sidebar if you kept Simple Mode. Switch off **Simple Mode** to see **Layout**.
+**Layout** is in the sidebar in Simple Mode too.
 
 ## If something looks wrong
 

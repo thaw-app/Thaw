@@ -474,7 +474,7 @@ enum SimpleModeSample: CaseIterable {
     var kept: String {
         switch self {
         case .general: "Launch at Login"
-        case .layout: "Known macOS 27 limitations"
+        case .layout: "Hide the System & App Protection Override indicator"
         case .visibility: "Hide items again"
         case .appearance: "Separate looks for Light and Dark Mode"
         case .thawBar: "\(Constants.displayName) Bar"

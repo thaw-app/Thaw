@@ -9,20 +9,22 @@ import AppKit
 import SwiftUI
 import ThawUI
 
-/// A line of text with Capture Hidden Items at its end, under the Layout page's bars.
-struct HiddenItemCaptureFooter<Trailing: View>: View {
-    let text: Text
+/// A line of text with Capture Hidden Items at its end, beside the Layout page's editor.
+struct HiddenItemCaptureFooter<Hint: View, Leading: View, Trailing: View>: View {
     /// The rest of the explanation, behind an info button after the text.
     var more: LocalizedStringResource?
     /// Where Settings search lands for the button, on the page that has one.
     var searchAnchor: String?
+    @ViewBuilder var hint: Hint
+    /// What comes before Capture.
+    @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
 
     @State private var isShowingMore = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: ThawSpacing.base) {
-            text
+            hint
                 .font(ThawType.footnote)
                 .foregroundStyle(ThawInk.supporting)
                 .fixedSize(horizontal: false, vertical: true)
@@ -30,6 +32,7 @@ struct HiddenItemCaptureFooter<Trailing: View>: View {
                 moreButton(more)
             }
             Spacer(minLength: ThawSpacing.base)
+            leading
             if let searchAnchor {
                 HiddenItemCaptureButton()
                     .settingsSearchAnchor(searchAnchor)
@@ -56,6 +59,12 @@ struct HiddenItemCaptureFooter<Trailing: View>: View {
         .popover(isPresented: $isShowingMore, arrowEdge: .bottom) {
             SettingsPopoverText(text: more, width: 320)
         }
+    }
+}
+
+extension HiddenItemCaptureFooter where Hint == Text, Leading == EmptyView {
+    init(text: Text, more: LocalizedStringResource? = nil, searchAnchor: String? = nil, @ViewBuilder trailing: () -> Trailing) {
+        self.init(more: more, searchAnchor: searchAnchor, hint: { text }, leading: { EmptyView() }, trailing: trailing)
     }
 }
 

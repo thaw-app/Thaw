@@ -30,13 +30,7 @@ struct ProfileManagerApplyTests {
     /// so the apply's spacing step finds nothing to write.
     private static func makeAppState() throws -> AppState {
         let appState = AppState()
-        let offset = (DisplaySettingsManager.currentSystemSpacing() ?? 16) - 16
-        try #require(
-            appState.spacingManager.isOnDisk(offset: offset),
-            "spacing and padding on disk differ, so an apply would rewrite them"
-        )
-        appState.spacingManager.offset = offset
-        appState.spacingManager.spacingApplyMode = .writeOnly
+        try appState.keepSpacingOnDisk()
         return appState
     }
 

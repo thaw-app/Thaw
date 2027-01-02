@@ -15,8 +15,11 @@ import Testing
 /// Sampled crops land in a folder the test owns; the budgets are process-wide, so each test uses its own owner PID.
 @Suite("Capture diagnostics save sampled crops")
 struct CaptureDiagnosticsRecordingTests {
-    private let directory = FileManager.default.temporaryDirectory
-        .appending(path: ScratchDefaults.name("CaptureDiagnosticsRecordingTests"), directoryHint: .isDirectory)
+    private let folder = ScratchFolder("CaptureDiagnosticsRecordingTests")
+
+    private var directory: URL {
+        folder.url
+    }
 
     private static func item(ownerPID: pid_t) -> MenuBarItem {
         ItemsFixture.item("Item", bundle: "com.example.diagnostics", x: 800, width: 22, windowID: 7778, ownerPID: ownerPID, sourcePID: ownerPID)
@@ -37,7 +40,6 @@ struct CaptureDiagnosticsRecordingTests {
 
     @Test("A cleaned crop is saved as a PNG of its own size, three per item at most")
     func cleanedCropIsSaved() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let item = Self.item(ownerPID: 999_801)
         for _ in 0 ..< 4 {
             CaptureDiagnostics.recordCleaned(Self.image(width: 18, height: 12), item: item, source: "test", isEnabled: true, directory: directory)
@@ -49,7 +51,6 @@ struct CaptureDiagnosticsRecordingTests {
 
     @Test("A raw crop is saved under its own name")
     func rawCropIsSaved() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         CaptureDiagnostics.record(
             Self.image(width: 10, height: 8), item: Self.item(ownerPID: 999_802),
             bounds: CGRect(x: 0, y: 0, width: 10, height: 8), source: "test", isEnabled: true, directory: directory
@@ -61,7 +62,6 @@ struct CaptureDiagnosticsRecordingTests {
 
     @Test("The picture kept for an item is saved once per item and replaced when it changes, whatever earlier crops used up")
     func storedPictureIsKeptPerItem() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let first = Self.item(ownerPID: 999_811)
         let second = Self.item(ownerPID: 999_812)
         // The three early attempts that fill an item's sample slots, as blank crops of a still-hidden item do.
@@ -83,7 +83,6 @@ struct CaptureDiagnosticsRecordingTests {
 
     @Test("A picture kept unchanged is saved for an item that has no file yet, and never replaces one")
     func unchangedPictureFillsOnlyAMissingFile() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let item = Self.item(ownerPID: 999_813)
 
         CaptureDiagnostics.recordStored(Self.image(width: 20, height: 12), item: item, replacing: false, isEnabled: true, directory: directory)
@@ -94,7 +93,6 @@ struct CaptureDiagnosticsRecordingTests {
 
     @Test("Nothing is saved with diagnostics off or for an image larger than a menu bar item")
     func skippedCrops() {
-        defer { try? FileManager.default.removeItem(at: directory) }
         let item = Self.item(ownerPID: 999_803)
         CaptureDiagnostics.recordCleaned(Self.image(width: 10, height: 8), item: item, source: "test", isEnabled: false, directory: directory)
         CaptureDiagnostics.recordCleaned(Self.image(width: 513, height: 8), item: item, source: "test", isEnabled: true, directory: directory)
@@ -107,7 +105,6 @@ struct CaptureDiagnosticsRecordingTests {
 
     @Test("A folder that cannot be made saves nothing and does not throw")
     func uncreatableFolder() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let blocker = directory.appending(path: "blocker", directoryHint: .notDirectory)
         try Data("x".utf8).write(to: blocker)

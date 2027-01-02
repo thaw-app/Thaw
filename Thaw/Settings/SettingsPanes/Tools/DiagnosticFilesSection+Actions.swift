@@ -13,14 +13,7 @@ extension DiagnosticFilesSection {
     /// What the section's buttons reach outside the view. Tests supply their own,
     /// so no panel opens, Finder stays put and no real log is copied.
     struct Actions {
-        var chooseDestination: @MainActor (_ suggestedName: String, _ type: UTType) -> URL? = { suggestedName, type in
-            let panel = NSSavePanel()
-            panel.allowedContentTypes = [type]
-            panel.nameFieldStringValue = suggestedName
-            panel.canCreateDirectories = true
-            guard panel.runModal() == .OK else { return nil }
-            return panel.url
-        }
+        var chooseDestination: @MainActor (_ suggestedName: String, _ type: UTType) -> URL? = FileChoosers.chooseDestination
 
         /// Opens a folder in Finder.
         var open: @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }

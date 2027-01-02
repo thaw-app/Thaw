@@ -75,7 +75,8 @@ final class SettingsHotkeysRelay {
         var profiles: () -> [UUID: Hotkey]
         /// Saves a shortcut for an item the app has no hotkey for yet, and makes that hotkey.
         var bindItem: (String, KeyCombination?) -> Void
-        var isRegistered: (Hotkey) -> Bool = { $0.isEnabled }
+        /// True before the app has asked macOS for the keys, as in the welcome, so a shortcut set there doesn't read as refused.
+        var isRegistered: (Hotkey) -> Bool = { $0.keyCombination != nil && !$0.isRefused }
     }
 
     @ObservationIgnored private let app: App

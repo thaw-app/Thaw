@@ -40,12 +40,12 @@ struct LayoutSettingsPagesRenderTests {
 
     // MARK: Page
 
-    @Test("The Layout page draws its bars with the Pop Out Editor under them, and opens each tab a search result asks for")
+    @Test("The Layout page draws its bars with the Pop Out Editor above them, and opens each tab a search result asks for")
     func layoutPane() async throws {
         let appState = seededAppState()
         let page = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager), appState: appState)
         let texts = await page.texts(once: "Item arrangement")
-        #expect(texts.contains { $0.contains("Known macOS 27 limitations") })
+        #expect(texts.contains { $0.contains("Known macOS 27 limitations") } == HidingMethod.isFullAvailable)
         #expect(texts.contains { $0.contains("Move items that don’t fit into Hidden") })
         let bars = page.views(LayoutBarScrollView.self)
         #expect(!bars.isEmpty && bars.allSatisfy { !$0.hasHorizontalScroller }, "the bars wrap rather than scroll sideways")
@@ -71,7 +71,7 @@ struct LayoutSettingsPagesRenderTests {
         let appState = seededAppState()
         let workshop = page(MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .workshop), appState: appState)
         let workshopTexts = await workshop.texts(once: "Drag an app up onto the menu bar")
-        #expect(workshopTexts.contains { $0.contains("Known macOS 27 limitations") })
+        #expect(workshopTexts.contains { $0.contains("Known macOS 27 limitations") } == HidingMethod.isFullAvailable)
         #expect(!workshopTexts.contains { $0.contains("Menu Bar Items") })
         #expect(!workshopTexts.contains { $0.contains("Drag items between sections") })
         #expect(!workshop.elements(role: .button, label: "Groups, Spacers and Modules").isEmpty)
@@ -112,6 +112,45 @@ struct LayoutSettingsPagesRenderTests {
         let bars = page.views(LayoutBarScrollView.self)
         #expect(!bars.isEmpty && bars.allSatisfy { !$0.hasHorizontalScroller })
         #expect(page.views(LayoutSectionDropZoneView.self).count == bars.count)
+    }
+
+    @Test("Locked bars offer no drag but keep Pop Out Editor, and say how to drag once unlocked", arguments: [false, true])
+    func lockedBars(isEditable: Bool) async {
+        let appState = AppState()
+        appState.itemManager.itemCache[.visible] = [Self.visibleItem]
+        let page = page(ThawForm { LayoutBarsSection(itemManager: appState.itemManager, isEditable: isEditable) }, appState: appState)
+        _ = await page.texts(once: "Visible")
+        #expect(page.shows("Drag items here to hide them.") == isEditable)
+        #expect(page.shows("Drag items between sections.") == isEditable)
+        #expect(!page.elements(role: .button, label: "Pop Out Editor").isEmpty)
+        #expect(!page.elements(role: .button, label: "More about moving items").isEmpty)
+    }
+
+    @Test("Under Native hiding Edit shares the row above the bars, and Done stays while several items are selected")
+    func nativeEditInTheRow() async {
+        let appState = AppState()
+        let items = [MenuBarItem.fixture("One", x: 200), MenuBarItem.fixture("Two", x: 300)]
+        appState.itemManager.itemCache[.visible] = items
+        let edit = NativeLayoutEdit()
+        let selection = LayoutSelectionModel(announce: { _ in })
+        func section(isEditable: Bool) -> some View {
+            ThawForm { LayoutBarsSection(itemManager: appState.itemManager, selection: selection, isEditable: isEditable, nativeEdit: edit) }
+        }
+        let locked = page(section(isEditable: false), appState: appState)
+        let hint = "Choose Edit to move items between sections."
+        #expect(await locked.texts(once: hint).contains(hint))
+        #expect(locked.elements(role: .button, label: "Edit").count == 1)
+        #expect(!locked.shows("Drag items between sections."))
+
+        edit.begin(hold: OverflowArrangingHold())
+        let editing = page(section(isEditable: true), appState: appState)
+        _ = await editing.texts(once: "then choose Done")
+        selection.update(items.map { LayoutSelection.Unit(memberIDs: [$0.uniqueIdentifier], isSelectable: true) }, in: .visible)
+        for item in items {
+            selection.click(item.uniqueIdentifier, in: .visible, kind: .toggle)
+        }
+        #expect(await editing.texts(once: "2 items selected").contains("2 items selected"))
+        #expect(editing.elements(role: .button, label: "Done").count == 1)
     }
 
     @Test("Without the bars, the tabs offer only Options and Spacers")
@@ -157,7 +196,7 @@ struct LayoutSettingsPagesRenderTests {
         #expect(!page.elements(role: .button, label: "Change Image…").isEmpty)
     }
 
-    @Test("The hiding method explains Standard and Native, leaves the page without Full, lists the macOS limitations and sends a failed recovery to Troubleshooting")
+    @Test("The hiding method explains Standard and Native, leaves the page without Full, lists the macOS limitations only with Full, and sends a failed recovery to Troubleshooting")
     func hidingMethod() async throws {
         let appState = AppState()
         let layout = appState.settings.layout
@@ -174,18 +213,15 @@ struct LayoutSettingsPagesRenderTests {
         #expect(page.texts() != before, "choosing Native swaps in its own explanation")
 
         let nativeOnly = self.page(ThawForm { HidingMethodSection(settings: layout, isFullAvailable: false) }, appState: appState)
-        let withoutFull = await nativeOnly.texts(once: "Known macOS 27 limitations")
+        let withoutFull = await nativeOnly.texts(once: "Move items that don’t fit into Hidden")
         #expect(!withoutFull.contains { $0.contains("Hiding method") })
+        #expect(!withoutFull.contains { $0.contains("Known macOS 27 limitations") })
         #expect(withoutFull.contains { $0.contains("Move items that don’t fit into Hidden") })
         #expect(nativeOnly.elements(role: .radioButton, label: full).isEmpty, "no picker offers Full")
 
-        let list = self.page(PlatformLimitationsList(isFullAvailable: true), appState: appState)
+        let list = self.page(PlatformLimitationsList(), appState: appState)
         let limitations = await list.texts(once: "Several items from one app")
         #expect(limitations.contains { $0.contains("with the Full hiding method") })
-        let withoutFullList = self.page(PlatformLimitationsList(isFullAvailable: false), appState: appState)
-        let nativeLimitations = await withoutFullList.texts(once: "Several items from one app")
-        #expect(!nativeLimitations.contains { $0.contains("with the Full hiding method") })
-        #expect(nativeLimitations.contains { $0.contains("The Native hiding method") })
 
         // The notice reads as one button, labelled by its text and its action.
         let pageName = String(localized: SettingsNavigationIdentifier.tools.localized)
@@ -219,6 +255,37 @@ struct LayoutSettingsPagesRenderTests {
         #expect(layout.controlCenterReplacements.isReplaced(.airDrop), "the others stay replaced")
     }
 
+    @Test("The row above the bars takes a layout step back and puts it again, but not while the bars are locked")
+    func undoButtons() async throws {
+        let appState = AppState()
+        let target = NSObject()
+        var isMoved = true
+        func register(_ moved: Bool) {
+            appState.layoutUndo.registerUndo(withTarget: target) { _ in
+                MainActor.assumeIsolated {
+                    isMoved = moved
+                    register(!moved)
+                }
+            }
+        }
+        register(false)
+        let history = appState.layoutHistory
+        history.refresh()
+        #expect(history.canUndo)
+
+        let locked = page(LayoutUndoButtons(history: history).environment(\.layoutEditPhase, .locked), appState: appState)
+        #expect(locked.elements(role: .button, label: "Undo").map(OffscreenAccessibility.isEnabled) == [false])
+
+        let row = page(LayoutUndoButtons(history: history), appState: appState)
+        #expect(row.elements(role: .button, label: "Undo").map(OffscreenAccessibility.isEnabled) == [true])
+        try row.press("Undo")
+        await row.settle { history.canRedo }
+        #expect(!isMoved && history.canRedo)
+        try row.press("Redo")
+        await row.settle { isMoved }
+        #expect(isMoved)
+    }
+
     // MARK: Capture and loading
 
     @Test("The capture footer draws its line and Capture Hidden Items, with and without a search anchor")
@@ -241,34 +308,27 @@ struct LayoutSettingsPagesRenderTests {
         #expect(buttons.count == 2, "one button per footer")
     }
 
-    /// The grant starts false, so the empty bars resolve without a preload, which would read the
-    /// live bar and take pictures of it. It is passed in, so this Mac's real grant plays no part.
-    @Test("Empty bars explain missing dividers, a missing grant, or a failed load")
-    func barsLoadingStates() async {
-        var granted = false
+    /// The load is the test's own, since the app's reads the live bar.
+    @Test("Empty bars explain missing dividers or a failed load, never Screen Recording, and Try Again loads anew")
+    func barsLoadingStates() async throws {
+        var loads = 0
         let appState = AppState()
         let manager = appState.itemManager
         manager.areControlItemsMissing = true
-        let bars = Text(verbatim: "Bars").modifier(LayoutBarsLoading(itemManager: manager) { granted })
+        let bars = Text(verbatim: "Bars").modifier(LayoutBarsLoading(itemManager: manager, loadTimeout: .milliseconds(20)) { loads += 1 })
         let page = page(bars, appState: appState)
         let missing = await page.texts(once: "The section dividers are not on the menu bar yet")
         #expect(missing.contains { $0.contains("is trying to place them") })
 
         manager.areControlItemsMissing = false
-        let denied = await page.texts(once: "Screen Recording")
-        #expect(denied.contains { $0.contains("Couldn’t load menu bar items") })
-        #expect(denied.contains { $0.contains("Privacy & Security") })
+        let failed = await page.texts(once: "Couldn’t load menu bar items")
+        #expect(failed.contains { $0.contains("Couldn’t load menu bar items") })
+        #expect(!failed.contains { $0.contains("Screen Recording") }, "pictures need it, the list doesn't")
+        #expect(loads == 1)
 
-        // With the grant, the same deadline means the load failed. The dividers go and come back
-        // only so the overlay draws again and reads the grant, which nothing observes.
-        granted = true
-        manager.areControlItemsMissing = true
-        _ = await page.texts(once: "The section dividers are not on the menu bar yet")
-        manager.areControlItemsMissing = false
-        let failed = await page.texts(once: "Close and reopen this window to try again")
-        // texts(once:) returns what shows at its timeout, so the caption itself is the check.
-        #expect(failed.contains { $0.contains("Close and reopen this window to try again") })
-        #expect(!failed.contains { $0.contains("Privacy & Security") }, "the failed load, not the missing grant")
+        try page.press("Try Again")
+        await page.settle { loads == 2 }
+        #expect(loads == 2)
 
         manager.itemCache[.visible] = [Self.visibleItem]
         await page.settle { !page.texts().contains { $0.contains("Couldn’t load menu bar items") } }
@@ -291,6 +351,26 @@ struct LayoutSettingsPagesRenderTests {
         let page = page(ThawForm { MenuBarLayoutGroupsSection() }, appState: appState)
         let texts = await page.texts(once: "No item groups")
         #expect(texts.contains { $0.contains("No item groups") })
+    }
+
+    @Test("Return in an untouched name field keeps the group's name, and an emptied field clears it")
+    func groupNameSubmit() async throws {
+        let appState = seededAppState()
+        let manager = appState.itemGroupManager
+        _ = try #require(manager.createGroup(name: "Work", items: [Self.visibleItem, Self.hiddenItem]))
+        let page = page(ThawForm { MenuBarLayoutGroupsSection() }, appState: appState)
+        _ = await page.texts(once: "Groups always move and hide together")
+        let field = try #require(page.views(NSTextField.self).first { $0.isEditable })
+
+        page.submit(field)
+        await page.settle(within: .milliseconds(200)) { manager.groupSet.groups.first?.name != "Work" }
+        #expect(manager.groupSet.groups.first?.name == "Work")
+
+        page.type("", into: field)
+        page.submit(field)
+        await page.settle { manager.groupSet.groups.first?.name == nil }
+        #expect(manager.groupSet.groups.count == 1)
+        #expect(manager.groupSet.groups.first?.name == nil)
     }
 
     @Test("A group lists its members, renames, collapses, drops a member and ungroups")
