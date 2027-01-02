@@ -24,6 +24,284 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.1.0] - 2027-01-04
+
+**macOS 27 only · Build 148**
+
+Thaw 3.1 turns Simple Mode back into classic Thaw, adds a pane and a sidebar you open from Thaw's icon, and lets you put your own items in the menu bar. With Native hiding, a full menu bar keeps the order you gave it, and what doesn't fit waits in the Thaw Bar.
+
+Your settings, profiles and hiding method carry over from Thaw 3.0. A right click on Thaw's icon keeps opening the menu until you choose the pane in Settings › General.
+
+> [!WARNING]
+> Some of Thaw isn't translated yet and shows in English. You can help translate it on [Crowdin](https://crowdin.com/project/thaw).
+
+### New
+
+#### Simple Mode
+
+- Simple Mode brings back classic Thaw: hiding, Layout, Appearance, the Thaw Bar and shortcuts in the full window's sidebar, with fewer pages and options.
+- All Settings in the toolbar leaves Simple Mode for every page and option, including profiles, scripts, triggers, widgets and modules.
+- If you only want to hide menu bar items, [Punkto](https://www.getthaw.app/punkto) is Thaw at its smallest. It replaces Reduced mode and the one-page Simple Mode of earlier versions. Reduced mode is deprecated and goes in a later release; Try Punkto… in its menu opens Punkto's page.
+
+#### Right-click pane and sidebar
+
+- Right-clicking Thaw's icon can open a pane with your menu bar's apps by section, as a list or as icons. Click an app or press Return to open its item, or drag apps between sections or into a new order.
+- The pane can open as a sidebar down the edge of the screen, and a pin keeps it open while you work in other apps.
+- Type in the pane to filter its apps by name, including names you gave items. The sidebar has a search field, and Return opens the app you found.
+- Undo or ⌘Z takes back a move in the pane.
+- In the sidebar, select several apps to show or hide them all at once or move them to Always Hidden.
+- The sidebar lists hidden apps with a Dock badge first, under Needs Attention, and a click opens them.
+- In the sidebar, click a section's header to fold it. While you drag, it opens folded sections, lights up the ones the apps can go to and makes room where they'll land.
+- The sidebar shows your active profile with a menu to switch profiles, and has switches to swap shown and hidden items and to turn Zen Mode on and off.
+- Right-click in Settings › General chooses whether a right click on Thaw's icon opens its menu or the pane. If you're updating, it keeps opening the menu until you choose the pane.
+
+#### Layout
+
+- With Native hiding, Layout has an Edit button. The bars stay as they are until you press it. While you edit, nothing is hidden or moved under the pointer and Layout does not warn that the menu bar is out of room, so you can drag freely; Done saves the order and, when “Move items that don’t fit into Hidden” is on, moves what does not fit into the Thaw Bar. By @mackid1993.
+- The menu bar can keep your Hidden items in view on the left, after the front app’s menus. Turn it on in Layout, under Options.
+- In Layout, Forget Item removes an item its app no longer has, and Undo brings it back. By @mackid1993.
+- You can rearrange the items inside a group in Layout by dragging one over the others, with Shift-Option-Left Arrow and Shift-Option-Right Arrow, or from VoiceOver's actions menu. Dragging an item out of its group still moves the whole group. By @mackid1993.
+- With Native hiding, right-click an item or group while editing Layout, or Option-right-click it in the Thaw Bar, and choose Hide When There’s No Room to have that app leave first when the menu bar is full. It needs “Move items that don’t fit into Hidden” to be on. It is not listed in the Thaw Bar while it is gone, and comes back when there is room. By @mackid1993.
+- Layout has Capture hidden items automatically, which takes the pictures your hidden items are missing while you're away from your Mac. Suggested by @jgordon00 in [#1890](https://github.com/orgs/thaw-app/discussions/1890).
+- Layout has a switch that hides the System & App Protection Override indicator. It needs access to one file you pick, or Full Disk Access. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- The Game Mode icon can be hidden with the Native hiding method. Requested by mrleblanc101 on Discord.
+- Removing a spacer or ungrouping a group on the Layout page offers Undo for a few seconds.
+
+#### Groups, spacers and your own items
+
+- Settings › Layout › Your Items adds up to four menu bar items of your own. Each opens an app, a file or folder, a link or a Shortcut, or shows a menu of them.
+- An item that opens an app can show that app's Dock badge, such as unread mail.
+- A group shown as a folder can be kept in Hidden: drag its icon to the place you want in Hidden in Settings › Layout. Click it in the Thaw Bar and its items open underneath, while the Thaw Bar stays open. Until then they wait in Always Hidden, if you use that section. The folder shows the badges of the apps in it as one. On a Mac with a display where Hidden opens in the menu bar, the folder keeps its menu bar icon too. Suggested by @MattyB95 in [#1960](https://github.com/orgs/thaw-app/discussions/1960).
+- Profiles remember which groups are folders, how they look and whether they are in Hidden.
+- Turning a folder on or off in the Groups tab can be undone.
+- A group folder's icon can be one of Thaw's icons or an image you pick, and a picked image can follow the menu bar's light or dark look. Suggested by @p3P4 in [#1880](https://github.com/thaw-app/Thaw/issues/1880).
+- In Settings › Layout › Spacers, a spacer can show a line, dot, slash, star, diamond or heart instead of an empty gap, in its own color or the menu bar's.
+- A spacer can show your own text: choose Text as its mark in Settings › Layout › Spacers.
+
+#### Thaw Bar
+
+- The Thaw Bar has two more arrangements: Split gives each group its own piece of the bar, and List shows each item's name in a row.
+- The Thaw Bar can show each item's name below its icon, set for each display with Show names below icons in Settings › Thaw Bar. Suggested by @Ofenbank in [#1973](https://github.com/thaw-app/Thaw/issues/1973).
+- The Thaw Bar can open in the menu bar itself, in place of the front app's menus: choose In the menu bar, on the left as its Location.
+- You can rearrange items in the Thaw Bar by Command-dragging them, as on the menu bar. A Command-click still opens the item. In a bar opened with a shortcut, Option or Command-Option with an arrow key moves the highlighted item, and VoiceOver has the moves in its actions menu. By @mackid1993.
+- Hovering an item in the Thaw Bar or on Layout's bars names which of its app's items it is, such as iStat Menus: CPU, from the tooltip the app set on it. A name you gave the item still wins. By @mackid1993.
+- With Native hiding on macOS 27, hidden items that keep changing, such as iStat Menus' readouts, stay up to date in the Thaw Bar and its folders, refreshed when it opens and about once a minute while it stays open. By @mackid1993.
+- An app you approved can show your hidden items in the Thaw Bar's place, such as Droppy in the notch. Turn on “Show hidden items in an approved app” in Thaw Bar settings, under All Displays.
+- The Thaw Bar's Item size goes up to 200%, for large displays. Suggested by @Ofenbank in [#1887](https://github.com/thaw-app/Thaw/issues/1887).
+
+#### Menu bar look and icons
+
+- When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on Thaw's icon, and the Thaw Bar and the pane show the badge on that app's items. The option is in Settings › General. Its wording was suggested by benji and Mr. Peanutbutter on Discord.
+- Thaw's icon animates when you show or hide items.
+- Settings › General has icon packs: add a folder or images once, then pick them wherever you choose an icon for the menu bar.
+- The menu bar look can add a beam of light that circles the Thaw Bar and the search field while they're open, and runs along the menu bar while hidden items show.
+- The menu bar's look can show only while a window touches the menu bar, and stay clear otherwise. Turn on “Only when a window touches the menu bar” in Appearance, under Advanced.
+- With the Split menu bar shape, a supported window manager's workspace bar that sits in the menu bar gets its own pill when there is room for one.
+- Scroll over the Sound item in the menu bar to change the volume, and middle-click it to mute. Turn it on in Visibility, under On scroll.
+- The Time Machine replacement shows your latest backup at the top of its menu.
+
+#### Search and Shortcuts
+
+- Right-click a search result for its actions, including Rename…, and to see the section it's in. Search also finds an item you renamed by its old name.
+- ⌘Z in search takes back the moves you made since it opened.
+- Settings search finds settings by words in your language once they're translated, and offers to turn on a module that's off when it finds one of its features.
+- Shortcuts has actions to set Zen Mode on or off, search menu bar items, toggle the Thaw Bar and get the active profile.
+
+#### Settings
+
+- Settings › Troubleshooting can export your settings and profiles to a file and import them on this Mac or another. Suggested by @AuthorProxy in [#1590](https://github.com/thaw-app/Thaw/issues/1590).
+- Settings › Troubleshooting starts from what you see, such as a missing icon, checks the likely causes and offers the fix that fits.
+- Troubleshooting has a Find Removed Apps tool. It lists the apps macOS still keeps in Control Center's menu bar app list after they were deleted and removes the ones you leave checked. Apps it could not check start unchecked. Apple's items and Thaw are never listed. Thaw backs up the list first, then restarts Control Center and the menu bar. By @mackid1993.
+- Settings › Shortcuts filters by name, by keys such as ⌥S or “option s”, or by whether a shortcut is assigned, and marks two shortcuts that use the same keys.
+- A line under a shortcut says when macOS refused its keys or something else uses them, such as another Thaw shortcut, macOS or Copy. Use Only Here takes the keys from the other Thaw shortcut.
+- Settings › Profiles says which profile is active and why, such as your Focus or this Space, and lists the rules that apply where the menu bar is now.
+- Settings › Visibility and the pane say why Zen Mode is on, such as a shared screen or the camera, and Turn Off for Now keeps it off until that ends.
+- Settings › Displays sums up what each display does, copies one display's settings to another and compares two displays.
+- Settings › Appearance says which look you're editing, undoes changes and copies Light Mode's look to Dark Mode.
+- Settings › Modules lists what Thaw does on its own, such as applying a profile when a display becomes active, and what it did recently.
+- What's New links to a page on the website that lists what Thaw can access.
+
+### Changed
+
+- New installs hide with Native on every macOS 27 version. If you're updating, Thaw keeps the hiding method you had.
+- On macOS 27.4 and later, Settings › Layout › Options no longer shows Hiding method, since Native is the only one there, and its options are in fewer groups.
+- Text size in Settings › General, from Small to Extra Large, replaces the app zoom, and every Thaw window follows it.
+- Settings › General lists what a click, double-click, Option-click and right-click on Thaw's icon do in one place, beside an icon you can try them on.
+- Thaw's Sound panel is laid out like Apple's, shows the battery of your AirPods and their case, and opens AirPods settings.
+- The Thaw Bar and search ease in from where they open, the notch details grow from the notch, and each closes back the way it came.
+- The highlight in the Thaw Bar slides from icon to icon.
+- Showing and hiding items in quick succession changes the message under the menu bar in place.
+- While you record a shortcut, the keys you hold show as key caps.
+- Icons you drag on the Layout page cast a shadow while you hold them.
+- Capture Hidden Items shows a check when it's done.
+- Switching tabs on the Layout page brings the new tab in from its side.
+- The line under the Layout page's bars is shorter, with the rest behind an info button, and Capture Hidden Items stands out when pictures are missing.
+- Settings › Thaw Bar picks the display from the same picture as Displays, and When opened by a shortcut is now under All Displays.
+- Settings › Profiles names the selected profile in each section, and keeps replacing a profile apart from applying it.
+- Settings › Privacy has a button that opens the website page on what Thaw can access.
+- The welcome screens offer the same update choices as Settings: Off, Check only, or Check and download.
+- In Appearance, Round screen corners is under Advanced.
+- New settings, and the pages they are on, have a New tag in Settings.
+- Settings shows fewer warnings.
+- In Simple Mode, Settings runs in its own process, as it already did with Simple Mode off, so closing it frees its memory. Layout still runs in Thaw itself.
+- Thaw uses less processor time while the menu bar is idle and while the Thaw Bar is open.
+- Thaw checks for Dock badges and Mission Control less often while nothing changes, to use less CPU.
+- An app that shows Thaw's hidden items can now fetch only the pictures that changed, so Thaw does less work each time one does.
+
+### Fixed
+
+#### Order and a full menu bar
+
+- With Native hiding, clicking a hidden item in the Thaw Bar opens its menu on a nearly full menu bar, including when macOS puts the item behind its overflow arrow. By @EncodeTS in [#1920](https://github.com/thaw-app/Thaw/pull/1920).
+- Fixed running menu bar items folded behind macOS's native overflow arrow disappearing from Layout on macOS 27. By @EncodeTS in [#1927](https://github.com/thaw-app/Thaw/pull/1927).
+- With Native hiding, an app you show appears on its section's side of Thaw's icon, from the Thaw Bar too. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- With Native hiding, moving an item to Hidden or Always Hidden in Layout no longer moves other sections' icons or Thaw's own. By @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- Fixed clicking hidden items from the Thaw Bar on a notched display with multiple Spaces or an external monitor failing to expand native overflow and open the item's menu on macOS 27.3.
+- Fixed items dragged back to Visible returning to Hidden after a wide menu bar item fails to fit beside the notch on macOS 27. By @EncodeTS in [#1944](https://github.com/thaw-app/Thaw/pull/1944).
+- An app and the helper app inside it, which macOS can only hide together, now move, show and hide together, so neither icon goes missing. Reported by @mrtomatwo in [#1971](https://github.com/thaw-app/Thaw/issues/1971).
+- Thaw waits to move visible items back into place when the Hidden divider is on the wrong side of Thaw’s icon on the same display. By @oops-ai.
+- Live Activities and recording indicators no longer appear in Layout or in the saved order. They still take room on the menu bar, so Thaw hides other items to make space for them. By @mackid1993.
+- With Native hiding, the order you set in Layout is no longer replaced by the menu bar's own order when macOS does not take it, so a group such as iStat Menus keeps the order you gave it. A Command-drag on the menu bar still sets the order, and macOS moving items around later no longer replaces it. By @mackid1993.
+- With Native hiding, a group of items, from one app or one you made, keeps its order when the menu bar is full and it moves to the Thaw Bar, and when it comes back. The Thaw Bar and Layout list it in that order, and a new order you give it there holds on the menu bar. By @mackid1993.
+- With Native hiding, Thaw remembers how wide each hidden item is across a relaunch, so it no longer brings back an item that has no room on a full menu bar. By @mackid1993.
+- With Native hiding, items no longer flip between the menu bar and the Thaw Bar every few seconds while a Live Activity such as a timer is showing. By @mackid1993.
+- With Native hiding, macOS's overflow arrow no longer stays up after Thaw starts on a full menu bar. By @mackid1993.
+- With Native hiding, an app with several menu bar items now moves to the Thaw Bar whole when the menu bar is full, even when macOS has already folded some of its items behind its overflow arrow. By @mackid1993.
+- With Native hiding, when the menu bar is full, Thaw hides enough items that macOS no longer folds one behind its overflow arrow. By @mackid1993.
+- On macOS 27, when macOS's overflow arrow stays up, Thaw reads the menu bar again within seconds and makes room, instead of waiting for something else to change. By @mackid1993.
+- With Native hiding, an app that comes back from the Thaw Bar when the menu bar has room again, as after you end a timer, takes the places you gave it in Layout. Its items could come back out of order and on both sides of Thaw's icon. By @mackid1993.
+- On macOS 27, items moved to the Thaw Bar because the menu bar was full come back on their own once there is room again, instead of staying there until the display changes. Thaw measures the free room on the menu bar first, so they no longer come back while it is still full and bring macOS's overflow arrow back. By @mackid1993.
+- With Native hiding, opening an app with several menu bar items from the Thaw Bar again right after closing it no longer brings back macOS's overflow arrow. By @mackid1993.
+- With Native hiding on macOS 27, an app that does not fit keeps its own pictures in Layout and the Thaw Bar instead of its app icon. Thaw keeps the app on the menu bar until it has a picture of each of its items, then moves it to the Thaw Bar, and keeps those pictures across relaunches and updates. By @mackid1993.
+- With Native hiding, the Thaw Bar lists every item of an app that does not fit on the menu bar, in the order you saved, instead of only the items Thaw last read, in their old places. By @mackid1993.
+- Layout lists every item you placed whose app is running, including items macOS folded behind its overflow arrow and stopped reporting, Apple's among them while macOS's overflow arrow is up. They show their last picture or their app's icon and can be dragged like any other, and the order you give them holds when they come back to the menu bar. By @mackid1993.
+- With Native hiding, an item that Thaw once read twice while its app was being shown no longer stays in the Thaw Bar and Layout as a second copy. By @mackid1993.
+- With Native hiding, an app you keep in Visible that did not fit now comes out left of Thaw's icon when you open it from the Thaw Bar, a group whole, like any hidden item. It takes the place you gave it again once there is room for it. By @mackid1993.
+- Items hidden because the menu bar was full come back after a Live Activity ends.
+- Icons of an app that shows several, such as CodexBar, keep the order you drag them into. Reported by @fangerya in [#2045](https://github.com/thaw-app/Thaw/issues/2045).
+- When the menu bar is full on a Mac with a notch, a new item no longer stays visible beside a group of new items that was moved out, which left a gap in the order. By @elior-esh.
+- Layout keeps Control Center and the Clock at the end of Visible when another item moves there.
+- Changing displays no longer mixes up the order of visible items. By @EncodeTS.
+- LinearMouse stays in the section you put it in when the battery level it shows changes. Reported by @MeteorSkyOne in [#2059](https://github.com/thaw-app/Thaw/issues/2059).
+- Visible icons no longer jump back and forth after Thaw puts a divider back in place. By @EncodeTS.
+- Raycast's weather item keeps one place when the temperature changes, and temperatures already saved as separate items collapse back to that one item. By @krxshp.
+- An item that couldn't move to its place is tried again, instead of being left alone until a relaunch. By @krxshp.
+
+#### Thaw Bar and hidden items
+
+- When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order. By @krxshp.
+- The Thaw Bar page says when Thaw opened the Thaw Bar because hidden items didn't fit, instead of calling it off. Visibility shows where hidden items appear as two pictures. Reported by @lumamaluma in [#1874](https://github.com/thaw-app/Thaw/issues/1874).
+- Clicking an icon revealed by the menu bar's overflow arrows no longer opens the Thaw Bar on top of the icon's menu. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
+- Clicking the Apple menu as the Thaw Bar opens or closes no longer leaves you unable to type in other apps or on the lock screen. Reported by @ilazycat in [#1972](https://github.com/thaw-app/Thaw/issues/1972).
+- Hidden menu bar items now keep their captured icons more reliably after restarting Thaw. By @EncodeTS in [#1967](https://github.com/thaw-app/Thaw/pull/1967).
+- Thaw no longer stops responding for a few seconds when another app asks it for its item pictures.
+- Moving through the Thaw Bar with the arrow keys keeps the highlighted item in view, and up and down stay in the same column of a grid.
+- Hidden menu bar items of programs that aren't packaged as an app no longer go missing after you restart the program or Thaw.
+- Opening a hidden item while macOS is slow to show it no longer leaves the menu bar stuck over full-screen apps.
+- ⌘-dragging Thaw's icon to the left, past the Hidden section's edge, no longer moves visible items to Hidden. Reported by @flwrenn in [#1976](https://github.com/thaw-app/Thaw/issues/1976).
+- Double-clicking empty menu bar space while your hidden items are open now shows the Always Hidden ones instead of only closing the section.
+- An item another app keeps shown through a `thaw://` link now hides when that app lets go of it.
+- Thaw hides items again when an app such as Crisp leaves a fully transparent panel under the menu bar. By @xialu4820723.
+- Capture Hidden Items replaces a picture that has a strip of the icon beside it at its left edge. If the strip is faint, hold Option for Retake All Pictures. Thaw kept the old picture either way. By @oenderg.
+- Opening an item from the Thaw Bar no longer leaves that app's tooltip stuck on screen until you click the item again. By @mackid1993.
+- An item whose app runs in two copies, such as one for its settings, opens from the Thaw Bar. By @mackid1993.
+- With Native hiding, the pictures of an app's items that Thaw has not read lately, such as three of iStat Menus' readouts, stay in the Thaw Bar instead of dropping back to the app icon until the app publishes them again. By @mackid1993.
+- With Native hiding, an item opened from the Thaw Bar opens what a click on the menu bar opens. Dropbox showed its menu instead of its window. By @mackid1993.
+- The first time the Thaw Bar opens after launch, its icons no longer start out black on a dark menu bar. By @mackid1993.
+- [OpenChamber](https://github.com/openchamber/openchamber) is no longer listed twice in Layout and the Thaw Bar after it shows a count of waiting approvals or errors. By @oenderg.
+- Now Playing keeps its cover art in Settings › Layout and the Thaw Bar when the art has little color, instead of showing a solid square.
+- Thaw recognizes when a second click closes a hidden item's menu even if a submenu disappeared just before the click. By @Matlockhole.
+- Buttons in an expanded Live Activity work where they overlap the menu bar while Click shows hidden items. Reported by @avocadoattack in [#2032](https://github.com/thaw-app/Thaw/issues/2032).
+- Show on hover and menu bar tooltips work when you control the Mac through Screen Sharing. Reported by @Yell0whead in [#2040](https://github.com/thaw-app/Thaw/issues/2040). By @gagan-baghel.
+- When macOS stops answering a screen capture, Thaw waits before trying again and says so in Layout.
+- Thaw pauses screenshots if one gets stuck, even if you close the panel that requested it. By @krxshp.
+- With more than one display, the Thaw Bar opens under Thaw's icon instead of at the right edge when macOS reports the icon's place on another display. By @AliBilen123.
+- The Thaw Bar opens under Thaw's icon right after you move the icon, instead of where it was before. By @AliBilen123.
+- After a display change, the Swap Bar stays centred under the status items. By @krxshp.
+
+#### Menu bar look and clicks
+
+- Thaw's icon no longer stays in the Dock when you switch apps after hiding the front app's menus. Reported by @JtMotoX in [#2140](https://github.com/thaw-app/Thaw/issues/2140).
+- The Edge glass effect sits behind application menu text on desktop Spaces. By @krxshp.
+- On macOS 27.3, clicks on menus and status items no longer go missing when Thaw styles the menu bar. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
+- When you switch apps, the menu background follows the visible titles and Thaw no longer opens the previous app's menu. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
+- The menu background fits the visible icons as the overflow arrows open and close and privacy indicators come and go. By @jon-hotaisle in [#1931](https://github.com/thaw-app/Thaw/pull/1931).
+- The menu bar background stays visible while you Command-drag an icon. By @jon-hotaisle in [#1940](https://github.com/thaw-app/Thaw/pull/1940).
+- With Screen Recording access, Thaw shows the icon when macOS leaves the drag image blank, even on repeated drags with Command held down. By @jon-hotaisle in [#1940](https://github.com/thaw-app/Thaw/pull/1940).
+- Switching Spaces no longer briefly clears the menu bar appearance while repositioning its overlay. Reported by @ahydronous in [#2101](https://github.com/thaw-app/Thaw/issues/2101). By @krxshp.
+- Menu bar item names no longer appear if the pointer leaves the item during the tooltip delay. Reported by @dgrenier in [#2115](https://github.com/thaw-app/Thaw/issues/2115). By @krxshp.
+- The message under the menu bar no longer cuts off its last letters.
+- On Macs with a notch, Thaw's handling of clicks on app menus and the overflow arrows no longer makes key presses, right clicks and other mouse buttons wait for Thaw.
+- Switching to an app that is slow to answer no longer holds Thaw up while it measures that app's menus.
+- In right-to-left languages, the arrow between menu names now points the right way.
+- Dragging windows and selecting text no longer stutters while Thaw is busy. Reported by @LoneFireBlossom in [#2108](https://github.com/thaw-app/Thaw/issues/2108).
+
+#### Layout
+
+- Layout's list of known macOS 27 limitations says how to make the System & App Protection Override indicator hideable. Reported by @volcbs in [#1918](https://github.com/thaw-app/Thaw/issues/1918), added by @mackid1993 in [#1929](https://github.com/thaw-app/Thaw/pull/1929).
+- A hidden app no longer stays listed twice when its menu bar item gets a real name in place of a generic one, or only the capitals in its name change. Reported by @EncodeTS in [#1966](https://github.com/thaw-app/Thaw/issues/1966).
+- Layout no longer offers to hide AV Controls, the camera and microphone indicator, which macOS keeps shown. Reported by @mapoftheisland in [#1965](https://github.com/thaw-app/Thaw/issues/1965).
+- Settings › Layout no longer uses more and more memory the longer it stays open.
+- Layout no longer shows an app as running after its last copy quits.
+- Undo and Redo in Layout turn off after you apply a profile or reset all settings, when there is nothing left to undo. By @berkguneey.
+- Checkboxes in Layout’s list respond again after a drag down them is interrupted, such as by a right-click. By @berkguneey.
+- When Native hiding can't hide an app, Layout now names other programs listed for its Menu Bar switch. By @krxshp.
+- A hidden app no longer shows twice in Layout after it updates.
+
+#### Modules, alerts and Thaw's own items
+
+- Siri can see the app you're using again while Thaw runs, instead of only Thaw. Reported by @Mudflapper in [#1434](https://github.com/thaw-app/Thaw/issues/1434).
+- The microphone alert and Zen Mode no longer react when macOS listens for a moment as a notification sound plays. Reported by @philsnow in [#2116](https://github.com/thaw-app/Thaw/issues/2116).
+- Module windows, such as Scripts and Triggers, no longer open on their own when Thaw restarts itself, as it can just after you log in.
+- Reset Triggers no longer brings back old rules on the next launch if Thaw’s settings were unavailable during the reset. By @krxshp.
+- Scripts now imports global scripts on a later launch if it couldn’t read Thaw’s settings the first time. By @krxshp.
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes. By @krxshp.
+- Triggers ignores duplicate replies when refreshing the list of menu bar items, so a late error can’t replace a successful result. By @krxshp.
+- Triggers reports when Thaw does not answer a menu bar item refresh. You can retry without losing the last list. By @krxshp.
+- Another app can no longer make Thaw skip your profile scripts by claiming the Scripts module is ready when it isn’t running.
+- The icon-change trigger can show Thaw Time Machine when a backup starts while the icon is hidden. By @oops-ai.
+- Back Up Now in Thaw's Time Machine icon starts a backup even when the last one is recent. Reported by @Yell0whead in [#2010](https://github.com/thaw-app/Thaw/issues/2010). By @gagan-baghel.
+- Turning one of Thaw's own items, such as the Space indicator, off and on again before it has started can no longer crash Thaw later. By @mackid1993.
+- The Sound item and its panel show the right icon for each AirPods model.
+- The Sound panel no longer lists devices that macOS can't play sound through by default.
+- The volume slider in the Sound panel no longer lags with Bluetooth headphones.
+- The Sound, Wi-Fi and Bluetooth panels no longer show dark square edges behind their rounded corners.
+- The Sound, Wi-Fi and Bluetooth panels follow the menu bar's light or dark look, like Apple's.
+- Thaw's own items, such as Desktop and Sound, hide together with the other hidden items instead of just before them.
+
+#### Settings and the rest
+
+- Finding a setting in Settings search that another setting hides now opens that setting and says what to turn on.
+- Going through the welcome screens again keeps your update choice.
+- Closing Settings with VoiceOver, or another app that uses Accessibility, no longer quits Thaw. By @mackid1993.
+- Thaw now says when it runs from outside the Applications folder, which can keep its icon off the menu bar. General, Layout and Troubleshooting name the cause and how to fix it. Reported by @davidcelis in [#1699](https://github.com/thaw-app/Thaw/issues/1699).
+- Thaw no longer shows Control Center App List as allowed when macOS still refuses to read the file you chose, and no longer opens a second file window over the first. By @fkkonkr539.
+- From macOS 27.3, asking for access opens System Settings and shows the steps to add Thaw there.
+- Settings opens again when its process is shutting down or fails to start.
+- Closing Settings always ends its process, which could stay open and keep its memory.
+- Thaw's memory no longer grows as you show and hide items.
+- `thawctl` rejects a second setting key or value so it can’t silently change the wrong setting. By @krxshp.
+- `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command. By @krxshp.
+- Moving a menu bar item through a `thaw://` link is confirmed sooner when the move is already done. By @Matlockhole.
+
+### Thanks
+
+- @mackid1993 made Native hiding keep your order on a full menu bar, added Edit and Done in Layout, rearranging in the Thaw Bar and Find Removed Apps, and fixed several crashes.
+- @krxshp fixed tooltips, switching Spaces, Triggers, Scripts, screen captures and `thawctl`, and split large parts of the code into smaller ones that can be tested.
+- @EncodeTS made hidden items open on a nearly full menu bar and across displays, and kept captured icons after a restart.
+- @jon-hotaisle kept clicks and the menu background in step with the menus on macOS 27.3.
+- @MattyB95 made folders work in Hidden and open from the Thaw Bar.
+- @oenderg fixed stuck menu bars and old pictures, and kept OpenChamber as one item.
+- @AliBilen123 made the Thaw Bar open under Thaw's icon.
+- @Matlockhole, @gagan-baghel, @oops-ai, @berkguneey, @arcaartem, @fkkonkr539 and @xialu4820723 sent fixes for menus, Screen Sharing, Time Machine, Layout, clicks beside the notch, permissions and hiding again.
+- @elior-esh fixed wide groups beside the notch and brought more tests under SwiftLint.
+- @yatping and @kmshiii added previews for Settings pages.
+- @pybash1 and @stephenturner improved Punkto.
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Loth Gabor into Hungarian, by Andrea Bruno (bruand81) into Italian, by Hideaki KAGAWA (ChadaStar) and Ryuichi Arafune into Japanese, by Sergio Suárez into Spanish, by shiQi (smile7pc) into Simplified and Traditional Chinese, by GY33 and Calvin Walker (aslindon) into Simplified Chinese, by miguel-del-Quebec and st-thomas-real into French, and by Roland Schütz and Chris-Toffi into German.
+
+Thank you as well to everyone who tested the alphas, betas and release candidates and reported what went wrong.
+
 ## [3.1.0-rc.5] - 2027-01-02
 
 **macOS 27 only · Build 147**

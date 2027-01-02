@@ -29,6 +29,17 @@ struct OverlayLevelTests {
         #expect(level.rawValue == statusLevel - 1)
     }
 
+    @Test("An Edge overlay stays over the menu bar instead of dropping below it")
+    @MainActor
+    func edgeOverlayKeepsItsPlace() throws {
+        let screen = try #require(NSScreen.screens.first)
+        let panel = MenuBarOverlayPanel(appState: AppState(), owningScreen: screen)
+        defer { panel.close() }
+        panel.level = MenuBarOverlayPanel.overlayLevel(hasAppearance: true, isFullscreenSpace: false, usesEdgeGlass: true)
+        let bar = CGRect(x: screen.frame.minX, y: screen.frame.maxY - 35, width: screen.frame.width, height: 35)
+        #expect(panel.constrainFrameRect(bar, to: screen) == bar)
+    }
+
     @Test("Edge glass stays below the app menu and status items", arguments: [false, true])
     func edgeGlassLevel(isFullscreenSpace: Bool) {
         let level = MenuBarOverlayPanel.overlayLevel(
