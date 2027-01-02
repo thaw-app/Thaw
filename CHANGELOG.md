@@ -24,16 +24,7 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
-### Changed
-
-- Reduced mode is gone. [Punkto](https://www.getthaw.app/punkto) replaces it and can bring over the apps you chose. If you still use it, Thaw says so once when it opens.
-- The hidden `enableRevealMotion` and `enableLayoutWorkshop` switches are gone. Showing and hiding, and Layout, look as they do without them.
-
-### Fixed
-
-- Right-clicking Thaw's icon just after the Thaw Bar opens or closes brings up its sidebar or menu at once. It could take over a second, and clicking again made it take longer.
-
-## [3.2.0-alpha.1] - 2027-01-01
+## [3.2.0-alpha.1] - 2027-01-02
 
 **macOS 27 only · Build 150**
 
@@ -53,12 +44,14 @@ The first alpha of 3.2.0, with your Mac's readings in the menu bar and your own 
 
 ### Changed
 
+- Reduced mode is gone. [Punkto](https://www.getthaw.app/punkto) replaces it and can bring over the apps you chose. If you still use it, Thaw tells you once when it opens.
 - Capture Hidden Items and Pop Out Editor are now above your sections, next to new Undo and Redo buttons.
 - With Native hiding, Edit is in the same row as those buttons.
 - From macOS 27.4, Layout no longer shows the list of known macOS 27 limitations.
 - The first time you set up Thaw, it opens Layout, where you can hide your first item.
 - With Native hiding, Layout tells you to choose Edit, then Done, and how to see your hidden items again.
 - When Layout can't load your items, you can try again without closing the window.
+- The hidden `enableRevealMotion` and `enableLayoutWorkshop` switches are gone. Nothing changes for you unless you had turned them on.
 
 ### Fixed
 
@@ -68,6 +61,7 @@ The first alpha of 3.2.0, with your Mac's readings in the menu bar and your own 
 - Continue in the permissions window no longer makes macOS ask for Screen Recording when you haven't asked for it.
 - Layout loads your items without Screen Recording, and Pop Out Editor works before you choose Edit.
 - When you connect or disconnect a display while Thaw's icon is missing, Thaw tries to bring it back right away instead of after up to a minute.
+- Right-clicking Thaw's icon just after the Thaw Bar opens or closes brings up its sidebar or menu at once. It could take over a second, and clicking again made it take longer.
 
 ## [3.1.0] - 2027-01-04
 
