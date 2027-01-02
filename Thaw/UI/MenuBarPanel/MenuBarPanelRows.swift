@@ -325,11 +325,7 @@ struct PanelPinToggle: View {
         Button {
             isPinned.toggle()
         } label: {
-            Image(systemName: isPinned ? "pin.fill" : "pin")
-                .font(.callout)
-                .foregroundStyle(isPinned ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(ThawInk.supporting))
-                .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-                .contentShape(Rectangle())
+            PanelToolSymbol(systemName: isPinned ? "pin.fill" : "pin", isOn: isPinned)
         }
         .buttonStyle(.plain)
         .help(isPinned ? words.unpinAndClose : words.keepOpen)

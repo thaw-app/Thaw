@@ -303,6 +303,40 @@ struct PanelColumn<Cards: View, Bar: View>: View {
     }
 }
 
+/// The symbol of a panel's small control, with room around it for a click. It takes the accent colour while
+/// what it switches is on.
+struct PanelToolSymbol: View {
+    let systemName: String
+    var isOn = false
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.callout)
+            .foregroundStyle(isOn ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(ThawInk.supporting))
+            .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
+            .contentShape(Rectangle())
+    }
+}
+
+/// A panel's small button. Its title is its tooltip and its name for VoiceOver.
+struct PanelToolButton: View {
+    let systemName: String
+    let title: Text
+    var place = PanelToolPlace.bar
+    var isFocused = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            PanelToolSymbol(systemName: systemName)
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
+        .modifier(PanelToolChrome(place: place, isFocused: isFocused))
+    }
+}
+
 /// The view a sidebar menu opens under, handed to set: the frame of the button or row behind it.
 struct PanelMenuAnchor: NSViewRepresentable {
     let set: (NSView) -> Void

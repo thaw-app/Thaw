@@ -280,20 +280,14 @@ struct PanelLayoutToggle: View {
 
     var body: some View {
         let next: PanelAppListLayout = layout == .list ? .icons : .list
-        let title = next == .icons ? words.showAsIcons : words.showAsList
-        Button {
+        PanelToolButton(
+            systemName: next == .icons ? "square.grid.3x3" : "list.bullet",
+            title: next == .icons ? words.showAsIcons : words.showAsList,
+            place: place,
+            isFocused: isFocused
+        ) {
             layout = next
-        } label: {
-            Image(systemName: next == .icons ? "square.grid.3x3" : "list.bullet")
-                .font(.callout)
-                .foregroundStyle(ThawInk.supporting)
-                .frame(width: PanelMetrics.chip, height: PanelMetrics.chip)
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .help(title)
-        .accessibilityLabel(title)
-        .modifier(PanelToolChrome(place: place, isFocused: isFocused))
     }
 }
 

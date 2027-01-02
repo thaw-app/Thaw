@@ -66,6 +66,14 @@ nonisolated struct PanelFrame: Equatable {
         }
     }
 
+    /// A panel as wide as its placement. A sidebar's window is wider than its cards by their bleed, and the cards
+    /// keep the margin.
+    init(_ placement: PanelPlacement, under anchor: CGRect, in visibleFrame: CGRect, rightToLeft: Bool = false) {
+        let bleed = placement == .sidebar ? PanelMetrics.cardBleed : 0
+        let width = PanelMetrics.width(for: placement) + 2 * bleed
+        self.init(placement, under: anchor, in: visibleFrame, width: width, bleed: bleed, rightToLeft: rightToLeft)
+    }
+
     /// From the top edge to the screen's margin above the Dock or the screen's bottom.
     var room: CGFloat {
         top - visibleFrame.minY - Self.screenMargin

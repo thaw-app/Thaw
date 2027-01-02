@@ -85,7 +85,7 @@ final class IconPane {
         let origin = itemFrame ?? click.map { CGRect(origin: $0, size: .zero) }
         let rightToLeft = NSApp.userInterfaceLayoutDirection == .rightToLeft
         let placement = IconPaneState.storedPlacement()
-        open(Self.frame(placement, under: anchor, in: screen.visibleFrame, rightToLeft: rightToLeft), growingFrom: origin)
+        open(PanelFrame(placement, under: anchor, in: screen.visibleFrame, rightToLeft: rightToLeft), growingFrom: origin)
     }
 
     /// With no item on screen to open under: the top right of the main screen.
@@ -330,14 +330,5 @@ final class IconPane {
         observers.forEach { $0.center.removeObserver($0.token) }
         observers = []
         state.isKey = false
-    }
-}
-
-extension IconPane {
-    /// The pane's place. A sidebar's window is wider than its cards by their bleed, and the cards keep the margin.
-    static func frame(_ placement: PanelPlacement, under anchor: CGRect, in visibleFrame: CGRect, rightToLeft: Bool = false) -> PanelFrame {
-        let bleed = placement == .sidebar ? PanelMetrics.cardBleed : 0
-        let width = PanelMetrics.width(for: placement) + 2 * bleed
-        return PanelFrame(placement, under: anchor, in: visibleFrame, width: width, bleed: bleed, rightToLeft: rightToLeft)
     }
 }
