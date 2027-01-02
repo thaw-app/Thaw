@@ -85,9 +85,6 @@ final class MenuBarManager {
     @ObservationIgnored
     private(set) var rehideController: RehideController?
 
-    /// Built at setup; draws the thaw-in over a section's items as they appear and go.
-    @ObservationIgnored private(set) var revealMotion: RevealMotion?
-
     /// Menu-opening hotkeys keyed by uniqueIdentifier, mirroring ProfileManager's per-profile bindings.
     var itemHotkeys: [String: Hotkey] = [:]
 
@@ -201,7 +198,6 @@ final class MenuBarManager {
         self.activeDisplayWatcher = activeDisplayWatcher
         configuration = appState.settings
         rehideController = RehideController(environment: .live(appState: appState))
-        revealMotion = .live(appState: appState, displayInvalidations: displays.invalidations)
         installObservers()
         thawBarPanelIfCreated?.performSetup(with: appState, displayInvalidations: displays.invalidations, displaySettlements: displays.settlements)
         searchPanelIfCreated?.performSetup(with: appState, displayInvalidations: displays.invalidations)

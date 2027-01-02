@@ -271,7 +271,7 @@ final class MenuBarSection {
         }
 
         menuBarManager.thawBarPanelIfCreated?.close()
-        menuBarManager.followingReveal { menuBarManager.sectionController.show(name) }
+        menuBarManager.nativeAppHidingExperiment.hidingOrder.follow { menuBarManager.sectionController.show(name) }
         switch name {
         case .visible, .hidden:
             for section in menuBarManager.sections {
@@ -329,7 +329,7 @@ extension MenuBarSection {
         if !isHidden {
             let hiding = ResponseSignposts.begin(.sectionHide)
             defer { ResponseSignposts.endAtNextFrame(hiding) }
-            menuBarManager.followingReveal {
+            menuBarManager.nativeAppHidingExperiment.hidingOrder.follow {
                 if menuBarManager.shouldAlwaysShowHiddenItems {
                     menuBarManager.synchronizeAlwaysShowHiddenItems(closingSections: true)
                 } else {
