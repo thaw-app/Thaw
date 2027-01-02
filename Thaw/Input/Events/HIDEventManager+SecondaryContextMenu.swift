@@ -11,6 +11,14 @@ import Foundation
 import MenuBarModel
 import ThawAXProvider
 
+/// A menu the next release opens, if it lands on the icon.
+struct PendingControlItemMenu {
+    let item: ControlItem
+    /// Where the icon is drawn, in AppKit coordinates, when a still covers the menu bar: beneath it the real icon can
+    /// be elsewhere. Nil to look for the icon.
+    var drawnFrame: CGRect?
+}
+
 extension HIDEventManager {
     // MARK: Handle Secondary Context Menu
 
@@ -41,25 +49,29 @@ extension HIDEventManager {
         else {
             return false
         }
-        pendingControlItemContextMenu = (controlItem, clickLocation)
+        pendingControlItemContextMenu = PendingControlItemMenu(item: controlItem)
         return true
     }
 
     /// Raises the menu a press armed, but only if the pointer is still on the
     /// icon, so a press that turned into a drag does not open it.
-    func flushPendingControlItemContextMenu() {
+    func flushPendingControlItemContextMenu(
+        releasedAt releaseLocation: CGPoint = NSEvent.mouseLocation,
+        open: (PendingControlItemMenu, CGPoint) -> Void = { $0.item.showContextMenu(at: $1, itemFrame: $0.drawnFrame) }
+    ) {
         guard let pending = pendingControlItemContextMenu else {
             return
         }
         pendingControlItemContextMenu = nil
-        let releaseLocation = NSEvent.mouseLocation
-        guard
-            let appState,
-            pressLandsOnControlItem(pending.item, appState: appState, clickLocation: releaseLocation)
-        else {
+        let isOnIcon = if let drawnFrame = pending.drawnFrame {
+            Self.shouldShowControlItemContextMenu(usesMenuBarAgent: true, controlItemFrame: drawnFrame, clickLocation: releaseLocation)
+        } else {
+            appState.map { pressLandsOnControlItem(pending.item, appState: $0, clickLocation: releaseLocation) } ?? false
+        }
+        guard isOnIcon else {
             return
         }
-        pending.item.showContextMenu(at: releaseLocation)
+        open(pending, releaseLocation)
     }
 
     /// Whether the press is on the Thaw icon on the display under the pointer.

@@ -27,12 +27,12 @@ extension ControlItem {
     ///
     /// Used because MenuBarAgent does not forward the secondary-click gesture
     /// through the remotely hosted status button, so the menu or pane has to open
-    /// where the HID event reported it.
-    func showContextMenu(at point: CGPoint) {
+    /// where the HID event reported it. itemFrame is where the icon is drawn, when that isn't where the item is.
+    func showContextMenu(at point: CGPoint, itemFrame: CGRect? = nil) {
         if rightClickOpensMenu, let menu = menuController?.makeMenu() {
             menu.popUp(positioning: nil, at: point, in: nil)
         } else {
-            iconPane?.toggle(itemFrame: onScreenFrame, click: point)
+            iconPane?.toggle(itemFrame: itemFrame ?? onScreenFrame, click: point)
         }
     }
 }
