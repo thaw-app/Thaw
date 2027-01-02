@@ -284,11 +284,23 @@ jobs:
             echo "dmg-digest=sha256:${dmg_hex}"
           } >> "$GITHUB_OUTPUT"
 
+      # The thaw-release App writes to thaw-app/updates. Its token lasts an hour, so it's made after the build.
+      - name: Create the updates token
+        id: app-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          # UPDATES_REPOSITORY without its owner.
+          repositories: updates
+          permission-contents: write
+
       # The notarized app the tag shipped, so its appcast item matches what users installed.
       - name: Unpack the published app
         if: ${{ inputs.appcast_only }}
         env:
-          GH_TOKEN: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
@@ -308,7 +320,7 @@ jobs:
       - name: Snapshot current appcast
         id: previous-appcast
         env:
-          GH_TOKEN: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           set -euo pipefail
           path="$RUNNER_TEMP/appcast-before.xml"
@@ -341,7 +353,7 @@ jobs:
           sparkle-version: "2.10.0"
           sparkle-sha256: c2bf58aa8387266ac179357b1415d6f2635f044da8be41042af32425dae6da0c
           updates-repository: ${{ env.UPDATES_REPOSITORY }}
-          updates-token: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          updates-token: ${{ steps.app-token.outputs.token }}
           release-html-url: https://github.com/${{ github.repository }}/releases/tag/${{ steps.meta.outputs.tag }}
           release-notes: ${{ steps.notes.outputs.body }}
           publish-appcast: "false"
@@ -381,8 +393,7 @@ jobs:
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           # v3 ignores env GITHUB_TOKEN; token input is required for cross-repo.
-          # UPDATES_GITHUB_TOKEN is a release-environment secret only.
-          token: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           repository: ${{ env.UPDATES_REPOSITORY }}
           tag_name: ${{ steps.meta.outputs.tag }}
           target_commitish: main
@@ -444,7 +455,7 @@ jobs:
       - name: Publish updates release
         if: ${{ inputs.publish_release && !inputs.dry_run }}
         env:
-          GH_TOKEN: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: ${{ env.UPDATES_REPOSITORY }}
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
@@ -460,7 +471,7 @@ jobs:
           branch: gh-pages
           source-path: ${{ steps.appcasts.outputs.appcast-path }}
           destination-path: appcast.xml
-          token: ${{ secrets.UPDATES_GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           commit-message: "chore(sparkle): publish appcast for ${{ steps.meta.outputs.tag }} (${{ steps.meta.outputs.channel }})"
           create-branch-if-missing: "true"
           gitignore-allowlist: |

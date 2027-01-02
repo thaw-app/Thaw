@@ -93,9 +93,14 @@ unaffected, since Sparkle downloads from `thaw-app/updates`.
 Workflow: [`.github/workflows/release.yml`](../.github/workflows/release.yml).  
 Shared Sparkle action: [`thaw-app/org-ci` `sparkle-release`](https://github.com/thaw-app/org-ci/tree/main/actions/sparkle-release).
 
-Required **release-environment** secret on Thaw: `UPDATES_GITHUB_TOKEN`
-(`contents: write` on `thaw-app/updates`). The updates softprops step must
-pass it as the action `token` input, because softprops v3 ignores `env: GITHUB_TOKEN`.
+Writes to `thaw-app/updates` use a token from the `thaw-release` GitHub App,
+installed on `thaw-app/updates`. Set on Thaw:
+
+- the repository variable `RELEASE_APP_CLIENT_ID`, the App's client ID
+- the **release-environment** secret `RELEASE_APP_PRIVATE_KEY`, its private key
+
+The updates softprops step must pass the token as the action `token` input,
+because softprops v3 ignores `env: GITHUB_TOKEN`.
 
 ## Dispatching a release
 
