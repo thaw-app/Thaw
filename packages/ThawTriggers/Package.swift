@@ -18,6 +18,7 @@ let package = Package(
     targets: [
         .target(
             name: "TriggersCore",
+            dependencies: [.product(name: "ThawModuleKit", package: "ThawModuleKit")],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .executableTarget(

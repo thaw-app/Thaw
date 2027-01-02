@@ -8,20 +8,19 @@
 import AppKit
 import Combine
 import Observation
+import ThawModuleKit
+
+/// The rule shared with Thaw's automation overview.
+public typealias AppRunningTrigger = ThawModuleKit.AppRunningTrigger
 
 @MainActor
 @Observable
 public final class AppRunningTriggersManager {
     /// The key the rules are stored under, in the module's defaults and in
     /// Thaw's, where they lived before triggers became a module.
-    public static let storageKey = "AppRunningTriggersV1"
+    public static let storageKey = SavedTriggers.rulesKey
     /// Importing or resetting the rules ends the one-time migration from Thaw.
     static let importedFromThawKey = "AppRunningTriggersImportedFromThaw"
-
-    private struct SavedRules: Codable {
-        var version = 1
-        var rules: [AppRunningTrigger]
-    }
 
     public private(set) var rules: [AppRunningTrigger] = []
     public private(set) var runningBundleIDs: Set<String> = []
@@ -36,19 +35,8 @@ public final class AppRunningTriggersManager {
 
     public init(store: UserDefaults = .standard) {
         self.store = store
-        guard store.object(forKey: Self.storageKey) != nil else { return }
         do {
-            guard let data = store.data(forKey: Self.storageKey) else {
-                throw CocoaError(.coderReadCorrupt)
-            }
-            let saved = try JSONDecoder().decode(SavedRules.self, from: data)
-            guard saved.version == 1,
-                  saved.rules.allSatisfy(\.isValid),
-                  Set(saved.rules.map(\.id)).count == saved.rules.count
-            else {
-                throw CocoaError(.coderReadCorrupt)
-            }
-            rules = saved.rules
+            rules = try SavedTriggers.loadRules(from: store) ?? []
         } catch {
             // The window says so in its own section, with the reset button.
             canEdit = false
@@ -158,7 +146,7 @@ public final class AppRunningTriggersManager {
     private func persist(_ updated: [AppRunningTrigger]) -> Bool {
         guard canEdit else { return false }
         do {
-            let data = try JSONEncoder().encode(SavedRules(rules: updated))
+            let data = try SavedTriggers.encode(updated)
             store.set(data, forKey: Self.storageKey)
             rules = updated
             errorMessage = nil
