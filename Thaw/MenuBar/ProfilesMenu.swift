@@ -14,9 +14,8 @@ import ThawUI
 enum ProfilesMenu {
     private static nonisolated let diagLog = DiagLog(category: "ProfilesMenu")
 
-    /// Lists the profiles with the active one checked, or returns nil when there are none. Profiles are named
-    /// destinations rather than one common action, so the item and its entries have no symbols. Tests pass
-    /// profileManager to list profiles from a throwaway directory.
+    /// The profiles with the active one checked, or nil when there are none. They have no symbols, since each is
+    /// a named destination and not one common action.
     static func item(appState: AppState, profileManager: ProfileManager? = nil) -> NSMenuItem? {
         let profileManager = profileManager ?? appState.profileManager
         guard appState.profilesFeature.isOn, !profileManager.profiles.isEmpty else {
