@@ -79,13 +79,13 @@ The [contribution guidelines](https://github.com/thaw-app/.github/blob/main/.git
 
 1. **Sign off every commit** with `git commit -s`, using the person's real name and an email that matches the commit author. Never make up a name or email; if Git doesn't have them, ask. Sign-off is not cryptographic signing (`-S`). Don't credit yourself in the commit: no AI author and no `Co-authored-by` or similar trailer. See [Developer Certificate of Origin](https://github.com/thaw-app/.github/blob/main/.github/CONTRIBUTING.md#developer-certificate-of-origin).
 2. **Title the pull request as a Conventional Commit,** such as `fix(layout): preserve item order`.
-3. **Fill in the whole [PR template](.github/pull_request_template.md),** also when you open the pull request with `gh`. Keep its sections, put `Closes: #123` on its own line (or `Closes: N/A`), and leave a checklist item unchecked when you didn't do it or it doesn't apply.
-4. **Write the description from the actual diff and commits.** Never invent an issue link, a test result or a macOS version you didn't test on. Under Other information, say that AI helped, which tool and model, and with what.
+3. **Fill in the whole [PR template](.github/pull_request_template.md),** also when you open the pull request with `gh`. Keep its sections, put `Closes: #123` on its own line (or `Closes: N/A`), and leave a checklist item unchecked when you didn't do it or it doesn't apply. Ask the person whether they ran the app with this change, and tick "I've built and run the app locally" when they did: a pull request that changes the app without it is closed.
+4. **Write the description from the actual diff and commits.** Never invent an issue link, a test result or a macOS version you didn't test on. Under Notes for the reviewer, say that AI helped, which tool and model, and with what.
 5. **Keep it small.** Aim for at most 500 changed lines and 20 files, and explain anything larger.
 
 ## After the pull request opens
 
-- Run `gh pr checks <number>` and fix what fails. PR Metadata doesn't rerun when the title or description is edited, so push a commit or close and reopen the pull request.
+- Run `gh pr checks <number>` and fix what fails. PR Metadata runs again when the title or description is edited.
 - Fix each review finding, or explain why it doesn't apply and let a maintainer decide.
 
 ### Explaining it in review

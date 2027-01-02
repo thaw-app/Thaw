@@ -82,4 +82,4 @@ Thaw is made by a small team, so treat these as targets.
 
 ## For contributors
 
-The [coding standards](docs/CODING_STANDARDS.md#accessibility) list the helpers to use for motion, contrast, selection and VoiceOver. The [pull request template](.github/pull_request_template.md) has the accessibility checks to run before review.
+The [coding standards](docs/CODING_STANDARDS.md#accessibility) list the helpers to use for motion, contrast, selection and VoiceOver. The [pull request template](.github/pull_request_template.md) asks whether you tried the change with VoiceOver and with the keyboard alone.

@@ -34,8 +34,8 @@ struct DisplayOverviewSectionTests {
         settings.spacingApplyMode = .writeOnly
         settings.knownDisplays[Self.studio] = KnownDisplay(name: "Studio", hasNotch: false)
         settings.knownDisplays[Self.desk] = KnownDisplay(name: "Desk", hasNotch: false)
-        settings.configurations[Self.studio] = DisplayThawBarConfiguration.defaultConfiguration.withItemSpacingOffset(4)
-        settings.configurations[Self.desk] = DisplayThawBarConfiguration.defaultConfiguration.withUseThawBar(true).withGridColumns(4)
+        settings.configurations[Self.studio] = DisplayThawBarConfiguration.defaultConfiguration.withItemSpacingOffset(2)
+        settings.configurations[Self.desk] = DisplayThawBarConfiguration.defaultConfiguration.withUseThawBar(true).withGridColumns(6)
         let page = OffscreenRender(
             settingsPage: DisplaySettingsPane(displaySettings: settings, selectedDisplayID: Self.studio)
                 .environment(\.settingsSimpleMode, simpleMode),
@@ -58,7 +58,7 @@ struct DisplayOverviewSectionTests {
     func overviewOfSelectedDisplay() async throws {
         try await withPage { _, _, page in
             await page.settle { row("Menu bar item spacing", in: page) != nil }
-            #expect(value(of: row("Menu bar item spacing", in: page)) == "4")
+            #expect(value(of: row("Menu bar item spacing", in: page)) == "2")
             #expect(value(of: row("Where hidden items appear", in: page)) == "In the menu bar")
             #expect(value(of: row("Menu bar look", in: page)) == "From Appearance")
             #expect(row("Switches to profile", in: page) == nil, "no profile names Studio")
@@ -124,10 +124,10 @@ struct DisplayOverviewSectionTests {
     func compare() async throws {
         try await withPage { _, settings, _ in
             let sheet = compareSheet(settings)
-            await sheet.settle { words(sheet).contains { $0.hasSuffix("grid columns") } }
+            #expect(await sheet.settle { words(sheet).contains { $0.hasSuffix("grid columns") } })
             let shown = words(sheet)
             #expect(shown.contains("Menu bar item spacing"))
-            #expect(shown.contains("Studio: 4"))
+            #expect(shown.contains("Studio: 2"))
             #expect(shown.contains("Desk: Default"))
             #expect(!shown.contains { $0.hasSuffix("item size") }, "a setting both displays share is left out")
 
