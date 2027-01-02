@@ -75,6 +75,7 @@ Listed alphabetically within each language, not by volume.
 ### 🇮🇹 Italiano
 
 - Alessandro Jin (Aixel402)
+- Andrea Bruno (bruand81)
 - Anonymous (account deleted)
 - christophe.sollami (sollami)
 - Gabrysse
@@ -87,6 +88,7 @@ Listed alphabetically within each language, not by volume.
 ### 🇭🇺 Magyar
 
 - Jonatan Mark Bakucz (johnnybakucz)
+- Loth Gabor (lgabster)
 - Reinhard Köppl (reinhardkoeppl)
 - shiQi (smile7pc)
 - subzonal-involutes
@@ -163,6 +165,7 @@ Listed alphabetically within each language, not by volume.
 
 - alinco8
 - Asher (looseboy)
+- Hideaki KAGAWA (ChadaStar)
 - KodoOjiP
 - Noella (nonocut)
 - Ryuichi Arafune (arafune)
@@ -194,6 +197,7 @@ Listed alphabetically within each language, not by volume.
 - Noella (nonocut)
 - omegax86
 - pengcai (pengcai6)
+- Polaris (polaris-yhl)
 - shiQi (smile7pc)
 - Shiroki Satsuki (shirok1)
 - Stan Lee (stannotstanley)

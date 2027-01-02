@@ -24,15 +24,27 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+## [3.1.0-rc.5] - 2027-01-02
+
+**macOS 27 only · Build 147**
+
+The fifth release candidate for 3.1.0, with nine fixes.
+
 ### Fixed
 
-- Triggers reports when Thaw does not answer a menu bar item refresh. You can retry without losing the last list.
-- When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order.
-- The Edge glass effect sits behind application menu text on desktop Spaces.
-- The Modules page now warns when Triggers can’t read its saved rules instead of listing rules that won’t run.
-- `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command.
-- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes.
-- Thaw pauses screenshots if one gets stuck, even if you close the panel that requested it.
+- Thaw's icon no longer stays in the Dock when you switch apps after hiding the front app's menus. Reported by @JtMotoX in [#2140](https://github.com/thaw-app/Thaw/issues/2140).
+- When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order. By @krxshp.
+- The Edge glass effect sits behind application menu text on desktop Spaces. By @krxshp.
+- The Modules page now warns when Triggers can’t read its saved rules instead of listing rules that won’t run. By @krxshp.
+- `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command. By @krxshp.
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes. By @krxshp.
+- Closing a section while Thaw puts your items back in order no longer leaves Thaw reading the menu bar. By @Matlockhole.
+- Triggers reports when Thaw does not answer a menu bar item refresh. You can retry without losing the last list. By @krxshp.
+- Thaw pauses screenshots if one gets stuck, even if you close the panel that requested it. By @krxshp.
+
+### Thanks
+
+Translated on [Crowdin](https://crowdin.com/project/thaw) by Andrea Bruno (bruand81) into Italian.
 
 ## [3.1.0-rc.4] - 2027-01-01
 
