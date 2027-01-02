@@ -181,8 +181,9 @@ final class RuntimeSectionContextAdapter: RuntimeSectionContext {
         menuBarManager?.setRevealHideTransitionActive(active)
     }
 
-    /// The kit calls this after a restriction change. Thaw has nothing to log there.
-    func runPostRestrictionSceneProbes() {}
+    func runPostRestrictionSceneProbes() {
+        // The kit calls this after a restriction change. Thaw has nothing to log there.
+    }
 
     func mirrorSectionOrder(_ identifiers: [String], for section: MenuBarSectionName) {
         itemManager?.mirrorSectionOrderNow(identifiers, for: section)
