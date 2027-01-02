@@ -37,20 +37,24 @@ struct OnboardingSequencerTests {
         }
     }
 
+    private static func stage(launched: Bool, seen: Bool, granted: Bool, version: Int = currentVersion, replay: Bool = false) -> OnboardingSequencer.Stage {
+        OnboardingSequencer.stage(
+            hasCompletedFirstLaunch: launched,
+            hasSeenOnboarding: seen,
+            accessibilityGranted: granted,
+            seenOnboardingVersion: version,
+            currentOnboardingVersion: currentVersion,
+            replayRequested: replay
+        )
+    }
+
     @Test(
         "a replay request always yields onboarding, skipping access only when granted",
         arguments: allFlagAndVersionCombinations
     )
     func replayWinsOverEveryFlag(flags: (Bool, Bool, Bool, Int)) {
         let (hasCompletedFirstLaunch, hasSeenOnboarding, accessibilityGranted, seenVersion) = flags
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: hasCompletedFirstLaunch,
-            hasSeenOnboarding: hasSeenOnboarding,
-            accessibilityGranted: accessibilityGranted,
-            seenOnboardingVersion: seenVersion,
-            currentOnboardingVersion: Self.currentVersion,
-            replayRequested: true
-        )
+        let stage = Self.stage(launched: hasCompletedFirstLaunch, seen: hasSeenOnboarding, granted: accessibilityGranted, version: seenVersion, replay: true)
         #expect(stage == .onboarding(skipsAccessStep: accessibilityGranted))
     }
 
@@ -62,13 +66,7 @@ struct OnboardingSequencerTests {
         hasCompletedFirstLaunch: Bool,
         accessibilityGranted: Bool
     ) {
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: hasCompletedFirstLaunch,
-            hasSeenOnboarding: false,
-            accessibilityGranted: accessibilityGranted,
-            seenOnboardingVersion: Self.currentVersion,
-            currentOnboardingVersion: Self.currentVersion
-        )
+        let stage = Self.stage(launched: hasCompletedFirstLaunch, seen: false, granted: accessibilityGranted)
         #expect(stage == .onboarding(skipsAccessStep: accessibilityGranted))
     }
 
@@ -77,13 +75,7 @@ struct OnboardingSequencerTests {
         arguments: bools
     )
     func seenAndUngrantedYieldsRecovery(hasCompletedFirstLaunch: Bool) {
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: hasCompletedFirstLaunch,
-            hasSeenOnboarding: true,
-            accessibilityGranted: false,
-            seenOnboardingVersion: Self.currentVersion,
-            currentOnboardingVersion: Self.currentVersion
-        )
+        let stage = Self.stage(launched: hasCompletedFirstLaunch, seen: true, granted: false)
         #expect(stage == .recovery)
     }
 
@@ -92,13 +84,7 @@ struct OnboardingSequencerTests {
         arguments: bools
     )
     func seenAndGrantedYieldsNone(hasCompletedFirstLaunch: Bool) {
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: hasCompletedFirstLaunch,
-            hasSeenOnboarding: true,
-            accessibilityGranted: true,
-            seenOnboardingVersion: Self.currentVersion,
-            currentOnboardingVersion: Self.currentVersion
-        )
+        let stage = Self.stage(launched: hasCompletedFirstLaunch, seen: true, granted: true)
         #expect(stage == .none)
     }
 
@@ -109,13 +95,7 @@ struct OnboardingSequencerTests {
         arguments: bools
     )
     func staleVersionAndGrantedYieldsOnboardingWithoutAccess(hasCompletedFirstLaunch: Bool) {
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: hasCompletedFirstLaunch,
-            hasSeenOnboarding: true,
-            accessibilityGranted: true,
-            seenOnboardingVersion: Self.staleVersion,
-            currentOnboardingVersion: Self.currentVersion
-        )
+        let stage = Self.stage(launched: hasCompletedFirstLaunch, seen: true, granted: true, version: Self.staleVersion)
         #expect(stage == .onboarding(skipsAccessStep: true))
     }
 
@@ -124,26 +104,14 @@ struct OnboardingSequencerTests {
         arguments: bools
     )
     func staleVersionAndUngrantedYieldsOnboardingWithAccess(hasCompletedFirstLaunch: Bool) {
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: hasCompletedFirstLaunch,
-            hasSeenOnboarding: true,
-            accessibilityGranted: false,
-            seenOnboardingVersion: Self.staleVersion,
-            currentOnboardingVersion: Self.currentVersion
-        )
+        let stage = Self.stage(launched: hasCompletedFirstLaunch, seen: true, granted: false, version: Self.staleVersion)
         #expect(stage == .onboarding(skipsAccessStep: false))
     }
 
     @Test("an install that predates the versioned flow reads as version zero and is welcomed once")
     func unversionedInstallIsAnUpgrader() {
         // Unversioned installs retain hasSeenOnboarding but read tour version as the integer default, 0.
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: true,
-            hasSeenOnboarding: true,
-            accessibilityGranted: true,
-            seenOnboardingVersion: 0,
-            currentOnboardingVersion: Self.currentVersion
-        )
+        let stage = Self.stage(launched: true, seen: true, granted: true, version: 0)
         #expect(stage == .onboarding(skipsAccessStep: true))
     }
 
@@ -153,13 +121,7 @@ struct OnboardingSequencerTests {
     )
     func newerStoredVersionIsNotAnUpgrade(accessibilityGranted: Bool) {
         // A downgrade after trying a newer build should not replay the tour.
-        let stage = OnboardingSequencer.stage(
-            hasCompletedFirstLaunch: true,
-            hasSeenOnboarding: true,
-            accessibilityGranted: accessibilityGranted,
-            seenOnboardingVersion: Self.currentVersion + 1,
-            currentOnboardingVersion: Self.currentVersion
-        )
+        let stage = Self.stage(launched: true, seen: true, granted: accessibilityGranted, version: Self.currentVersion + 1)
         #expect(stage == (accessibilityGranted ? .none : .recovery))
     }
 
@@ -169,22 +131,8 @@ struct OnboardingSequencerTests {
             for accessibilityGranted in Self.bools {
                 for replayRequested in Self.bools {
                     for seenVersion in [Self.staleVersion, Self.currentVersion] {
-                        let withFlag = OnboardingSequencer.stage(
-                            hasCompletedFirstLaunch: true,
-                            hasSeenOnboarding: hasSeenOnboarding,
-                            accessibilityGranted: accessibilityGranted,
-                            seenOnboardingVersion: seenVersion,
-                            currentOnboardingVersion: Self.currentVersion,
-                            replayRequested: replayRequested
-                        )
-                        let withoutFlag = OnboardingSequencer.stage(
-                            hasCompletedFirstLaunch: false,
-                            hasSeenOnboarding: hasSeenOnboarding,
-                            accessibilityGranted: accessibilityGranted,
-                            seenOnboardingVersion: seenVersion,
-                            currentOnboardingVersion: Self.currentVersion,
-                            replayRequested: replayRequested
-                        )
+                        let withFlag = Self.stage(launched: true, seen: hasSeenOnboarding, granted: accessibilityGranted, version: seenVersion, replay: replayRequested)
+                        let withoutFlag = Self.stage(launched: false, seen: hasSeenOnboarding, granted: accessibilityGranted, version: seenVersion, replay: replayRequested)
                         #expect(
                             withFlag == withoutFlag,
                             "seen=\(hasSeenOnboarding) granted=\(accessibilityGranted) version=\(seenVersion) replay=\(replayRequested)"

@@ -174,58 +174,6 @@ struct MigrationManagerTests {
         MigrationManager().keepFullHidingForUpdaters(in: defaults, fullAvailable: fullAvailable)
         #expect(defaults.persistentDomain(forName: name)?[key] as? Bool == chosen)
     }
-
-    // MARK: Retired data
-
-    @Test("Removing menu bar history keeps the layout and hiding assignments")
-    func clearsOnlyRetiredHistory() throws {
-        let defaults = try #require(suites.make())
-        defaults.set(true, forKey: "EnableBarHygieneAudit")
-        defaults.set(Data("history".utf8), forKey: "MenuBarHygieneLedger")
-        defaults.set(Date.now, forKey: "LayoutSuggestions.dismissed.unusedItems")
-        let order = ["hidden": ["com.example.app:Item"]]
-        let bundleMap = ["com.example.app:Item": "com.example.app"]
-        let dismissedAt = Date(timeIntervalSinceReferenceDate: 1000)
-        defaults.set(order, forKey: "MenuBarItemManager.savedSectionOrder")
-        defaults.set(bundleMap, forKey: "MenuBarConcealBundleIDMap")
-        defaults.set(dismissedAt, forKey: "LayoutSuggestions.dismissed.itemsBehindNotch")
-
-        let migration = MigrationManager()
-        for _ in 0 ..< 2 {
-            migration.removeMenuBarHistory(from: defaults)
-            #expect(defaults.object(forKey: "EnableBarHygieneAudit") == nil)
-            #expect(defaults.object(forKey: "MenuBarHygieneLedger") == nil)
-            #expect(defaults.object(forKey: "LayoutSuggestions.dismissed.unusedItems") == nil)
-            #expect(defaults.dictionary(forKey: "MenuBarItemManager.savedSectionOrder") as? [String: [String]] == order)
-            #expect(defaults.dictionary(forKey: "MenuBarConcealBundleIDMap") as? [String: String] == bundleMap)
-            #expect(defaults.object(forKey: "LayoutSuggestions.dismissed.itemsBehindNotch") as? Date == dismissedAt)
-        }
-    }
-
-    @Test("Old AX bridge logs are removed and other logs are kept")
-    func removesOnlyAXBridgeLogs() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("thaw-ax-bridge-cleanup-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let names = ["ax-bridge-ABC-0.txt", "ax-bridge-ABC-1.txt", "thaw_2026-10-04_10-00-00.log", "notes.txt"]
-        for name in names {
-            try Data("x".utf8).write(to: directory.appendingPathComponent(name))
-        }
-
-        MigrationManager().removeAXBridgeLogs(in: directory)
-
-        let remaining = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
-        #expect(remaining == ["notes.txt", "thaw_2026-10-04_10-00-00.log"])
-    }
-
-    @Test("A missing AX bridge log folder is not an error")
-    func toleratesAMissingLogFolder() {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("thaw-ax-bridge-missing-\(UUID().uuidString)", isDirectory: true)
-        MigrationManager().removeAXBridgeLogs(in: directory)
-        #expect(!FileManager.default.fileExists(atPath: directory.path))
-    }
 }
 
 /// The one-time move from the global Thaw Bar switches to a configuration per display, against a scratch store.

@@ -110,53 +110,6 @@ struct SpaceMenuBarChoicesTests {
     }
 }
 
-/// Records every request and answers with accepts.
-@MainActor
-private final class RecordingPresentation: MenuBarPresentationControlling {
-    var accepts = true
-    var calls: [String] = []
-    var isSupported: Bool {
-        true
-    }
-
-    private func record(_ call: String) -> Bool {
-        calls.append(call)
-        return accepts
-    }
-
-    func revealSystemMenuBar() async -> Bool {
-        record("reveal")
-    }
-
-    func setSystemMenuBarHidden(_ hidden: Bool) async -> Bool {
-        record("hidden \(hidden)")
-    }
-
-    func setSystemMenuBarAutoShowEnabled(_ enabled: Bool) async -> Bool {
-        record("autoShow \(enabled)")
-    }
-
-    func setSystemMenuBarHidden(_ hidden: Bool, spaceID: UInt64) async -> Bool {
-        record("hidden \(hidden) \(spaceID)")
-    }
-
-    func setSystemMenuBarAutoShowDisabled(_ disabled: Bool, spaceID: UInt64) async -> Bool {
-        record("autoShowDisabled \(disabled) \(spaceID)")
-    }
-
-    func setSystemMenuBarAutohideHeight(_ height: Double, spaceID: UInt64) async -> Bool {
-        record("height \(height) \(spaceID)")
-    }
-
-    func clearSystemMenuBarOverrides(forSpace spaceID: UInt64) async -> Bool {
-        record("clear \(spaceID)")
-    }
-
-    func setFullScreenAppearanceOnUserSpace(_ enabled: Bool) async -> Bool {
-        record("fullScreen \(enabled)")
-    }
-}
-
 @MainActor
 @Suite("Spaces page keeper")
 struct SpaceMenuBarKeeperTests {
@@ -255,16 +208,16 @@ struct SpaceMenuBarKeeperTests {
         keeper.start(directory: directory, agentRestarts: restarts)
 
         await waitUntil { presentation.calls.count == 2 }
-        #expect(presentation.calls == ["hidden true", "hidden true 1"])
+        #expect(presentation.calls == ["hidden true", "hidden true in 1"])
 
         listed = [space(1, "A"), space(2, "B")]
         directory.refresh()
         await waitUntil { presentation.calls.count == 3 }
-        #expect(presentation.calls.last == "autoShowDisabled true 2")
+        #expect(presentation.calls.last == "autoShowDisabled true in 2")
 
         restart.yield()
         await waitUntil { presentation.calls.count == 6 }
-        #expect(Array(presentation.calls.suffix(3)) == ["hidden true", "hidden true 1", "autoShowDisabled true 2"])
+        #expect(Array(presentation.calls.suffix(3)) == ["hidden true", "hidden true in 1", "autoShowDisabled true in 2"])
         keeper.stop()
     }
 

@@ -67,10 +67,7 @@ struct SettledDividersTests {
 
     @Test("The out-of-order trio is detectable once the dividers are back")
     func trioDetectableWithDividers() throws {
-        let visible = MenuBarItem(
-            tag: .visibleControlItem, windowID: 20, ownerPID: 1, sourcePID: 1,
-            bounds: CGRect(x: 1733, y: 3, width: 24, height: 24), title: "Visible", isOnScreen: true
-        )
+        let visible = ItemsFixture.item("Visible", tag: .visibleControlItem, x: 1733, y: 3, windowID: 20, ownerPID: 1, sourcePID: 1)
         let result = try #require(ControlOrderRules.withDividers(
             cached + [visible], ControlItemPair(hidden: hidden, alwaysHidden: alwaysHidden)
         ))

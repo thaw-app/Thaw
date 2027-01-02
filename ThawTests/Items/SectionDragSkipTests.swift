@@ -13,8 +13,8 @@ import Testing
 struct SectionDragSkipTests {
     private typealias Inputs = SectionDragSkip.Inputs
 
-    private static func skip(_ reason: SectionDragSkip.Reason, endsMoveLoop: Bool) -> SectionDragSkip {
-        SectionDragSkip(reason: reason, endsMoveLoop: endsMoveLoop)
+    private static func reason(_ inputs: Inputs) -> SectionDragSkip.Reason? {
+        SectionDragSkip.firstReason(for: inputs)?.reason
     }
 
     // MARK: Each check alone
@@ -22,86 +22,23 @@ struct SectionDragSkipTests {
     @Test("A move that trips nothing goes ahead")
     func nothingFires() {
         #expect(SectionDragSkip.firstReason(for: Inputs()) == nil)
-        #expect(SectionDragSkip.firstReason(for: Inputs(isUserInitiated: true, usesPlan: true)) == nil)
+        #expect(SectionDragSkip.firstReason(for: Inputs(isUserInitiated: true)) == nil)
     }
 
-    @Test("A parked item defers the order and ends the loop, plan or not")
-    func parked() {
-        for usesPlan in [false, true] {
-            #expect(
-                SectionDragSkip.firstReason(for: Inputs(isParked: true, usesPlan: usesPlan))
-                    == Self.skip(.parked, endsMoveLoop: true)
-            )
-        }
+    @Test("Each check skips for its own reason")
+    func eachCheckAlone() {
+        #expect(Self.reason(Inputs(isParked: true)) == .parked)
+        #expect(Self.reason(Inputs(breakerTripped: true)) == .circuitBreaker)
+        #expect(Self.reason(Inputs(hidingUnsupported: true)) == .hidingUnsupported)
+        #expect(Self.reason(Inputs(agentOwned: true)) == .agentOwned)
+        #expect(Self.reason(Inputs(backingOff: true)) == .recentlyFailed)
     }
 
-    @Test("A tripped breaker suppresses an automatic pass and ends the loop only without a plan")
-    func circuitBreaker() {
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(breakerTripped: true))
-                == Self.skip(.circuitBreaker, endsMoveLoop: true)
-        )
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(breakerTripped: true, usesPlan: true))
-                == Self.skip(.circuitBreaker, endsMoveLoop: false)
-        )
-    }
-
-    @Test("A user pass is exempt from the breaker")
-    func userPassExemptFromBreaker() {
-        #expect(SectionDragSkip.firstReason(for: Inputs(isUserInitiated: true, breakerTripped: true)) == nil)
-    }
-
-    @Test("A hiding-unsupported item is skipped, and only a planless pass ends the loop")
-    func hidingUnsupported() {
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(hidingUnsupported: true))
-                == Self.skip(.hidingUnsupported, endsMoveLoop: true)
-        )
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(hidingUnsupported: true, usesPlan: true))
-                == Self.skip(.hidingUnsupported, endsMoveLoop: false)
-        )
-    }
-
-    @Test("A user pass is not exempt from the hiding-unsupported check")
-    func userPassStillHitsHidingUnsupported() {
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(isUserInitiated: true, hidingUnsupported: true))?.reason
-                == .hidingUnsupported
-        )
-    }
-
-    @Test("An agent-owned item is skipped, and only a planless pass ends the loop")
-    func agentOwned() {
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(agentOwned: true))
-                == Self.skip(.agentOwned, endsMoveLoop: true)
-        )
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(agentOwned: true, usesPlan: true))
-                == Self.skip(.agentOwned, endsMoveLoop: false)
-        )
-    }
-
-    @Test("A move inside the backoff window is skipped, and only a planless pass ends the loop")
-    func recentlyFailed() {
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(backingOff: true))
-                == Self.skip(.recentlyFailed, endsMoveLoop: true)
-        )
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(backingOff: true, usesPlan: true))
-                == Self.skip(.recentlyFailed, endsMoveLoop: false)
-        )
-    }
-
-    @Test("A user pass is not exempt from the backoff")
-    func userPassStillBacksOff() {
-        #expect(
-            SectionDragSkip.firstReason(for: Inputs(isUserInitiated: true, backingOff: true))?.reason
-                == .recentlyFailed
-        )
+    @Test("A user pass is exempt from the breaker, but not from the hiding-unsupported check or the backoff")
+    func userPassExemptions() {
+        #expect(Self.reason(Inputs(isUserInitiated: true, breakerTripped: true)) == nil)
+        #expect(Self.reason(Inputs(isUserInitiated: true, hidingUnsupported: true)) == .hidingUnsupported)
+        #expect(Self.reason(Inputs(isUserInitiated: true, backingOff: true)) == .recentlyFailed)
     }
 
     // MARK: Order
@@ -110,15 +47,15 @@ struct SectionDragSkipTests {
     func earliestWins() {
         // Each step turns on one more check, from the last in the order to the first.
         var inputs = Inputs(backingOff: true)
-        #expect(SectionDragSkip.firstReason(for: inputs)?.reason == .recentlyFailed)
+        #expect(Self.reason(inputs) == .recentlyFailed)
         inputs.agentOwned = true
-        #expect(SectionDragSkip.firstReason(for: inputs)?.reason == .agentOwned)
+        #expect(Self.reason(inputs) == .agentOwned)
         inputs.hidingUnsupported = true
-        #expect(SectionDragSkip.firstReason(for: inputs)?.reason == .hidingUnsupported)
+        #expect(Self.reason(inputs) == .hidingUnsupported)
         inputs.breakerTripped = true
-        #expect(SectionDragSkip.firstReason(for: inputs)?.reason == .circuitBreaker)
+        #expect(Self.reason(inputs) == .circuitBreaker)
         inputs.isParked = true
-        #expect(SectionDragSkip.firstReason(for: inputs)?.reason == .parked)
+        #expect(Self.reason(inputs) == .parked)
     }
 
     @Test("The breaker's exemption lets the next check in the order answer")
@@ -126,16 +63,15 @@ struct SectionDragSkipTests {
         let inputs = Inputs(
             isUserInitiated: true, breakerTripped: true, hidingUnsupported: true, agentOwned: true, backingOff: true
         )
-        #expect(SectionDragSkip.firstReason(for: inputs)?.reason == .hidingUnsupported)
+        #expect(Self.reason(inputs) == .hidingUnsupported)
     }
 
-    @Test("The loop-ending flag follows the winning check, not the later ones")
-    func endsMoveLoopFollowsWinner() {
-        // A parked item ends the loop even on a plan pass where every later check would not.
-        let inputs = Inputs(
-            isParked: true, breakerTripped: true, hidingUnsupported: true, agentOwned: true, backingOff: true,
-            usesPlan: true
-        )
-        #expect(SectionDragSkip.firstReason(for: inputs) == Self.skip(.parked, endsMoveLoop: true))
+    @Test("A parked item ends the loop; every other skip only skips its own move")
+    func onlyParkedEndsTheLoop() {
+        let parked = Inputs(isParked: true, breakerTripped: true, hidingUnsupported: true, agentOwned: true, backingOff: true)
+        #expect(SectionDragSkip.firstReason(for: parked)?.endsMoveLoop == true)
+        for inputs in [Inputs(breakerTripped: true), Inputs(hidingUnsupported: true), Inputs(agentOwned: true), Inputs(backingOff: true)] {
+            #expect(SectionDragSkip.firstReason(for: inputs)?.endsMoveLoop == false)
+        }
     }
 }

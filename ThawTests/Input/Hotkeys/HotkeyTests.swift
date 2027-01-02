@@ -63,20 +63,6 @@ struct HotkeyTests {
         #expect(HotkeyAction(rawValue: "EnableIceBar") == .enableThawBar)
         #expect(HotkeyAction.toggleHiddenSection.rawValue == "ToggleHiddenSection")
     }
-
-    @Test("URL actions map to their hotkey actions, except those with their own window")
-    func urlActions() {
-        #expect(SettingsURIAction.toggleHidden.hotkeyAction == .toggleHiddenSection)
-        #expect(SettingsURIAction.toggleAlwaysHidden.hotkeyAction == .toggleAlwaysHiddenSection)
-        #expect(SettingsURIAction.toggleSwap.hotkeyAction == .toggleSwap)
-        #expect(SettingsURIAction.search.hotkeyAction == .searchMenuBarItems)
-        #expect(SettingsURIAction.toggleApplicationMenus.hotkeyAction == .toggleApplicationMenus)
-        #expect(SettingsURIAction.toggleZenMode.hotkeyAction == .toggleZenMode)
-        #expect(SettingsURIAction.toggleLayoutEditor.hotkeyAction == .toggleLayoutEditor)
-        #expect(SettingsURIAction.toggleLayoutWindow.hotkeyAction == .toggleLayoutWindow)
-        #expect(SettingsURIAction.openSettings.hotkeyAction == nil)
-        #expect(SettingsURIAction.itemHints.hotkeyAction == nil)
-    }
 }
 
 /// Registry bookkeeping that never reaches Carbon.

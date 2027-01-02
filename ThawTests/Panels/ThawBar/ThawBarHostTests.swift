@@ -159,10 +159,7 @@ struct ThawBarHostTests {
         try await Task.sleep(for: .milliseconds(300))
         let bar = panel.frame
         for keyCode: UInt16 in Array(repeating: 124, count: index) + [36] {
-            try panel.keyDown(with: #require(NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
-                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode
-            )))
+            try panel.keyDown(with: TestEvents.key(keyCode, window: panel.windowNumber))
         }
         for _ in 0 ..< 100 where panel.clickedItemFrame == nil {
             try await Task.sleep(for: .milliseconds(10))
@@ -338,10 +335,7 @@ struct ThawBarHostTests {
         panel.show(section: .hidden, on: screen, triggeredByHotkey: true)
         spoken = []
         func press(_ keyCode: UInt16, _ flags: NSEvent.ModifierFlags = []) throws {
-            try panel.keyDown(with: #require(NSEvent.keyEvent(
-                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: panel.windowNumber,
-                context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode
-            )))
+            try panel.keyDown(with: TestEvents.key(keyCode, window: panel.windowNumber, flags: flags))
         }
 
         try press(124, .option)

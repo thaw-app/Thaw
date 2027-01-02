@@ -35,6 +35,8 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
     private(set) var immediateConceals = [String]()
     /// Temporary reveals (+) and immediate conceals (-) in the order they came.
     private(set) var temporarySteps = [String]()
+    /// Runs after each temporary reveal and immediate conceal.
+    var onTemporaryStep: () -> Void = {}
 
     /// What isNativeOverflowActive(on:) answers on every display.
     var nativeOverflowActive = false
@@ -191,6 +193,7 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
     func revealItemTemporarily(_ identifier: String) {
         temporaryReveals.append(identifier)
         temporarySteps.append("+" + identifier)
+        onTemporaryStep()
     }
 
     func scheduleTemporaryItemConceal(_ identifier: String) {
@@ -222,6 +225,7 @@ final class RecordingSectionController: MenuBarSectionControlling, ObservedOrder
     func concealTemporarilyRevealedItem(_ identifier: String) {
         immediateConceals.append(identifier)
         temporarySteps.append("-" + identifier)
+        onTemporaryStep()
     }
 
     func concealItemTemporarily(_: String) {}

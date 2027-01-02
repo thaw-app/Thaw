@@ -106,6 +106,20 @@ struct ModuleHostTests {
         return host
     }
 
+    /// Starts a module and holds its launch in flight; the returned closure lets it finish.
+    private func holdLaunch(of url: URL, on host: ModuleHost, _ system: FakeSystem) async -> @MainActor () async -> Void {
+        let (gate, launch) = AsyncStream<Void>.makeStream()
+        system.launchGate = gate
+        let launching = Task { await host.start(url) }
+        while system.launchesBegun == 0 {
+            await Task.yield()
+        }
+        return {
+            launch.finish()
+            await launching.value
+        }
+    }
+
     @Test("Refresh lists every bundle with its launch verdict")
     func refreshListsModules() {
         let system = FakeSystem()
@@ -446,17 +460,11 @@ struct ModuleHostTests {
     func switchingOffDuringLaunch() async {
         let system = FakeSystem()
         let url = system.addModule("automation")
-        let (gate, finishLaunch) = AsyncStream<Void>.makeStream()
-        system.launchGate = gate
         let host = makeHost(system)
-        let launching = Task { await host.start(url) }
-        while system.launchesBegun == 0 {
-            await Task.yield()
-        }
+        let finishLaunch = await holdLaunch(of: url, on: host, system)
 
         await host.setEnabled(false, identifier: "automation")
-        finishLaunch.finish()
-        await launching.value
+        await finishLaunch()
 
         #expect(host.modules[url]?.state == .stopped)
         #expect(system.terminated == [101])
@@ -495,17 +503,11 @@ struct ModuleHostTests {
     func stopAllDuringLaunch() async {
         let system = FakeSystem()
         let url = system.addModule("automation")
-        let (gate, finishLaunch) = AsyncStream<Void>.makeStream()
-        system.launchGate = gate
         let host = makeHost(system)
-        let launching = Task { await host.start(url) }
-        while system.launchesBegun == 0 {
-            await Task.yield()
-        }
+        let finishLaunch = await holdLaunch(of: url, on: host, system)
 
         host.stopAll()
-        finishLaunch.finish()
-        await launching.value
+        await finishLaunch()
 
         #expect(system.terminated == [101])
         #expect(host.modules[url]?.state == .idle, "It never became running")
@@ -536,18 +538,12 @@ struct ModuleHostTests {
     func failedLaunchAfterSwitchOffStaysStopped() async {
         let system = FakeSystem()
         let url = system.addModule("automation")
-        let (gate, finishLaunch) = AsyncStream<Void>.makeStream()
-        system.launchGate = gate
         system.failLaunch = true
         let host = makeHost(system)
-        let launching = Task { await host.start(url) }
-        while system.launchesBegun == 0 {
-            await Task.yield()
-        }
+        let finishLaunch = await holdLaunch(of: url, on: host, system)
 
         await host.setEnabled(false, identifier: "automation")
-        finishLaunch.finish()
-        await launching.value
+        await finishLaunch()
 
         #expect(host.modules[url]?.state == .stopped)
         #expect(system.terminated.isEmpty)

@@ -53,8 +53,7 @@ struct DisplaySpacingApplyTests {
     private let spacingManager = MenuBarItemSpacingManager()
 
     private func makeManager(confirms: Bool = false) throws -> DisplaySettingsManager {
-        try Defaults.set(JSONEncoder().encode([String: DisplayThawBarConfiguration]()), forKey: .displayThawBarConfigurations)
-        let manager = DisplaySettingsManager()
+        let manager = try DisplaySettingsManager.saved()
         let recorder = recorder
         let prompt: @MainActor () -> Bool = {
             recorder.prompts += 1

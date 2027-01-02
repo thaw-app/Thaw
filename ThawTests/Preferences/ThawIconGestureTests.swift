@@ -85,17 +85,7 @@ struct ThawIconGestureTests {
     }
 
     private func event(_ type: NSEvent.EventType, flags: NSEvent.ModifierFlags = [], clicks: Int = 1) throws -> NSEvent {
-        try #require(NSEvent.mouseEvent(
-            with: type,
-            location: NSPoint(x: 10, y: 20),
-            modifierFlags: flags,
-            timestamp: 0,
-            windowNumber: 0,
-            context: nil,
-            eventNumber: 0,
-            clickCount: clicks,
-            pressure: 1
-        ))
+        try TestEvents.mouse(type, at: NSPoint(x: 10, y: 20), flags: flags, clicks: clicks)
     }
 
     @Test("A press names its gesture at once")
@@ -124,9 +114,7 @@ struct ThawIconGestureTests {
         var gestures = [ThawIconGesture]()
         view.onPress = { presses.append($0) }
         view.onGesture = { gestures.append($0) }
-        let event = try #require(NSEvent.mouseEvent(
-            with: .leftMouseDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-        ))
+        let event = try TestEvents.mouse(.leftMouseDown)
         #expect(view.acceptsFirstMouse(for: event))
         view.mouseDown(with: event)
         view.mouseUp(with: event)

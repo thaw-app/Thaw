@@ -87,10 +87,9 @@ struct MenuBarItemImageCacheDiskStoreTests {
         #expect(await waitForFile(url))
 
         let file = try #require(store.readSaveFile())
-        #expect(!file.isLegacyJSON)
         let entry = try #require(file.entries[tag.tagIdentifier])
         #expect(entry["concealed"] as? Bool == true)
-        #expect(store.decodeEntry(entry, legacyJSON: false)?.scale == 1)
+        #expect(store.decodeEntry(entry)?.scale == 1)
     }
 
     @Test("An empty cache writes nothing")
@@ -141,7 +140,7 @@ struct MenuBarItemImageCacheDiskStoreTests {
         }
         #expect(Set(file.entries.keys) == [hidden.tagIdentifier])
         let entry = try #require(file.entries[hidden.tagIdentifier])
-        #expect(store.decodeEntry(entry, legacyJSON: false)?.isFromEarlierBuild == true)
+        #expect(store.decodeEntry(entry)?.isFromEarlierBuild == true)
         #expect(FileManager.default.fileExists(atPath: url.path), "the next save rewrites the file")
     }
 
@@ -188,37 +187,13 @@ struct MenuBarItemImageCacheDiskStoreTests {
         store.enqueueSave([tag: earlier], concealedIdentifiers: [tag.tagIdentifier])
         #expect(await waitForFile(url))
         let marked = try #require(store.readSaveFile()?.entries[tag.tagIdentifier])
-        #expect(store.decodeEntry(marked, legacyJSON: false)?.isFromEarlierBuild == true)
+        #expect(store.decodeEntry(marked)?.isFromEarlierBuild == true)
 
         // The same pixels, confirmed: the save must not skip it as unchanged.
         store.enqueueSave([tag: earlier.confirmedByThisBuild], concealedIdentifiers: [tag.tagIdentifier])
         queue.sync {}
         let confirmed = try #require(store.readSaveFile()?.entries[tag.tagIdentifier])
-        #expect(store.decodeEntry(confirmed, legacyJSON: false)?.isFromEarlierBuild == false)
-    }
-
-    @Test("A legacy JSON file is read when there is no plist, with base64 pixels")
-    func legacyJSONIsRead() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let store = store
-        let legacy = try #require(store.legacyCacheFileURL)
-        let pngData = try #require(Self.png(Self.capture().cgImage))
-        var root: [String: Any] = try [
-            "version": currentVersion(),
-            "timestamp": Date().timeIntervalSince1970,
-            "images": ["a:A": ["png": pngData.base64EncodedString(), "scale": 2.0]],
-        ]
-        root["build"] = ImageCacheFileValidity.appBuild
-        try FileManager.default.createDirectory(at: legacy.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONSerialization.data(withJSONObject: root).write(to: legacy)
-
-        let file = try #require(store.readSaveFile())
-        #expect(file.isLegacyJSON)
-        let entry = try #require(file.entries["a:A"])
-        let decoded = try #require(store.decodeEntry(entry, legacyJSON: true))
-        #expect(decoded.scale == 2)
-        #expect(decoded.cgImage.width == 20)
-        #expect(store.decodeEntry(entry, legacyJSON: false) == nil)
+        #expect(store.decodeEntry(confirmed)?.isFromEarlierBuild == false)
     }
 
     @Test("A file older than the longest lifetime is deleted, not read")
@@ -282,7 +257,6 @@ struct MenuBarItemImageCacheDiskStoreTests {
     func noDirectory() {
         let store = MenuBarItemImageCacheDiskStore(cachesDirectory: nil)
         #expect(store.cacheFileURL == nil)
-        #expect(store.legacyCacheFileURL == nil)
         #expect(store.readSaveFile() == nil)
     }
 }

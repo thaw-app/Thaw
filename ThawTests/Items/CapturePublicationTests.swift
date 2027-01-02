@@ -427,79 +427,13 @@ struct RecapturePassPublicationTests {
     }
 }
 
-/// Records single-item reveals. Each one rebuilds the restriction, which the
-/// app answers by invalidating the layout publication.
-@MainActor
-private final class RevealingSectionController: MenuBarSectionControlling {
-    private let itemManager: MenuBarItemManager
-    private(set) var revealed = [String]()
-    private(set) var concealed = [String]()
-
-    init(itemManager: MenuBarItemManager) {
-        self.itemManager = itemManager
-    }
-
-    func revealItemTemporarily(_ identifier: String) {
-        revealed.append(identifier)
-        // Not noteRestrictionChange(): that also schedules a live repair pass.
-        itemManager.layoutPublication.invalidate()
-    }
-
-    func concealTemporarilyRevealedItem(_ identifier: String) {
-        concealed.append(identifier)
-        itemManager.layoutPublication.invalidate()
-    }
-
-    var sectionAssignment: [String: MenuBarSectionName] { [:] }
-    var isOperational: Bool { true }
-    var revealedSection: MenuBarSectionName? { nil }
-    var isHidingAvailable: Bool { true }
-    var isRestrictionApplied: Bool { true }
-    var overflowHiddenIdentifiers: Set<String> { [] }
-    var sectionItemOrder: [MenuBarSectionName: [String]] { [:] }
-    var assignedSnapshotTags: Set<MenuBarItemTag> { [] }
-    var effectivelyConcealedIdentifiers: Set<String> { [] }
-    var shouldBridgeClockActivation: Bool { false }
-
-    func section(for _: MenuBarItem) -> MenuBarSectionName { .hidden }
-    func section(for _: String) -> MenuBarSectionName { .hidden }
-    func isSectionHidden(_: MenuBarSectionName) -> Bool { true }
-    func isNativeOverflowActive(on _: CGDirectDisplayID) -> Bool { false }
-    func nativeOverflowControlBounds(on _: CGDirectDisplayID) -> [CGRect] { [] }
-    func beginClockActivationBridge(scope _: ClockActivationBridgeScope) -> Bool { false }
-    func endClockActivationBridge() {}
-    func displayOrdered(_ items: [MenuBarItem], in _: MenuBarSectionName) -> [MenuBarItem] { items }
-    func ordered(_ items: [MenuBarItem], in _: MenuBarSectionName) -> [MenuBarItem] { items }
-    func authoredSection(for _: String) -> MenuBarSectionName { .hidden }
-    func snapshot(for _: String) -> MenuBarItem? { nil }
-    func setOverflowHiddenIdentifiers(_: Set<String>) -> Bool { false }
-    func setOverflowHiddenItems(_: [MenuBarItem]) -> Bool { false }
-    func resetAssignment(to _: [String: MenuBarSectionName]) {}
-    func applyProfileLayout(itemSectionMap _: [String: String], itemOrder _: [String: [String]]) {}
-    func show(_: MenuBarSectionName, reconcileBoundary _: Bool, synchronizeOrder _: Bool) {}
-    func hideRevealedSections() {}
-    func scheduleTemporaryItemConceal(_: String) {}
-    func setSectionOrder(_: [String], for _: MenuBarSectionName) {}
-    func setSectionOrder(from _: [MenuBarItem], for _: MenuBarSectionName) {}
-    func setSection(_: MenuBarSectionName, identifier _: String) {}
-    func setSection(_: MenuBarSectionName, item _: MenuBarItem) {}
-    func concealItemTemporarily(_: String) {}
-    func revealTransientlyConcealedItem(_: String) {}
-    func regatherGroups() {}
-    func pulseRestrictionAfterReflow(liveItems _: [MenuBarItem]) -> Bool { false }
-    func notePreferredPositionsSelfWrite() {}
-    func refreshHidingAvailability() -> Bool { false }
-    func refresh(forceRestrictionPulse _: Bool, forceReapply _: Bool) {}
-    func repairGroupInvariantIfNeeded() -> MenuBarItemGroupPolicy.CanonicalizationReport? { nil }
-}
-
 @MainActor
 @Suite("Grouped reveal publication", .serialized)
 struct GroupedRevealPublicationTests {
     /// Reveals fresh and retried one batch each, through the production loop.
     private func prewarm(
         _ world: CaptureWorld,
-        controller: RevealingSectionController,
+        controller: RecordingSectionController,
         whileSettling: @escaping @MainActor () -> Void = {}
     ) async {
         await world.cache.captureRevealBatches(
@@ -519,10 +453,14 @@ struct GroupedRevealPublicationTests {
     }
 
     /// The prewarm forgets the section's failures before it reveals anything.
-    private func makeWorld(gated: Bool) throws -> (CaptureWorld, RevealingSectionController) {
+    /// Each reveal and conceal rebuilds the restriction, which the app answers by invalidating the layout publication.
+    private func makeWorld(gated: Bool) throws -> (CaptureWorld, RecordingSectionController) {
         let world = try CaptureWorld(gated: gated)
         world.cache.clearCaptureFailures(tags: [world.retried.tag])
-        return (world, RevealingSectionController(itemManager: world.appState.itemManager))
+        let controller = RecordingSectionController()
+        // Not noteRestrictionChange(): that also schedules a live repair pass.
+        controller.onTemporaryStep = { world.appState.itemManager.layoutPublication.invalidate() }
+        return (world, controller)
     }
 
     @Test("A reveal that moves the layout generation still publishes its own batch")
@@ -537,8 +475,8 @@ struct GroupedRevealPublicationTests {
         #expect(world.cache.capturesByTag[world.retried.tag] != nil, "The first batch's conceal must not cost the second")
         #expect(world.state.ledger.isEmpty)
         let identifiers = [world.fresh, world.retried].map(\.uniqueIdentifier)
-        #expect(controller.revealed == identifiers)
-        #expect(controller.concealed == identifiers)
+        #expect(controller.temporaryReveals == identifiers)
+        #expect(controller.immediateConceals == identifiers)
     }
 
     @Test(
@@ -556,8 +494,8 @@ struct GroupedRevealPublicationTests {
         await pass.value
 
         #expect(world.state == before)
-        #expect(controller.revealed == [world.fresh.uniqueIdentifier], "No further batch is revealed")
-        #expect(controller.concealed == [world.fresh.uniqueIdentifier])
+        #expect(controller.temporaryReveals == [world.fresh.uniqueIdentifier], "No further batch is revealed")
+        #expect(controller.immediateConceals == [world.fresh.uniqueIdentifier])
     }
 
     @Test("A display that switches while the reveal settles is not adopted as the batch's baseline")
@@ -569,8 +507,8 @@ struct GroupedRevealPublicationTests {
 
         #expect(world.state == before)
         #expect(await world.reader.captures.isEmpty, "No pixels are taken for a batch that cannot publish")
-        #expect(controller.revealed == [world.fresh.uniqueIdentifier])
-        #expect(controller.concealed == [world.fresh.uniqueIdentifier])
+        #expect(controller.temporaryReveals == [world.fresh.uniqueIdentifier])
+        #expect(controller.immediateConceals == [world.fresh.uniqueIdentifier])
     }
 }
 

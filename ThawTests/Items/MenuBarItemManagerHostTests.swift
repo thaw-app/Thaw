@@ -95,15 +95,7 @@ struct MenuBarItemManagerHostTests {
         let manager = MenuBarItemManager()
         let siblingSection: MenuBarSection.Name = manager.effectiveNewItemsSection == .hidden ? .alwaysHidden : .hidden
         let items = ["A", "B"].enumerated().map { index, title in
-            MenuBarItem(
-                tag: MenuBarItemTag(namespace: .string("com.example.app"), title: title, instanceIndex: 0),
-                windowID: CGWindowID(index + 1),
-                ownerPID: 100,
-                sourcePID: 200,
-                bounds: CGRect(x: 10 + 30 * index, y: 3, width: 24, height: 24),
-                title: title,
-                isOnScreen: true
-            )
+            ItemsFixture.item(title, bundle: "com.example.app", x: CGFloat(10 + 30 * index), y: 3, windowID: CGWindowID(index + 1))
         }
         let controller = RecordingSectionController()
         controller.authoredSections[items[0].uniqueIdentifier] = siblingSection

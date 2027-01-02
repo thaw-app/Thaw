@@ -26,10 +26,6 @@ struct SettingsLinkThawBarTests {
     private let childHiding = NativeAppHidingExperiment()
     private let sent = SettingsLinkOutbox()
 
-    private func payload(_ value: some Encodable) throws -> Data {
-        try #require(SettingsLinkPayload.encode(value))
-    }
-
     private func appFeature(show: @escaping Link.Show = { _, _ in }) -> SettingsAppFeature {
         Link.app(displaySettings: appDisplays, hiding: appHiding, show: show)
     }
@@ -47,7 +43,7 @@ struct SettingsLinkThawBarTests {
     func payloads() throws {
         childDisplays.updateConfiguration(forDisplayUUID: Self.studio) { $0.withThawBarLayout(.grid).withGridColumns(4) }
         let open = Link.Open(section: .alwaysHidden, displayID: 42, settings: childDisplays.snapshot)
-        #expect(try SettingsLinkPayload.decode(Link.Open.self, from: payload(open)) == open)
+        #expect(try SettingsLinkPayload.decode(Link.Open.self, from: linkPayload(open)) == open)
         #expect(SettingsLinkPayload.decode(Link.Open.self, from: Data("7".utf8)) == nil)
     }
 
@@ -91,7 +87,7 @@ struct SettingsLinkThawBarTests {
 
         childAppearance.configuration.thawBarAppearance.overridesMenuBar.toggle()
         let look = try #require(sent.commands(AppearanceSettingsLink.look, as: AppearanceSettingsLink.Look.self).last)
-        try app.commands[AppearanceSettingsLink.look]?(payload(look))
+        try app.commands[AppearanceSettingsLink.look]?(linkPayload(look))
         #expect(appAppearance.configuration.thawBarAppearance == childAppearance.configuration.thawBarAppearance)
     }
 
@@ -115,7 +111,7 @@ struct SettingsLinkThawBarTests {
         #expect(SettingsLinkPayload.decode(Bool.self, from: sent) == false)
         #expect(!childHiding.isRunningInApp)
 
-        Link.child(hiding: childHiding).statuses[Link.nativeHidingRuns]?(try payload(true))
+        Link.child(hiding: childHiding).statuses[Link.nativeHidingRuns]?(try linkPayload(true))
         #expect(childHiding.isRunningInApp)
         #expect(!childHiding.isActive, "the settings process still doesn't run it")
     }
@@ -135,7 +131,7 @@ struct SettingsLinkThawBarTests {
         #expect(takeover.replacedOriginalIdentifiers == ["a:A", "b:B"])
         feature.statuses[Link.replacedOriginals]?(Data("not a list".utf8))
         #expect(takeover.replacedOriginalIdentifiers == ["a:A", "b:B"], "A payload that can't be read changes nothing")
-        try feature.statuses[Link.replacedOriginals]?(payload([String]()))
+        try feature.statuses[Link.replacedOriginals]?(linkPayload([String]()))
         #expect(takeover.replacedOriginalIdentifiers.isEmpty)
     }
 
@@ -152,25 +148,25 @@ struct SettingsLinkThawBarTests {
         }
         #expect(previewed() == ["Kept", "Off"])
 
-        try feature.statuses[Link.switchedOffApps]?(payload(["com.example.off"]))
+        try feature.statuses[Link.switchedOffApps]?(linkPayload(["com.example.off"]))
         #expect(previewed() == ["Kept"])
         feature.statuses[Link.switchedOffApps]?(Data("not a list".utf8))
         #expect(previewed() == ["Kept"], "A payload that can't be read changes nothing")
-        try feature.statuses[Link.switchedOffApps]?(payload([String]()))
+        try feature.statuses[Link.switchedOffApps]?(linkPayload([String]()))
         #expect(previewed() == ["Kept", "Off"])
     }
 
     @Test("Hearing the same apps again tells nobody who watches them")
     func sameAppsAreNoChange() throws {
         let feature = Link.child(hiding: childHiding)
-        try feature.statuses[Link.switchedOffApps]?(payload(["com.example.off"]))
+        try feature.statuses[Link.switchedOffApps]?(linkPayload(["com.example.off"]))
         let changed = OSAllocatedUnfairLock(initialState: false)
         withObservationTracking {
             _ = childHiding.userSwitchedOffBundleIDs
         } onChange: {
             changed.withLock { $0 = true }
         }
-        try feature.statuses[Link.switchedOffApps]?(payload(["com.example.off"]))
+        try feature.statuses[Link.switchedOffApps]?(linkPayload(["com.example.off"]))
         #expect(!changed.withLock { $0 })
         #expect(childHiding.userSwitchedOffBundleIDs == ["com.example.off"])
     }
@@ -225,7 +221,7 @@ struct SettingsLinkThawBarTests {
         Link.openBar(.hidden, on: 42, settings: childDisplays, remote: sent.remote) { _, _ in }
         let request = try #require(sent.commands(Link.open, as: Link.Open.self).last)
 
-        try feature.commands[Link.open]?(payload(request))
+        try feature.commands[Link.open]?(linkPayload(request))
         #expect(shown == ["hidden on 42, bar switched"])
         #expect(appDisplays.snapshot == childDisplays.snapshot)
 

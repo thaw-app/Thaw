@@ -30,10 +30,7 @@ struct MenuBarSearchPanelTests {
         characters: String = "",
         windowNumber: Int
     ) throws -> NSEvent {
-        try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: windowNumber,
-            context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: UInt16(code.rawValue)
-        ))
+        try TestEvents.key(UInt16(code.rawValue), characters, window: windowNumber, flags: flags)
     }
 
     @Test("A row's selection finds its item by window, or by tag when the row knew no window")
@@ -251,10 +248,7 @@ struct MenuBarSearchPanelTests {
             history.setActionName(name)
             history.endUndoGrouping()
         }
-        let undoKey = try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: panel.windowNumber,
-            context: nil, characters: "z", charactersIgnoringModifiers: "z", isARepeat: false, keyCode: UInt16(KeyCode.z.rawValue)
-        ))
+        let undoKey = try TestEvents.key(UInt16(KeyCode.z.rawValue), "z", window: panel.windowNumber, flags: .command)
 
         edit("Before")
         world.appState.navigationState.isSearchPresented = true

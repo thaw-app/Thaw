@@ -23,10 +23,6 @@ private enum Fixture {
     static func item(_ title: String) -> MenuBarItem {
         ItemsFixture.item(title, tag: tag(title, windowID: 5), x: 10, height: 22, windowID: 5, ownerPID: 1, sourcePID: 2)
     }
-
-    static func payload(_ value: some Encodable) throws -> Data {
-        try #require(SettingsLinkPayload.encode(value))
-    }
 }
 
 /// The app as the relay sees it, with what the relay asked of it.
@@ -70,7 +66,7 @@ struct SettingsItemsRelayTests {
     }
 
     private func listen(_ demand: Demand = .none) throws {
-        try feature.commands[SettingsItemsLink.listen]?(Fixture.payload(demand))
+        try feature.commands[SettingsItemsLink.listen]?(linkPayload(demand))
     }
 
     @Test("The item list is sent once the settings process listens, follows the app, and stops when the process ends")
@@ -164,8 +160,8 @@ struct SettingsItemsRelayTests {
 
     @Test("A sample asked for before the page reads the screen is taken once it does, and dropped if the process ends first")
     func earlySampleWaitsForThePage() throws {
-        try feature.commands[SettingsItemsLink.sampleColors]?(Fixture.payload(CGDirectDisplayID(3)))
-        try feature.commands[SettingsItemsLink.sampleColors]?(Fixture.payload(CGDirectDisplayID(7)))
+        try feature.commands[SettingsItemsLink.sampleColors]?(linkPayload(CGDirectDisplayID(3)))
+        try feature.commands[SettingsItemsLink.sampleColors]?(linkPayload(CGDirectDisplayID(7)))
         try listen()
         #expect(fake.samples.isEmpty, "The app samples nothing for a page that reads no screen")
         try listen(Demand(consumesCapture: true))
@@ -173,7 +169,7 @@ struct SettingsItemsRelayTests {
         #expect(!fake.samples.contains(3))
 
         feature.processEnded()
-        try feature.commands[SettingsItemsLink.sampleColors]?(Fixture.payload(CGDirectDisplayID(9)))
+        try feature.commands[SettingsItemsLink.sampleColors]?(linkPayload(CGDirectDisplayID(9)))
         feature.processEnded()
         try listen(Demand(consumesCapture: true))
         #expect(!fake.samples.contains(9), "A request the ended process left behind is not taken for the next one")
@@ -182,7 +178,7 @@ struct SettingsItemsRelayTests {
     @Test("Colours are sampled when a preview asks, and now and then while the page shown reads the screen")
     func colours() async throws {
         try listen(Demand(consumesCapture: true))
-        try feature.commands[SettingsItemsLink.sampleColors]?(Fixture.payload(CGDirectDisplayID(7)))
+        try feature.commands[SettingsItemsLink.sampleColors]?(linkPayload(CGDirectDisplayID(7)))
         feature.commands[SettingsItemsLink.sampleColors]?(Data())
         #expect(fake.samples.prefix(2) == [7, nil])
 
@@ -216,18 +212,18 @@ struct SettingsItemsRelayTests {
     @Test("What the mirror sends survives being encoded and decoded")
     func payloads() throws {
         let demand = Demand(consumesCapture: true, scope: .allSections, isFrontmost: true, showsPictures: true, needsEveryPicture: true)
-        #expect(try SettingsLinkPayload.decode(Demand.self, from: Fixture.payload(demand)) == demand)
+        #expect(try SettingsLinkPayload.decode(Demand.self, from: linkPayload(demand)) == demand)
         #expect(Demand(scope: .allSections, showsPictures: true).asIfFrontmost == Demand(scope: .allSections, isFrontmost: true, showsPictures: true))
 
         let pictures = SettingsItemPictures(revision: 4, tags: [Fixture.tag("Clock", windowID: 5), Fixture.tag("Wi-Fi")])
-        #expect(try SettingsLinkPayload.decode(SettingsItemPictures.self, from: Fixture.payload(pictures)) == pictures)
+        #expect(try SettingsLinkPayload.decode(SettingsItemPictures.self, from: linkPayload(pictures)) == pictures)
 
         let bar = MenuBarAverageColorInfo(color: CGColor(red: 0.2, green: 0.4, blue: 0.6, alpha: 1), source: .desktopWallpaper)
         var colors = SettingsBarColors()
         colors.averages[4] = SettingsBarColors.Sample(bar)
         colors.active = SettingsBarColors.Sample(bar)
         colors.palettes[4] = WallpaperPalette(swatches: [WallpaperPalette.Swatch(red: 0.1, green: 0.2, blue: 0.3, weight: 1)])
-        let decoded = try #require(try SettingsLinkPayload.decode(SettingsBarColors.self, from: Fixture.payload(colors)))
+        let decoded = try #require(try SettingsLinkPayload.decode(SettingsBarColors.self, from: linkPayload(colors)))
         #expect(decoded == colors)
         #expect(decoded.averages[4]?.info == bar)
 
@@ -267,7 +263,7 @@ final class SettingsItemsMirrorTests {
         let feature = SettingsChildFeature.items(mirror: mirror(appState))
         var cache = MenuBarItemCache(displayID: 3)
         cache[.hidden] = [Fixture.item("Clock")]
-        try feature.statuses[SettingsItemsLink.cache]?(Fixture.payload(cache))
+        try feature.statuses[SettingsItemsLink.cache]?(linkPayload(cache))
         feature.statuses[SettingsItemsLink.cache]?(Data("not an item list".utf8))
         #expect(appState.itemManager.itemCache == cache)
         #expect(appState.itemManager.managedItems(for: .hidden).map(\.tag) == [Fixture.tag("Clock", windowID: 5)])
@@ -277,7 +273,7 @@ final class SettingsItemsMirrorTests {
         colors.averages[4] = SettingsBarColors.Sample(bar)
         colors.active = SettingsBarColors.Sample(bar)
         colors.palettes[4] = WallpaperPalette(swatches: [WallpaperPalette.Swatch(red: 0.1, green: 0.2, blue: 0.3, weight: 1)])
-        try feature.statuses[SettingsItemsLink.colors]?(Fixture.payload(colors))
+        try feature.statuses[SettingsItemsLink.colors]?(linkPayload(colors))
         #expect(appState.menuBarManager.averageColors == [4: bar])
         #expect(appState.menuBarManager.averageColorInfo == bar)
         #expect(appState.menuBarManager.wallpaperPalettes == colors.palettes)
@@ -299,7 +295,7 @@ final class SettingsItemsMirrorTests {
         let slot = imageCache.glyphSlot(for: clock)
 
         func show(_ revision: Int, _ tags: [MenuBarItemTag]) async throws {
-            try feature.statuses[SettingsItemsLink.pictures]?(Fixture.payload(SettingsItemPictures(revision: revision, tags: tags)))
+            try feature.statuses[SettingsItemsLink.pictures]?(linkPayload(SettingsItemPictures(revision: revision, tags: tags)))
             await mirror.pictureRead?.value
         }
         try await show(1, [clock, unsaved])
@@ -352,7 +348,7 @@ final class SettingsItemsMirrorTests {
                 savePictures: {
                     await cache.saveToDiskAndLand()
                     // The settings process reads the file as the relay names the pictures.
-                    try? child.statuses[SettingsItemsLink.pictures]?(Fixture.payload(SettingsItemPictures(tags: Array(cache.capturesByTag.keys))))
+                    try? child.statuses[SettingsItemsLink.pictures]?(linkPayload(SettingsItemPictures(tags: Array(cache.capturesByTag.keys))))
                     await mirror.pictureRead?.value
                     read.append(appState.imageCache.capturesByTag.mapValues(\.cgImage.width))
                 },

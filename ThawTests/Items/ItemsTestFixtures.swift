@@ -12,11 +12,12 @@ import Testing
 
 /// Builders the item tests share.
 enum ItemsFixture {
-    /// An on-screen item, tagged `tag`, or `title` in the namespace `bundle`, or `com.example.<title>`
+    /// An on-screen item, tagged `tag`, or `title` in `namespace` or `bundle`, or `com.example.<title>`
     /// without one. `titled: false` leaves the item's own title unread.
     static func item(
         _ title: String,
         bundle: String? = nil,
+        namespace: MenuBarItemTag.Namespace? = nil,
         tag: MenuBarItemTag? = nil,
         x: CGFloat = 100,
         y: CGFloat = 0,
@@ -29,7 +30,7 @@ enum ItemsFixture {
         titled: Bool = true
     ) -> MenuBarItem {
         MenuBarItem(
-            tag: tag ?? MenuBarItemTag(namespace: .string(bundle ?? "com.example.\(title)"), title: title, instanceIndex: 0),
+            tag: tag ?? MenuBarItemTag(namespace: namespace ?? .string(bundle ?? "com.example.\(title)"), title: title, instanceIndex: 0),
             windowID: windowID,
             ownerPID: ownerPID,
             sourcePID: sourcePID,

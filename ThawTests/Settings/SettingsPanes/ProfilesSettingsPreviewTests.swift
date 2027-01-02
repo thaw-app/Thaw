@@ -17,25 +17,6 @@
     struct ProfilesSettingsPreviewTests {
         private static let size = CGSize(width: 760, height: 720)
 
-        /// A scratch suite and profiles folder, removed after body.
-        private func withScratch(_ body: (_ suite: String, _ profiles: URL) async throws -> Void) async rethrows {
-            let suite = ScratchDefaults.name("profiles-previews")
-            let profiles = FileManager.default.temporaryDirectory
-                .appending(path: "ThawTestProfiles/\(UUID().uuidString)", directoryHint: .isDirectory)
-            defer {
-                ScratchDefaults.remove(suite)
-                try? FileManager.default.removeItem(at: profiles)
-            }
-            try await body(suite, profiles)
-        }
-
-        /// Runs body, which must not suspend, and puts the settings link back after it.
-        private func withPreviewLink<T>(_ body: () -> T) -> T {
-            let previous = SettingsRemote.current
-            defer { SettingsRemote.current = previous }
-            return body()
-        }
-
         /// A preview profile manager with the sample profiles, and the app state that owns it.
         private func sampleState(suite: String, profiles: URL) -> AppState {
             withPreviewLink {
@@ -47,7 +28,7 @@
 
         @Test("The stand-in answers what a profile would change, and saves its switches in the preview's list")
         func linkAnswers() async throws {
-            try await withScratch { suite, profiles in
+            try await withPreviewScratch { suite, profiles in
                 let manager = sampleState(suite: suite, profiles: profiles).profileManager
                 let link = ProfilePreviewSamples.link(to: manager)
                 let work = ProfilePreviewSamples.work.id
@@ -63,7 +44,7 @@
 
         @Test("The stand-in refuses to apply, create or delete a profile, or to preview one it doesn't have")
         func linkRefuses() async {
-            await withScratch { suite, profiles in
+            await withPreviewScratch { suite, profiles in
                 let manager = sampleState(suite: suite, profiles: profiles).profileManager
                 let link = ProfilePreviewSamples.link(to: manager)
                 let work = ProfilePreviewSamples.work.id
@@ -83,7 +64,7 @@
 
         @Test("The Profiles page preview lists the sample profiles")
         func pageDraws() async {
-            await withScratch { suite, profiles in
+            await withPreviewScratch { suite, profiles in
                 let page = withPreviewLink {
                     OffscreenRender(
                         SettingsPagePreview(
@@ -106,7 +87,7 @@
 
         @Test("Section previews draw in the page's form with the sample profiles")
         func sectionDraws() async {
-            await withScratch { suite, profiles in
+            await withPreviewScratch { suite, profiles in
                 let section = withPreviewLink {
                     OffscreenRender(
                         ProfilesSettingsPreview(suiteName: suite, profilesDirectory: profiles) { appState in

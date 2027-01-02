@@ -53,14 +53,8 @@ struct MenuBarItemGroupManagerTests {
     @Test("A group needs two groupable items")
     func createRefusesTooFew() throws {
         let manager = try MenuBarItemGroupManager(defaults: makeDefaults())
-        let spacer = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .thaw, title: MenuBarSpacerManager.autosavePrefix + "X", instanceIndex: 0),
-            windowID: 77,
-            ownerPID: 1,
-            sourcePID: 1,
-            bounds: .zero,
-            title: nil,
-            isOnScreen: true
+        let spacer = ItemsFixture.item(
+            MenuBarSpacerManager.autosavePrefix + "X", namespace: .thaw, x: 0, width: 0, height: 0, windowID: 77, ownerPID: 1, sourcePID: 1, titled: false
         )
         #expect(manager.createGroup(name: nil, items: [item("Solo"), spacer]) == nil)
         #expect(manager.groupSet == .empty)
@@ -94,14 +88,8 @@ struct MenuBarItemGroupManagerTests {
             items: [item("A", bundle: "com.example.one"), item("B", bundle: "com.example.two")]
         ))
         let before = manager.groupSet
-        let anchored = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .uuid(UUID()), title: "Floating", instanceIndex: 0),
-            windowID: 88,
-            ownerPID: 1,
-            sourcePID: 1,
-            bounds: .zero,
-            title: nil,
-            isOnScreen: true
+        let anchored = ItemsFixture.item(
+            "Floating", namespace: .uuid(UUID()), x: 0, width: 0, height: 0, windowID: 88, ownerPID: 1, sourcePID: 1, titled: false
         )
         manager.add(anchored, to: group.id)
         #expect(manager.groupSet == before)

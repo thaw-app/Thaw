@@ -11,51 +11,6 @@ import Observation
 import Testing
 @testable import Thaw
 
-/// Stands in for the app's session with the menu bar agent: records each request and answers with accepts.
-@MainActor
-private final class FakePresentation: MenuBarPresentationControlling {
-    var isSupported = true
-    var accepts = true
-    var calls: [String] = []
-
-    private func record(_ call: String) -> Bool {
-        calls.append(call)
-        return accepts
-    }
-
-    func revealSystemMenuBar() async -> Bool {
-        record("reveal")
-    }
-
-    func setSystemMenuBarHidden(_ hidden: Bool) async -> Bool {
-        record("hidden \(hidden)")
-    }
-
-    func setSystemMenuBarAutoShowEnabled(_ enabled: Bool) async -> Bool {
-        record("autoShow \(enabled)")
-    }
-
-    func setSystemMenuBarHidden(_ hidden: Bool, spaceID: UInt64) async -> Bool {
-        record("hidden \(hidden) in \(spaceID)")
-    }
-
-    func setSystemMenuBarAutoShowDisabled(_ disabled: Bool, spaceID: UInt64) async -> Bool {
-        record("autoShowDisabled \(disabled) in \(spaceID)")
-    }
-
-    func setSystemMenuBarAutohideHeight(_ height: Double, spaceID: UInt64) async -> Bool {
-        record("height \(height) in \(spaceID)")
-    }
-
-    func clearSystemMenuBarOverrides(forSpace spaceID: UInt64) async -> Bool {
-        record("clear \(spaceID)")
-    }
-
-    func setFullScreenAppearanceOnUserSpace(_ enabled: Bool) async -> Bool {
-        record("fullScreen \(enabled)")
-    }
-}
-
 /// What the settings process sent the app, what the page was told failed, and what a stand-in for the spacing engine was asked.
 @MainActor
 private final class Recorder {
@@ -115,7 +70,7 @@ struct SettingsLinkDisplaysTests {
         try await body(World(appState: appState, settings: settings, profiles: profiles, directory: directory))
     }
 
-    private func appFeature(_ world: World, presentation: FakePresentation = FakePresentation()) -> SettingsAppFeature {
+    private func appFeature(_ world: World, presentation: RecordingPresentation = RecordingPresentation()) -> SettingsAppFeature {
         Link.app(world.appState, presentation: presentation)
     }
 
@@ -149,10 +104,6 @@ struct SettingsLinkDisplaysTests {
         }
         recorder.remote = remote
         return remote
-    }
-
-    private func payload(_ value: some Encodable) throws -> Data {
-        try #require(SettingsLinkPayload.encode(value))
     }
 
     private func survives<Value: Codable & Equatable>(_ value: Value) -> Bool {
@@ -215,7 +166,7 @@ struct SettingsLinkDisplaysTests {
     @Test("The app sends the spacing apply's progress, the Spaces and the active profile as they are now")
     func appSendsLiveState() async throws {
         try await withWorld(profiles: ["Work"]) { world in
-            let presentation = FakePresentation()
+            let presentation = RecordingPresentation()
             let feature = appFeature(world, presentation: presentation)
             @MainActor func status<Value: Decodable>(_ topic: String, _: Value.Type) -> Value? {
                 feature.statuses[topic]?().flatMap { SettingsLinkPayload.decode(Value.self, from: $0) }
@@ -310,7 +261,7 @@ struct SettingsLinkDisplaysTests {
             let uuid = try #require(world.settings.activeMenuBarDisplayUUID, "the test host has a display that owns the menu bar")
             let feature = appFeature(world)
             installSpacingHost(world)
-            try feature.commands[Link.reapplySpacing]?(payload(uuid))
+            try feature.commands[Link.reapplySpacing]?(linkPayload(uuid))
             #expect(await settingsLinkWait { recorder.applies.count == 1 && !world.settings.isReapplyingSpacing })
             #expect(recorder.applies.first?.forceRelaunch == true)
             #expect(recorder.prompts == 0, "the question was answered in the settings process")
@@ -361,7 +312,7 @@ struct SettingsLinkDisplaysTests {
     @Test("Each Spaces control asks the app, which makes the request with its own session and answers whether macOS took it")
     func appAsksTheMenuBarAgent() async throws {
         try await withWorld { world in
-            let presentation = FakePresentation()
+            let presentation = RecordingPresentation()
             let remote = linkedRemote(to: appFeature(world, presentation: presentation))
             let controls = RemoteMenuBarPresentation { remote }
             let taken = [
@@ -394,15 +345,15 @@ struct SettingsLinkDisplaysTests {
             let active = world.profiles.activeProfileID
             world.profiles.activeProfileID = nil
 
-            try feature.statuses[Link.spacingApply]?(payload(Link.SpacingApply(isReapplying: true, failure: "Could not relaunch: Clock")))
+            try feature.statuses[Link.spacingApply]?(linkPayload(Link.SpacingApply(isReapplying: true, failure: "Could not relaunch: Clock")))
             #expect(world.settings.isReapplyingSpacing)
             #expect(world.settings.lastSpacingApplyFailure == "Could not relaunch: Clock")
 
-            try feature.statuses[Link.spaces]?(payload(Link.Spaces(active: 4242, listed: [4242], takesPresentationRequests: true)))
+            try feature.statuses[Link.spaces]?(linkPayload(Link.Spaces(active: 4242, listed: [4242], takesPresentationRequests: true)))
             #expect(world.appState.activeSpace.spaceID == 4242)
             #expect(presentation.isSupported)
 
-            try feature.statuses[Link.activeProfile]?(payload(Link.ActiveProfile(id: active)))
+            try feature.statuses[Link.activeProfile]?(linkPayload(Link.ActiveProfile(id: active)))
             #expect(world.profiles.activeProfileID == active)
 
             try Defaults.set(JSONEncoder().encode([Self.studio: DisplayThawBarConfiguration.defaultConfiguration.withItemSpacingOffset(-4)]), forKey: .displayThawBarConfigurations)

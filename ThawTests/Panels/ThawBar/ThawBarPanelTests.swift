@@ -14,55 +14,49 @@ import Testing
 
 @MainActor
 struct ThawBarOutsideClickTests {
-    @Test("A click on the live icon is not dismissed using its stale position on another display")
-    func liveIconOnLeftDisplay() {
+    struct IconClick: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let appKit: CGPoint
+        let live: CGRect?
+        let quartz: CGPoint?
+        let cached: CGRect?
+        let hits: Bool
+    }
+
+    private nonisolated static let liveOnLeftDisplay = CGRect(x: -199, y: 1050, width: 33, height: 30)
+    private nonisolated static let live = CGRect(x: 1721, y: 1050, width: 33, height: 30)
+    private nonisolated static let cached = CGRect(x: 1720, y: 3, width: 35, height: 24)
+
+    @Test("A click counts as the icon's only inside a frame of its own coordinate space", arguments: [
         // The 22:04:56 trace closed on mouse-down, then reopened on the icon's action 15 ms later.
+        IconClick(
+            testDescription: "A click on the live icon is not dismissed using its stale position on another display",
+            appKit: CGPoint(x: -182, y: 1065), live: liveOnLeftDisplay, quartz: CGPoint(x: -182, y: 15), cached: cached, hits: true
+        ),
+        IconClick(
+            testDescription: "A live icon hit does not require a populated AX cache",
+            appKit: CGPoint(x: 1737, y: 1065), live: live, quartz: nil, cached: nil, hits: true
+        ),
+        IconClick(
+            testDescription: "Cached AX bounds still work when the live status window is unavailable",
+            appKit: CGPoint(x: 1737, y: 1065), live: nil, quartz: CGPoint(x: 1737, y: 15), cached: cached, hits: true
+        ),
+        IconClick(
+            testDescription: "A click outside both icon frames still dismisses the panel",
+            appKit: CGPoint(x: -500, y: 500), live: liveOnLeftDisplay, quartz: CGPoint(x: -500, y: 580), cached: cached, hits: false
+        ),
+        IconClick(
+            testDescription: "AppKit and Quartz bounds are not tested against the other coordinate space",
+            appKit: CGPoint(x: 1737, y: 15), live: live, quartz: CGPoint(x: 1737, y: 1065), cached: cached, hits: false
+        ),
+    ])
+    func iconClicks(_ click: IconClick) {
         #expect(ThawBarPanel.isControlItemClick(
-            appKitLocation: CGPoint(x: -182, y: 1065),
-            liveControlItemFrame: CGRect(x: -199, y: 1050, width: 33, height: 30),
-            quartzLocation: CGPoint(x: -182, y: 15),
-            cachedControlItemFrame: CGRect(x: 1720, y: 3, width: 35, height: 24)
-        ))
-    }
-
-    @Test("A live icon hit does not require a populated AX cache")
-    func liveIconWithoutCache() {
-        #expect(ThawBarPanel.isControlItemClick(
-            appKitLocation: CGPoint(x: 1737, y: 1065),
-            liveControlItemFrame: CGRect(x: 1721, y: 1050, width: 33, height: 30),
-            quartzLocation: nil,
-            cachedControlItemFrame: nil
-        ))
-    }
-
-    @Test("Cached AX bounds still work when the live status window is unavailable")
-    func cachedIconFallback() {
-        #expect(ThawBarPanel.isControlItemClick(
-            appKitLocation: CGPoint(x: 1737, y: 1065),
-            liveControlItemFrame: nil,
-            quartzLocation: CGPoint(x: 1737, y: 15),
-            cachedControlItemFrame: CGRect(x: 1720, y: 3, width: 35, height: 24)
-        ))
-    }
-
-    @Test("A click outside both icon frames still dismisses the panel")
-    func outsideBothFrames() {
-        #expect(!ThawBarPanel.isControlItemClick(
-            appKitLocation: CGPoint(x: -500, y: 500),
-            liveControlItemFrame: CGRect(x: -199, y: 1050, width: 33, height: 30),
-            quartzLocation: CGPoint(x: -500, y: 580),
-            cachedControlItemFrame: CGRect(x: 1720, y: 3, width: 35, height: 24)
-        ))
-    }
-
-    @Test("AppKit and Quartz bounds are not tested against the other coordinate space")
-    func coordinateSpacesStaySeparate() {
-        #expect(!ThawBarPanel.isControlItemClick(
-            appKitLocation: CGPoint(x: 1737, y: 15),
-            liveControlItemFrame: CGRect(x: 1721, y: 1050, width: 33, height: 30),
-            quartzLocation: CGPoint(x: 1737, y: 1065),
-            cachedControlItemFrame: CGRect(x: 1720, y: 3, width: 35, height: 24)
-        ))
+            appKitLocation: click.appKit,
+            liveControlItemFrame: click.live,
+            quartzLocation: click.quartz,
+            cachedControlItemFrame: click.cached
+        ) == click.hits)
     }
 
     @Test("A click at the very top of the screen above the icon counts as a click on it", arguments: [CGFloat(0), 3])
@@ -180,10 +174,7 @@ struct ThawBarPresentationTests {
         )
         panel.dismissesOnOutsideClick = false
         panel.show(section: .hidden, on: screen, openingNote: openingNote)
-        let rightArrow = try #require(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: panel.windowNumber,
-            context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 124
-        ))
+        let rightArrow = try TestEvents.key(124, window: panel.windowNumber)
         panel.keyDown(with: rightArrow)
 
         #expect(panel.canBecomeKey == voiceOverRunning, "without VoiceOver a click leaves the front app's focus alone")
@@ -279,10 +270,7 @@ struct ThawBarOutsideDismissalTests {
 struct MousePressEventTests {
     @Test("A press read from an event keeps its type and timestamp")
     func pressFromEvent() throws {
-        let event = try #require(NSEvent.mouseEvent(
-            with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 1234.5,
-            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
-        ))
+        let event = try TestEvents.mouse(.rightMouseDown, timestamp: 1234.5)
 
         #expect(MousePress(event) == MousePress(type: .rightMouseDown, timestamp: 1234.5))
     }

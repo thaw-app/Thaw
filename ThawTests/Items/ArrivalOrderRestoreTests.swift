@@ -26,37 +26,25 @@ struct ArrivalOrderRestoreTests {
         )
     }
 
-    @Test("An arrival that shuffles the items already there keeps their recorded sequence")
-    func arrivalShuffleKeepsRecordedSequence() {
-        let result = preserved(
-            saved: ["a", "b", "c"],
-            mirrored: ["new", "c", "a", "b"],
-            previous: ["a", "b", "c"],
-            current: ["a", "b", "c", "new"]
-        )
-        #expect(result == ["new", "a", "b", "c"])
+    struct Arrival: CustomTestStringConvertible, Sendable {
+        let testDescription: String
+        let mirrored: [String]
+        let expected: [String]?
     }
 
-    @Test("The newcomer stays in the slot macOS gave it")
-    func newcomerKeepsItsSlot() {
+    @Test("An arrival beside a, b and c keeps their recorded sequence", arguments: [
+        Arrival(testDescription: "An arrival that shuffles the others", mirrored: ["new", "c", "a", "b"], expected: ["new", "a", "b", "c"]),
+        Arrival(testDescription: "The newcomer stays in the slot macOS gave it", mirrored: ["b", "new", "a", "c"], expected: ["a", "new", "b", "c"]),
+        Arrival(testDescription: "An arrival that leaves the others in order", mirrored: ["a", "new", "b", "c"], expected: nil),
+    ])
+    func arrivalKeepsRecordedSequence(_ arrival: Arrival) {
         let result = preserved(
             saved: ["a", "b", "c"],
-            mirrored: ["b", "new", "a", "c"],
+            mirrored: arrival.mirrored,
             previous: ["a", "b", "c"],
             current: ["a", "b", "c", "new"]
         )
-        #expect(result == ["a", "new", "b", "c"])
-    }
-
-    @Test("An arrival that leaves the others in order changes nothing")
-    func orderlyArrivalIsLeftAlone() {
-        let result = preserved(
-            saved: ["a", "b", "c"],
-            mirrored: ["a", "new", "b", "c"],
-            previous: ["a", "b", "c"],
-            current: ["a", "b", "c", "new"]
-        )
-        #expect(result == nil)
+        #expect(result == arrival.expected)
     }
 
     @Test("A reorder with the same items is the user's drag and is mirrored")

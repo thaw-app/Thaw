@@ -44,10 +44,8 @@ struct AlphabeticalItemOrderTests {
     }
 
     @Test func fixedAnchorSeparatesSortableRuns() {
-        let anchor = MenuBarItem(
-            tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"),
-            windowID: 90, ownerPID: -1, sourcePID: nil, bounds: .zero,
-            title: "Clock", isOnScreen: true
+        let anchor = ItemsFixture.item(
+            "Clock", tag: MenuBarItemTag(namespace: .menuBarAgent, title: "com.apple.menuextra.clock"), x: 0, width: 0, height: 0, windowID: 90, ownerPID: -1, sourcePID: nil
         )
         let items = [item("Zulu"), item("Beta"), anchor, item("Delta"), item("Alpha")]
         let sorted = MenuBarItemAlphabeticalOrder.sorted(items, groups: [], direction: .ascending)
