@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Fixed
+
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes.
+
 ## [3.1.0-rc.4] - 2027-01-01
 
 **macOS 27 only · Build 146**
