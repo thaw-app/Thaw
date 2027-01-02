@@ -150747,35 +150747,6 @@
         }
       }
     },
-    "Show badges from hidden apps" : {
-      "comment" : "Toggle in General's Thaw icon section, also a Settings search result: shows the badges, such as unread counts, of apps whose menu bar items are hidden",
-      "localizations" : {
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rejtett alkalmazások jelvényeinek megjelenítése"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "非表示アプリのバッジを表示"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示隐藏 App 的标记"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示隱藏 App 的標記"
-          }
-        }
-      }
-    },
     "Show crop regions" : {
       "localizations" : {
         "cs" : {
@@ -152333,6 +152304,9 @@
           }
         }
       }
+    },
+    "Show notification badges from hidden apps on the %@ icon" : {
+      "comment" : "Toggle in General's Thaw icon section, also a Settings search result: shows the badges, such as unread counts, of apps whose menu bar items are hidden. The placeholder is the app’s name"
     },
     "Show on click" : {
       "comment" : "A toggle that enables or disables showing hidden menu bar items when the menu bar is clicked.",
@@ -184904,7 +184878,7 @@
       }
     },
     "When a hidden app has a badge on its Dock icon, such as unread messages, a dot appears on the %@ icon and the %@ Bar and the right-click pane show the badge." : {
-      "comment" : "Under the Show badges from hidden apps toggle in General, and the description of its Settings search result. Both values are the app's name",
+      "comment" : "Under the Show notification badges from hidden apps toggle in General, and the description of its Settings search result. Both values are the app's name",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
@@ -192158,7 +192132,7 @@
       }
     },
     "badge, notification, unread, dock, dot, count, hidden" : {
-      "comment" : "Words that find the Show badges from hidden apps setting in Settings search, separated by commas.",
+      "comment" : "Words that find the Show notification badges from hidden apps setting in Settings search, separated by commas.",
       "localizations" : {
         "hu" : {
           "stringUnit" : {
