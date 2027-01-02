@@ -1,8 +1,8 @@
 name: CI
 concurrency:
   # The weekly run has a group of its own, so a merge doesn't cancel it and it
-  # doesn't cancel a merge's run.
-  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || github.head_ref || github.ref }}
+  # doesn't cancel a merge's run. cancel-closed-pr.yml joins a pull request's group.
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'schedule' || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 # Runs on every PR and push to development so Scorecard sees checks; the
 # macOS work stays gated on path detection below.
@@ -51,9 +51,12 @@ jobs:
       # The skip step below can only turn a "true" into "false"; skipped, or unable
       # to confirm, it leaves the filter's answer.
       code: ${{ steps.since-last-run.outputs.code == 'false' && 'false' || steps.filter.outputs.code }}
-      build: ${{ steps.since-last-run.outputs.build == 'false' && 'false' || steps.build-filter.outputs.build }}
+      build: ${{ (steps.since-last-run.outputs.build == 'false' || steps.tested-run.outputs.id) && 'false' || steps.build-filter.outputs.build }}
+      # An earlier run whose app tests and coverage stand in for this push's.
+      tested-run: ${{ steps.tested-run.outputs.id }}
       # The test areas the build runs, or "all".
       areas: ${{ steps.build-filter.outputs.areas }}
+      coverage: ${{ steps.build-filter.outputs.coverage }}
       packages: ${{ steps.since-last-run.outputs.packages == 'false' && 'false' || steps.packages-filter.outputs.code }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -115,9 +118,13 @@ jobs:
               fi
             fi
           fi
+          # Named after the code it tests, so that tested-run.ts can find it.
+          coverage="coverage-some-areas"
+          [[ "$areas" == all ]] && coverage="coverage-$(git rev-parse 'HEAD^{tree}')"
           {
             echo "build=$build"
             echo "areas=$areas"
+            echo "coverage=$coverage"
           } >> "$GITHUB_OUTPUT"
       # The filters compare the whole pull request with its base, so a push that only
       # fixes the changelog would build and test again. When the files changed since
@@ -179,6 +186,18 @@ jobs:
             echo "build=$build"
             echo "packages=$packages"
           } >> "$GITHUB_OUTPUT"
+
+      # A squash merge is a new commit, often of the same code its pull request tested.
+      - name: Find a run that tested this code
+        id: tested-run
+        if: github.event_name == 'push' && steps.build-filter.outputs.build == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COVERAGE: ${{ steps.build-filter.outputs.coverage }}
+        run: |
+          id=$(node scripts/tested-run.ts "$COVERAGE") || id=""
+          echo "Tested by run: ${id:-none, so everything runs}"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
 
   # On its own, so a folder without a label doesn't skip the lint, build and tests.
   area_labels:
@@ -287,8 +306,16 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: 1
     steps:
       - name: Skip macOS build (nothing it uses changed)
-        if: needs.changes.outputs.build != 'true'
-        run: echo "No Swift code, project file, dependency or build script changed; skipping xcodebuild test. Lint settings, lint-only scripts and string catalogs don't need the build."
+        if: needs.changes.outputs.build != 'true' && !needs.changes.outputs.tested-run
+        run: echo "Nothing the app or its tests are built from changed; skipping xcodebuild test. Lint settings, lint-only scripts, string catalogs and documents don't need the build."
+
+      - name: Take the coverage of the run that tested this code
+        if: needs.changes.outputs.tested-run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.changes.outputs.coverage }}
+          run-id: ${{ needs.changes.outputs.tested-run }}
+          github-token: ${{ github.token }}
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.build == 'true'
@@ -442,13 +469,14 @@ jobs:
           # paths; the script fails if nothing resolves rather than report 0%.
           python3 scripts/normalize-coverage.py coverage.xml
 
+      # Kept for a week, so a merge of the same code can use it.
       - name: Upload Coverage XML
-        if: needs.changes.outputs.build == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        if: needs.changes.outputs.tested-run || (needs.changes.outputs.build == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: coverage-data
+          name: ${{ needs.changes.outputs.coverage }}
           path: coverage.xml
-          retention-days: 1
+          retention-days: 7
           if-no-files-found: error
 
   # The app's xcodebuild test run does not run a package's own test targets, so
@@ -547,14 +575,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Uses this run's coverage. With the build skipped, development scans the cached
+      # With no coverage from this run or the one it found, development scans the cached
       # report and a pull request is not scanned, so sonar-project.properties still builds.
       - name: Scan with coverage
         if: env.SONAR_ENABLED == 'true'
         uses: thaw-app/org-ci/actions/sonar-scan@d57f5f99c6641bbe12e87a54898356000d94f904
         with:
           sonar-token: ${{ secrets.SONAR_TOKEN }}
-          code-changed: ${{ needs.changes.outputs.build }}
+          code-changed: ${{ needs.changes.outputs.build == 'true' || needs.changes.outputs.tested-run != '' }}
+          artifact-name: ${{ needs.changes.outputs.coverage }}
           cache-path: coverage.xml
           reports: |
             sonar.coverageReportPaths=coverage.xml
