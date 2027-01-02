@@ -53,8 +53,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check that every app folder has an area label
-        run: node scripts/check-area-rules.ts
       - name: Detect code-related paths
         id: filter
         uses: thaw-app/org-ci/actions/detect-code-changes@d57f5f99c6641bbe12e87a54898356000d94f904
@@ -163,6 +161,17 @@ jobs:
             echo "build=$build"
             echo "packages=$packages"
           } >> "$GITHUB_OUTPUT"
+
+  # On its own, so a folder without a label doesn't skip the lint, build and tests.
+  area_labels:
+    if: github.repository == 'thaw-app/Thaw'
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that every app folder has an area label
+        run: node scripts/check-area-rules.ts
 
   static_analysis:
     needs: changes
