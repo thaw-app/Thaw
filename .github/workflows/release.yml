@@ -224,3 +224,29 @@ jobs:
       appcast-only: ${{ inputs.appcast_only }}
       dry-run: ${{ inputs.dry_run }}
     secrets: inherit
+
+  # Comments on each issue the changelog section names and closes the ones under Fixed.
+  # A dry run or a draft only logs. Its own job, so the others don't get issues: write.
+  comment-shipped:
+    needs: [meta, release]
+    if: ${{ github.repository == 'thaw-app/Thaw' && !inputs.appcast_only }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout the changelog
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.meta.outputs.tag }}
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Comment on shipped issues and close the fixed ones
+        uses: thaw-app/org-ci/actions/shipped-comments@45a816b3d3b8c42796fdcdb422946b92f437782e
+        with:
+          tag: ${{ needs.meta.outputs.tag }}
+          product-name: Thaw
+          close-issues: "true"
+          dry-run: ${{ inputs.dry_run || !inputs.publish_release }}

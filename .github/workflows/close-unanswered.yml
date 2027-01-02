@@ -1,0 +1,38 @@
+name: Close unanswered issues
+
+# The issue templates say a report with no reply after two follow-ups gets closed. The
+# question that added needs-info is the first and this reminder is the second.
+on:
+  schedule:
+    - cron: "41 4 * * *" # Daily, off the hour when GitHub queues are busiest
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only log what would happen
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  unanswered:
+    if: github.repository == 'thaw-app/Thaw'
+    runs-on: ubuntu-slim
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          debug-only: ${{ inputs.dry_run || false }}
+          only-issue-labels: needs-info
+          # A run that hits the limit saves its progress in a cache that stale.yml reads too.
+          operations-per-run: 500
+          days-before-stale: 5
+          days-before-close: 5
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          # Not stale: an issue stale.yml already marked would close without this reminder.
+          stale-issue-label: awaiting-reply
+          stale-issue-message: "We're waiting for your reply to the question above. If there's none in 5 days, this issue will be closed. You can still reply after that, and it will reopen."
+          close-issue-message: "Closing this because we didn't hear back. Reply here any time and it will reopen."
+          exempt-issue-labels: help wanted,keep open,blocked,parked,accessibility

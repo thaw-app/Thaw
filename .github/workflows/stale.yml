@@ -21,4 +21,5 @@ jobs:
           days-before-stale: "14"
           days-before-close: "7"
           # Issues waiting on someone else, kept open on purpose, or accessibility reports.
-          exempt-issue-labels: help wanted,keep open,blocked,parked,accessibility
+          # close-unanswered.yml handles needs-info.
+          exempt-issue-labels: help wanted,keep open,blocked,parked,accessibility,needs-info

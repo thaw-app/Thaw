@@ -1,0 +1,56 @@
+name: Track issue replies
+
+# needs-info means the reporter owes the next reply. A question from the team adds it, and
+# the reporter's answer removes it and reopens an issue closed for lack of one.
+# close-unanswered.yml closes the issues that keep the label.
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  answered:
+    if: >-
+      github.repository == 'thaw-app/Thaw' && !github.event.issue.pull_request &&
+      github.event.comment.user.login == github.event.issue.user.login &&
+      contains(github.event.issue.labels.*.name, 'needs-info')
+    runs-on: ubuntu-slim
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - name: Reopen
+        if: github.event.issue.state == 'closed' && github.event.issue.state_reason == 'not_planned'
+        run: gh issue reopen "$ISSUE"
+      - name: Remove needs-info
+        run: gh issue edit "$ISSUE" --remove-label needs-info
+      - name: Remove the reminder's label
+        if: contains(github.event.issue.labels.*.name, 'awaiting-reply')
+        run: gh issue edit "$ISSUE" --remove-label awaiting-reply
+
+  asked:
+    if: >-
+      github.repository == 'thaw-app/Thaw' && !github.event.issue.pull_request &&
+      github.event.issue.state == 'open' && github.event.comment.user.type == 'User' &&
+      github.event.comment.user.login != github.event.issue.user.login &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-slim
+    permissions:
+      issues: write
+    steps:
+      - name: Add needs-info after a question
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.comment.body }}
+        run: |
+          # A question mark in a quote or a link asks nothing.
+          text="$(sed -E -e '/^[[:space:]]*>/d' -e 's#https?://[^[:space:])>]+##g' <<< "$BODY")"
+          if [[ "$text" == *'?'* ]]; then
+            gh issue edit "$ISSUE" --add-label needs-info
+          fi
