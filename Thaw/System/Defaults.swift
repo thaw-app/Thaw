@@ -427,9 +427,9 @@ extension Defaults {
         /// Hidden escape hatch; not exposed in Settings. Default: 50.
         case inputPauseThresholdMs
 
-        /// Hidden switches: off for the Clock's Notification Center bridge and the motion on the Thaw icon; on for the frost
-        /// over the bar and the Layout workshop. Last, its WorkshopStyle, and Layout's process (see runsLayout).
-        case disableNotificationCenterBridge, enableRevealMotion, disableIconMotion, enableLayoutWorkshop, layoutWorkshopStyle, layoutInSettingsProcess
+        /// Hidden switches: off for the Clock's Notification Center bridge and the motion on the Thaw icon, and
+        /// Layout's process (see runsLayout).
+        case disableNotificationCenterBridge, disableIconMotion, layoutInSettingsProcess
 
         // MARK: Appearance Settings
 
@@ -444,7 +444,7 @@ extension Defaults {
 
         case hasCompletedFirstLaunch
 
-        // MARK: Reduced Mode
+        // MARK: Reduced Mode, gone; Punkto still imports the hidden apps
 
         case reducedModeChosen
         case reducedModeHiddenBundleIDs

@@ -330,11 +330,4 @@ struct LayoutBatchMoveExecutorTests {
         let executor = LayoutBatchMoveExecutor(appState: world.appState)
         #expect(await executor.commit(plan) == false)
     }
-
-    @Test("Reduced mode does not answer move-item or list-items")
-    func reducedModeRefusesTheLayoutActions() throws {
-        for request in ["move-item?item-id=a&section=hidden", "list-items?callback=x://y"] {
-            #expect(try ReducedModeURLCommand(#require(URL(string: "thaw://\(request)"))) == nil)
-        }
-    }
 }

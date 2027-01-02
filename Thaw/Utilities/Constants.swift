@@ -121,7 +121,7 @@ nonisolated enum Constants {
     /// The project's community chat.
     static let discordURL: URL = requiredInfoPlistURL(discordURLInfoPlistKey)
 
-    /// Punkto's page, where Reduced mode points the people still using it.
+    /// Punkto's page, where ReducedModeNotice sends the people who used Reduced mode.
     static let punktoURL = URL(string: "https://www.getthaw.app/punkto")!
 
     /// What each app asks for, sends over the network and leaves at risk.

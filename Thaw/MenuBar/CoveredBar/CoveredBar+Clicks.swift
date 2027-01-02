@@ -199,14 +199,12 @@ extension CoveredBar {
         let isOpenFolder = !isSecondary && seat.map { closesFolder(at: $0, on: cover, with: event) } ?? false
         appState.menuBarManager.thawBarPanelIfCreated?.hide(dismissedBy: MousePress(event))
         guard !isOpenFolder else { return }
-        // The app-wide monitor saw this press too, and would open the icon's menu a second time.
-        if isIcon { appState.hidEventManager.pendingControlItemContextMenu = nil }
+        if isIcon, let icon, let seat {
+            return openMenu(of: icon, drawnAt: seat.frame)
+        }
         // A Command-press starts a drag, and what it would drag is only now coming back.
-        guard !isIcon, let seat, event.modifierFlags.isDisjoint(with: [.command]) else {
-            replaceTask { covered in
-                await covered.putBack()
-                if isIcon, !Task.isCancelled { icon?.showMenu() }
-            }
+        guard let seat, event.modifierFlags.isDisjoint(with: [.command]) else {
+            replaceTask { await $0.putBack() }
             return
         }
         let flags = event.modifierFlags.intersection([.option, .shift])
@@ -227,6 +225,13 @@ extension CoveredBar {
                 withExtendedLifetime(appState) { /* Only keeps appState alive to here. */ }
             }
         }
+    }
+
+    /// The release opens it over the still, as on the real bar. Waiting for the bar first took over a second, and each
+    /// press began the wait again.
+    func openMenu(of icon: ControlItem, drawnAt frame: CGRect) {
+        appState.hidEventManager.pendingControlItemContextMenu = PendingControlItemMenu(item: icon, drawnFrame: NSScreen.cocoaRect(fromCG: frame))
+        replaceTask { await $0.putBack() }
     }
 
     private func open(at place: CGRect, of owner: pid_t, on displayID: CGDirectDisplayID, isSecondary: Bool, flags: NSEvent.ModifierFlags, pressedAt x: CGFloat, time: TimeInterval) async {

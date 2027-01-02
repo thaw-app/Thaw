@@ -168,7 +168,7 @@ final class HIDEventManager {
     ///
     /// Raised on the release, not the press: the host hands us the press, and
     /// a menu opened during it is dismissed by the release that follows.
-    var pendingControlItemContextMenu: (item: ControlItem, location: CGPoint)?
+    var pendingControlItemContextMenu: PendingControlItemMenu?
 
     /// The last visible-control-item rect that was actually on a screen.
     @ObservationIgnored

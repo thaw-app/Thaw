@@ -510,8 +510,6 @@ Thaw checks every item before it moves any. If one is unknown, is one of Thaw's 
 | `notApplied` | A move to Visible was saved, but the bar still did not show the new order after about eight seconds, so `move-item` waits that long before answering. Moves to other sections do not wait and answer `moved` |
 | `moveRefused` | The move path declined the move, for example because an item quit in the meantime or macOS would not assign it |
 
-`move-item` is not available in reduced mode.
-
 A callback is a response, not a command. Any app can open your callback URL, so accept one only when its `requestId` and `operation` match a request you sent and are still waiting on, and never act on a callback beyond completing that request.
 
 ### Showing One Item

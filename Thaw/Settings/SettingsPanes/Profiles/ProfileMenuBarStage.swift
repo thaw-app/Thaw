@@ -21,8 +21,8 @@ struct ProfileMenuBarStage: View {
     let sections: [ProfilePreviewModel.Section]
     let liveImages: [String: MenuBarItemDisplayImage]
     /// The display whose bar and desktop are drawn, or nil for the one with the active menu bar.
-    var display: WorkshopDisplay?
-    @State private var activeDisplay = WorkshopDisplay.current
+    var display: ProfileStageDisplay?
+    @State private var activeDisplay = ProfileStageDisplay.current
     @State private var stageWidth: CGFloat = 0
 
     var body: some View {
@@ -32,16 +32,16 @@ struct ProfileMenuBarStage: View {
         let titles = Dictionary(sections.flatMap(\.items).map { ($0.id, $0.title) }) { first, _ in first }
         let shape = RoundedRectangle(cornerRadius: ThawRadius.card, style: .continuous)
         ZStack(alignment: .top) {
-            WorkshopBackdrop(displayID: display.id)
-            WorkshopBarMaterial(height: display.barHeight, fadeWidth: bar.fadeWidth)
+            ProfileStageBackdrop(displayID: display.id)
+            ProfileStageBarMaterial(height: display.barHeight, fadeWidth: bar.fadeWidth)
             if bar.entries.isEmpty {
-                WorkshopStageNote(text: Text("No items"))
+                ProfileStageNote(text: Text("No items"))
                     .frame(maxHeight: .infinity)
             } else {
                 barScroller(bar, titles: titles, display: display)
             }
         }
-        .frame(height: display.barHeight + Self.labelGap + WorkshopRunLabelsRow.height + Self.desktopBelow)
+        .frame(height: display.barHeight + Self.labelGap + ProfileSectionLabelsRow.height + Self.desktopBelow)
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
         .onReceive(Self.activeDisplayMoves) { activeDisplay = .current }
@@ -58,11 +58,11 @@ struct ProfileMenuBarStage: View {
             .map { _ in () }
     )
 
-    private func barScroller(_ bar: WorkshopBar, titles: [String: String], display: WorkshopDisplay) -> some View {
+    private func barScroller(_ bar: ProfileStageBar, titles: [String: String], display: ProfileStageDisplay) -> some View {
         ScrollView(.horizontal) {
             VStack(alignment: .leading, spacing: Self.labelGap) {
                 ZStack(alignment: .topLeading) {
-                    WorkshopSectionWashes(bar: bar, barHeight: display.barHeight)
+                    ProfileSectionWashes(bar: bar, barHeight: display.barHeight)
                     ForEach(bar.entries) { entry in
                         if let image = Self.image(for: entry.id, in: liveImages) {
                             ProfileStageItem(
@@ -70,13 +70,13 @@ struct ProfileMenuBarStage: View {
                                 image: image,
                                 size: CGSize(width: entry.width, height: display.barHeight)
                             )
-                            .opacity(WorkshopBar.veil(of: entry.section))
+                            .opacity(ProfileStageBar.veil(of: entry.section))
                             .offset(x: entry.minX)
                         }
                     }
                 }
                 .frame(width: bar.contentWidth, height: display.barHeight, alignment: .topLeading)
-                WorkshopRunLabelsRow(bar: bar)
+                ProfileSectionLabelsRow(bar: bar)
             }
             .frame(width: bar.contentWidth, alignment: .topLeading)
         }
@@ -96,18 +96,17 @@ struct ProfileMenuBarStage: View {
         liveImages: [String: MenuBarItemDisplayImage],
         barHeight: CGFloat,
         stageWidth: CGFloat
-    ) -> WorkshopBar {
-        var widths = [String: CGFloat]()
-        let rows = sections.compactMap { section -> WorkshopRow? in
-            let ids = section.items.map(\.id).filter { id in
-                guard let image = image(for: id, in: liveImages) else { return false }
-                widths[id] = drawnSize(of: image, barHeight: barHeight).width
-                return true
+    ) -> ProfileStageBar {
+        let rows = sections.compactMap { section -> ProfileStageBar.Row? in
+            let items = section.items.compactMap { item in
+                image(for: item.id, in: liveImages).map { image in
+                    ProfileStageBar.Item(id: item.id, width: drawnSize(of: image, barHeight: barHeight).width)
+                }
             }
-            guard let name = MenuBarSectionName(rawValue: section.key), name == .visible || !ids.isEmpty else { return nil }
-            return WorkshopRow(section: name, ids: ids)
+            guard let name = MenuBarSectionName(rawValue: section.key), name == .visible || !items.isEmpty else { return nil }
+            return ProfileStageBar.Row(section: name, items: items)
         }
-        return WorkshopBar(rows: rows, widths: widths, reveal: .showing(Set(rows.map(\.section))), stageWidth: stageWidth)
+        return ProfileStageBar(rows: rows, stageWidth: stageWidth)
     }
 
     /// The sections with each bare bundle ID, which profiles saved before per-item order hold, standing for that
@@ -136,7 +135,7 @@ struct ProfileMenuBarStage: View {
     }
 
     static func drawnSize(of image: MenuBarItemDisplayImage, barHeight: CGFloat) -> CGSize {
-        MenuBarItemRowImage.drawnSize(of: image, height: barHeight, limit: WorkshopBar.widestItem)
+        MenuBarItemRowImage.drawnSize(of: image, height: barHeight, limit: ProfileStageBar.widestItem)
     }
 }
 

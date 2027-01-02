@@ -89,7 +89,7 @@ struct ProfilePreviewView: View {
     var isInline = false
 
     /// The display whose bar and desktop the profile's bar is drawn on, or nil for the one with the active menu bar.
-    var display: WorkshopDisplay?
+    var display: ProfileStageDisplay?
 
     /// How many changed items are listed before the rest become a count.
     private let maxListedChanges = 6

@@ -101,6 +101,7 @@ extension AppDelegate {
         ConflictingAppDetector.showWarningIfNeeded()
         let permissionsState = appState.permissions.permissionsState
         appState.permissions.diagLog.debug("Permissions at launch: \(permissionsState)")
+        guard ReducedModeNotice.showIfNeeded(accessIsMissing: permissionsState == .missing) else { return }
         appState.launch(withPermissions: permissionsState != .missing)
 
         // Share the window's onboarding inputs so the delegate neither opens an empty window nor skips a needed one.
@@ -113,9 +114,7 @@ extension AppDelegate {
         )
 
         // Never show onboarding and What's New together; onboarding already includes release notes.
-        if ReducedModeController.shared.isRunning {
-            // The reduced mode has no windows of its own and asks for nothing.
-        } else if stage != .none {
+        if stage != .none {
             appState.openWindow(.permissions)
         } else {
             // Upgrade notes appear once per version, only outside the onboarding/permissions path.

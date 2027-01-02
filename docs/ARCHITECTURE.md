@@ -239,9 +239,8 @@ starts before image capture, and observers are installed after setup.
 
 Keep this ordering when changing startup. Creating a manager must not assume
 that permission checks have passed or that its sibling managers are ready.
-The reduced-permission mode and the optional settings child process have
-separate startup paths; don't start the full menu bar stack in either just to
-obtain a dependency.
+The optional settings child process has a separate startup path; don't start
+the full menu bar stack in it just to obtain a dependency.
 
 ### The settings process
 

@@ -94,16 +94,15 @@ struct SettingsLinkTests {
         #expect(SettingsProcessRoute.panes(withLayout: true).subtracting(SettingsProcessRoute.panes(withLayout: false)) == ["Menu Bar Layout"])
     }
 
-    @Test("Layout runs in the settings process in alphas or by choice, and never with the workshop", arguments: [
-        (nil, "3.1.0-alpha.2", false, true),
-        (nil, "3.1.0-beta.2", false, false),
-        (nil, "3.1.0", false, false),
-        (true, "3.1.0", false, true),
-        (false, "3.1.0-alpha.2", false, false),
-        (true, "3.1.0-alpha.2", true, false),
-    ] as [(Bool?, String, Bool, Bool)])
-    func layoutRoute(chosen: Bool?, version: String, showsWorkshop: Bool, runs: Bool) {
-        #expect(SettingsProcessRoute.runsLayout(chosen: chosen, version: version, showsWorkshop: showsWorkshop) == runs)
+    @Test("Layout runs in the settings process in alphas or by choice", arguments: [
+        (nil, "3.1.0-alpha.2", true),
+        (nil, "3.1.0-beta.2", false),
+        (nil, "3.1.0", false),
+        (true, "3.1.0", true),
+        (false, "3.1.0-alpha.2", false),
+    ] as [(Bool?, String, Bool)])
+    func layoutRoute(chosen: Bool?, version: String, runs: Bool) {
+        #expect(SettingsProcessRoute.runsLayout(chosen: chosen, version: version) == runs)
     }
 
     @Test("The launch pane follows the settings argument")

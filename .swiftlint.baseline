@@ -7,7 +7,7 @@
     "file": "Thaw/App/AppState.swift",
     "line": 21
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 475 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 470 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -20,9 +20,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/App/AppState.swift",
-    "line": 737
+    "line": 732
    },
-   "reason": "File should contain 400 lines or less: currently contains 737",
+   "reason": "File should contain 400 lines or less: currently contains 732",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",
@@ -832,7 +832,7 @@
     "file": "Thaw/MenuBar/MenuBarManager.swift",
     "line": 21
    },
-   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 463 lines",
+   "reason": "Class body should span 350 lines or less excluding comments and whitespace: currently spans 461 lines",
    "ruleDescription": "Type bodies should not span too many lines",
    "ruleIdentifier": "type_body_length",
    "ruleName": "Type Body Length",
@@ -845,9 +845,9 @@
    "location": {
     "character": 1,
     "file": "Thaw/MenuBar/MenuBarManager.swift",
-    "line": 677
+    "line": 673
    },
-   "reason": "File should contain 400 lines or less: currently contains 677",
+   "reason": "File should contain 400 lines or less: currently contains 673",
    "ruleDescription": "Files should not span too many lines.",
    "ruleIdentifier": "file_length",
    "ruleName": "File Length",

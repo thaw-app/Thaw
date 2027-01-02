@@ -13,8 +13,6 @@ struct MenuBarLayoutSettingsPane: View {
     @Environment(AppState.self) private var appState
     @Environment(\.settingsSimpleMode) private var isSimpleMode
     let itemManager: MenuBarItemManager
-    /// The cards, or the workshop while the hidden enableLayoutWorkshop flag is on. The quick-edit panel keeps the cards.
-    var editor = LayoutEditorChoice.current
     @State private var isHidingAvailable = true
     @State private var warnings = LayoutWarningState()
     @State private var ownEdit = NativeLayoutEdit()
@@ -42,15 +40,11 @@ struct MenuBarLayoutSettingsPane: View {
         !usesNativeHiding && FirstRunHintStore.shared.isPending(.hideByDrag) && itemManager.inventory.isNothingHidden
     }
 
-    /// Each editor hides an app its own way.
     private var hideByDragHint: LocalizedStringResource {
-        switch editor {
-        case .bars where !iconShowsHiddenItems:
-            "Drag an icon into Hidden to tuck it away."
-        case .bars:
+        if iconShowsHiddenItems {
             "Drag an icon into Hidden to tuck it away. Click \(Constants.displayName)'s icon in the menu bar to bring it back."
-        case .workshop:
-            "Drag an app down off the menu bar in the picture below to tuck it away. Click \(Constants.displayName)'s icon in the menu bar to bring it back."
+        } else {
+            "Drag an icon into Hidden to tuck it away."
         }
     }
 
@@ -91,23 +85,13 @@ struct MenuBarLayoutSettingsPane: View {
                         }
                     }
                 }
-                if usesNativeHiding, editor == .workshop {
-                    NativeLayoutEditRow(edit: nativeEdit, itemManager: itemManager, ownsDefaultAction: sharedEdit == nil)
-                }
-                switch editor {
-                case .bars:
-                    LayoutBarsSection(
-                        itemManager: itemManager,
-                        isOutOfRoom: warnings.barsAreOutOfRoom,
-                        isEditable: editPhase.allowsArranging,
-                        nativeEdit: usesNativeHiding ? nativeEdit : nil,
-                        ownsDefaultAction: sharedEdit == nil
-                    )
-                case .workshop:
-                    LayoutWorkshopSection(itemManager: itemManager)
-                        .disabled(!editPhase.allowsArranging)
-                        .modifier(LayoutLockedDim(isLocked: !editPhase.allowsArranging))
-                }
+                LayoutBarsSection(
+                    itemManager: itemManager,
+                    isOutOfRoom: warnings.barsAreOutOfRoom,
+                    isEditable: editPhase.allowsArranging,
+                    nativeEdit: usesNativeHiding ? nativeEdit : nil,
+                    ownsDefaultAction: sharedEdit == nil
+                )
             }
 
             LayoutDetailTabs(

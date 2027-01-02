@@ -70,4 +70,33 @@ struct CoveredBarOpeningTests {
         #expect(covered.contents == nil)
         #expect(covered.cover == nil)
     }
+
+    @Test("A right press on the still's icon opens the menu on release, without waiting for the bar or losing it to the next press")
+    func iconMenu() async throws {
+        let appState = AppState()
+        let covered = CoveredBar(appState: appState)
+        let icon = try #require(appState.menuBarManager.section(withName: .visible)?.controlItem)
+        let drawn = CGRect(x: 1684, y: 3, width: 35, height: 24)
+        let frame = try #require(NSScreen.cocoaRect(fromCG: drawn))
+        let events = appState.hidEventManager
+        var opened = [CGPoint]()
+
+        covered.openMenu(of: icon, drawnAt: drawn)
+        covered.openMenu(of: icon, drawnAt: drawn)
+        events.flushPendingControlItemContextMenu(releasedAt: frame.center) { opened.append($1) }
+        #expect(opened == [frame.center])
+
+        // The bar going back in place afterward opens nothing more.
+        await covered.task?.value
+        events.flushPendingControlItemContextMenu(releasedAt: frame.center) { opened.append($1) }
+        #expect(opened.count == 1)
+        #expect(events.pendingControlItemContextMenu == nil)
+
+        // A release away from the drawn icon was a drag.
+        covered.openMenu(of: icon, drawnAt: drawn)
+        events.flushPendingControlItemContextMenu(releasedAt: CGPoint(x: frame.minX - 200, y: frame.midY)) { opened.append($1) }
+        #expect(opened.count == 1)
+        #expect(events.pendingControlItemContextMenu == nil)
+        await covered.task?.value
+    }
 }

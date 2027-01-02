@@ -288,7 +288,7 @@ private struct MenuBarLayoutEditorContentView: View {
             "Layout",
             subtitle: "Drag to rearrange. Click an item to inspect it."
         ) {
-            MenuBarLayoutSettingsPane(itemManager: appState.itemManager, editor: .bars, sharedEdit: nativeEdit)
+            MenuBarLayoutSettingsPane(itemManager: appState.itemManager, sharedEdit: nativeEdit)
         } bottomBar: {
             Button("Done") {
                 // Ending the edit first gives the hold back, so one pass can place what does not fit.

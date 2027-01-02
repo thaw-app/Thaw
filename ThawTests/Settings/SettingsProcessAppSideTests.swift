@@ -58,11 +58,8 @@ final class SettingsProcessAppSideTests {
         let feature = OnboardingLink.app(appState)
         let finish = try #require(feature.requests[OnboardingLink.finish])
         #expect(finish != nil)
-        // The app's answer follows the access it has and the Reduced mode choice.
-        ReducedModeController.isChosen = true
         let answer = appState.completeFinish(OnboardingLink.Finish())
-        #expect(answer.closesWindow)
-        ReducedModeController.isChosen = false
+        #expect(answer.closesWindow == (appState.permissions.permissionsState != .missing))
         // A launch in the settings process does nothing; only the app runs the menu bar.
         #expect(!SettingsProcessApp.isRequested, "tests run as the app")
     }

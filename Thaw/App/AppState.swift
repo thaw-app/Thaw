@@ -296,12 +296,7 @@ final class AppState {
     func launch(withPermissions granted: Bool) {
         // Only the app runs the menu bar; the settings process hands finishing to it. See OnboardingLink.
         guard !SettingsProcessApp.isRequested else { return }
-        guard granted, !ReducedModeController.isKeptWithAccessibility else {
-            if ReducedModeController.isChosen {
-                dismissWindow(.permissions)
-                ReducedModeController.shared.start(with: self)
-                return
-            }
+        guard granted else {
             // The welcome's last page offers a shortcut, and bootstrap only runs once it is finished.
             settings.hotkeys.loadAndSaveChanges()
             Task {

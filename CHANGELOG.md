@@ -24,6 +24,15 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- Reduced mode is gone. [Punkto](https://www.getthaw.app/punkto) replaces it and can bring over the apps you chose. If you still use it, Thaw says so once when it opens.
+- The hidden `enableRevealMotion` and `enableLayoutWorkshop` switches are gone. Showing and hiding, and Layout, look as they do without them.
+
+### Fixed
+
+- Right-clicking Thaw's icon just after the Thaw Bar opens or closes brings up its sidebar or menu at once. It could take over a second, and clicking again made it take longer.
+
 ## [3.2.0-alpha.1] - 2027-01-01
 
 **macOS 27 only · Build 150**

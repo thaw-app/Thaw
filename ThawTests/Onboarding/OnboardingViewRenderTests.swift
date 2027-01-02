@@ -108,8 +108,8 @@ struct OnboardingViewRenderTests {
         #expect(!continued)
     }
 
-    @Test("The permissions window offers no Reduced mode while Accessibility is missing")
-    func noReducedModeOffer() {
+    @Test("The permissions window adds no line while Accessibility is missing")
+    func noExtraLineWithoutAccess() {
         let missing = OnboardingPreview.permissions()
         let granted = OnboardingPreview.permissions(granted: [.accessibility])
         defer {

@@ -180,7 +180,6 @@ struct ToolsSettingsPane: View {
                 pendingAction = .resetPermissions
             }
             .settingsSearchAnchor("tools.resetPermissions")
-            // Reduced mode is off the visible UI until it moves to its own app; the task stays for the link.
         }
         MenuBarLayoutBackupsSection(refreshToken: backupsRefreshToken, remote: remote)
             .fullModeOnly()
@@ -291,7 +290,6 @@ nonisolated enum MaintenanceToolAction: String, Codable, Identifiable, Sendable 
     case resetMenuBarLayoutPositions
     case restartMenuBar
     case resetPermissions
-    case enterReducedMode
 
     var id: Self {
         self
@@ -307,7 +305,6 @@ extension MaintenanceToolAction {
         case .resetMenuBarLayoutPositions: String(localized: "Rebuild macOS's saved layout?")
         case .restartMenuBar: String(localized: "Restart the menu bar?")
         case .resetPermissions: String(localized: "Reset permissions?")
-        case .enterReducedMode: String(localized: "Switch to Reduced mode?")
         }
     }
 
@@ -317,7 +314,6 @@ extension MaintenanceToolAction {
         case .resetMenuBarLayoutPositions: "Couldn’t rebuild macOS's saved layout"
         case .restartMenuBar: "Couldn’t restart the menu bar"
         case .resetPermissions: "Couldn’t reset permissions"
-        case .enterReducedMode: "Couldn’t switch to Reduced mode"
         }
     }
 
@@ -327,7 +323,6 @@ extension MaintenanceToolAction {
         case .resetMenuBarLayoutPositions: "Rebuild Saved Layout"
         case .restartMenuBar: "Restart Menu Bar"
         case .resetPermissions: "Reset Permissions"
-        case .enterReducedMode: "Switch"
         }
     }
 
@@ -341,8 +336,6 @@ extension MaintenanceToolAction {
             "The menu bar will disappear for a moment and come back. Your layout is kept. \(Constants.displayName) relaunches afterward."
         case .resetPermissions:
             "Accessibility and Screen Recording are cleared for \(Constants.displayName), and so is its access to the files you picked: the menu bar layout table and Control Center's app list. \(Constants.displayName) quits so you can grant them again on next launch."
-        case .enterReducedMode:
-            "\(ReducedModeOfferButton.consequence) \(Constants.displayName) relaunches as one icon; switch back from its menu."
         }
     }
 

@@ -22,10 +22,8 @@ path runs; a relaunch of Thaw is the simplest way to guarantee that.
 | --------------------------------- | ---- | ------- | ------ |
 | `inputPauseThresholdMs`           | Int  | `50`    | Milliseconds of input inactivity required before a menu-bar item reorder move proceeds. Widen this if repeated cursor "kidnapping" during reordering is an issue. |
 | `disableNotificationCenterBridge` | Bool | `false` | Turns off the bridge that lets a Clock click or the system shortcut open Notification Center while items are hidden. Those clicks then go to macOS untouched and do not open it until the hidden items are shown. Set this only if Clock clicks misbehave. |
-| `enableRevealMotion`              | Bool | `false` | Draws a short frost over the menu bar as Thaw shows or hides a section. Off, items appear and go the way macOS draws them. Reduce Motion keeps it off. |
 | `disableIconMotion`               | Bool | `false` | Turns off the short change Thaw's icon makes from one image to the other as a section shows or hides. The icon then switches images at once. Reduce Motion turns it off too. |
-| `enableLayoutWorkshop`            | Bool | `false` | Turns Settings › Layout's section cards into one menu bar over the desktop with every app in a grid under it. Reopen Settings after setting it. |
-| `layoutInSettingsProcess`         | Bool | on in alphas | Runs Settings › Layout in the separate settings process, like the other pages, so its memory is freed when Settings closes. `NO` keeps it in Thaw itself. `enableLayoutWorkshop` keeps it in Thaw too. Close Settings before changing it. |
+| `layoutInSettingsProcess`         | Bool | on in alphas | Runs Settings › Layout in the separate settings process, like the other pages, so its memory is freed when Settings closes. `NO` keeps it in Thaw itself. Close Settings before changing it. |
 | `axMessagingTimeout`              | Float | `1.0`  | Seconds an accessibility message may block before it fails, applied to every accessibility element as it is wrapped. `0` restores the system default of six seconds. |
 
 ### Usage Examples
