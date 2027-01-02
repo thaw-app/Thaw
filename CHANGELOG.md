@@ -29,6 +29,7 @@ the items under New and Fixed.
 - **Opening or quitting an app no longer lights the screen recording dot** when Thaw isn't showing any menu bar item pictures. Reported by @AaronKelley in [#1338](https://github.com/thaw-app/Thaw/issues/1338).
 - **Thaw no longer closes the menu of a hidden item it just showed** by moving the item back while its menu is open. Reported by @konser80 in [#1938](https://github.com/thaw-app/Thaw/issues/1938).
 - **Thaw no longer keeps copies of menu bar icons in memory** after the menu bar dims on macOS 26, such as when you move the pointer to another Mac with Universal Control. Reported by @iwayen in [#2135](https://github.com/thaw-app/Thaw/issues/2135).
+- **A double-click shows Always Hidden items again over an app with long menus** when Thaw was started with its icon hidden. The app's menus came back right away and took the space the items needed.
 
 ## [2.2.0-rc.2] - 2026-12-30
 

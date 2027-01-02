@@ -123,11 +123,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        if sender.isActive, sender.activationPolicy() != .accessory, appState.navigationState.isAppFrontmost {
+        if Self.shouldDeactivateAfterLastWindowClosed(
+            isActive: sender.isActive && appState.navigationState.isAppFrontmost,
+            activationPolicy: sender.activationPolicy(),
+            isHidingApplicationMenus: appState.menuBarManager.isHidingApplicationMenus
+        ) {
             appState.diagLog.debug("All windows closed - deactivating with accessory activation policy")
             appState.deactivate(withPolicy: .accessory)
         }
         return false
+    }
+
+    /// Whether Thaw should let the previous app back in front.
+    ///
+    /// AppKit can also report a closed last window while Thaw is in front only
+    /// to hide the app's menus. Leaving then would bring the menus back over
+    /// the items that need their space; showApplicationMenus() ends it instead.
+    static nonisolated func shouldDeactivateAfterLastWindowClosed(
+        isActive: Bool,
+        activationPolicy: NSApplication.ActivationPolicy,
+        isHidingApplicationMenus: Bool
+    ) -> Bool {
+        isActive && activationPolicy != .accessory && !isHidingApplicationMenus
     }
 
     func applicationSupportsSecureRestorableState(_: NSApplication) -> Bool {
