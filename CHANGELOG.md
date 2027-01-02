@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order.
 - The Edge glass effect sits behind application menu text on desktop Spaces.
 - The Modules page now warns when Triggers can’t read its saved rules instead of listing rules that won’t run.
 - `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command.
