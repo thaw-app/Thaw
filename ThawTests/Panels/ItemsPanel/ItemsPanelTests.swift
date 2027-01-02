@@ -51,14 +51,14 @@ struct ItemsPanelRowsTests {
         #expect(ItemsPanelRows.next(from: nil, down: true, in: []) == nil)
     }
 
-    @Test("Hangs flush from the menu bar, centred, and its body stays on the screen")
+    @Test("Hangs a gap below the menu bar, centred, and stays on the screen")
     func placement() {
         let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
-        let size = CGSize(width: PanelMetrics.width + 2 * ItemsPanelPlacement.shape.flare, height: 200)
+        let size = CGSize(width: PanelMetrics.width, height: 200)
         let centred = ItemsPanelPlacement.frame(under: 500, barBottom: 800, in: screen).frame(for: size)
-        #expect(centred.maxY == 800 && centred.midX == 500)
+        #expect(centred.maxY == 800 - PanelFrame.gap && centred.midX == 500)
         let edge = ItemsPanelPlacement.frame(under: 995, barBottom: 800, in: screen).frame(for: size)
-        #expect(edge.maxX - ItemsPanelPlacement.shape.flare == 1000 - PanelFrame.screenMargin)
+        #expect(edge.maxX == 1000 - PanelFrame.screenMargin)
     }
 
     @Test("Without a click it opens under its own icon, else Thaw's, else the middle of the screen")
@@ -71,16 +71,6 @@ struct ItemsPanelRowsTests {
         #expect(ItemsPanelPlacement.midX(under: [(elsewhere, screen), (here, screen)], in: screen) == 1510)
         #expect(ItemsPanelPlacement.midX(under: [(below, screen), (here, screen)], in: screen) == 1510, "a display below is another display")
         #expect(ItemsPanelPlacement.midX(under: [(.zero, screen), (nil, screen)], in: screen) == 1500)
-    }
-
-    @Test("The glass is as wide as the window at the bar, straight below it, and round at the bottom")
-    func shape() {
-        let rect = CGRect(x: 0, y: 0, width: 340, height: 600)
-        let path = ItemsPanelPlacement.shape.path(in: rect)
-        #expect(path.boundingRect.width == 340 && path.boundingRect.height == 600)
-        #expect(path.contains(CGPoint(x: 21, y: 30)) && path.contains(CGPoint(x: 21, y: 570)), "the sides don't narrow")
-        #expect(!path.contains(CGPoint(x: 10, y: 300)) && !path.contains(CGPoint(x: 22, y: 598)))
-        #expect(ItemsPanelPlacement.shape.inset(by: 1).path(in: rect).contains(CGPoint(x: 170, y: 598)))
     }
 }
 
@@ -133,7 +123,7 @@ struct ItemsPanelTests {
         let ran = Ran()
         let panel = panel([item], ran: ran)
         let window = try open(panel)
-        #expect(panel.isOpen && window.frame.maxY == -20000)
+        #expect(panel.isOpen && window.frame.maxY == -20000 - PanelFrame.gap)
         let (down, enter) = try (IconPaneFixture.key(125), IconPaneFixture.key(36))
 
         #expect(panel.handle(enter) != nil, "Return without a row is left alone")
