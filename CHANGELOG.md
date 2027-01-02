@@ -24,6 +24,10 @@ the items under New and Fixed.
 
 ## [Unreleased]
 
+### Changed
+
+- Reduced mode is gone. [Punkto](https://www.getthaw.app/punkto) replaces it and can bring over the apps you chose. If you still use it, Thaw says so once when it opens.
+
 ## [3.2.0-alpha.1] - 2027-01-01
 
 **macOS 27 only · Build 150**

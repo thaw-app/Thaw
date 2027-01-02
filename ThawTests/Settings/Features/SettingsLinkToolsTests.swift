@@ -68,7 +68,6 @@ private final class FakeApp {
             pause: { _ in self.steps.append("pause") },
             restartMenuBar: { self.steps.append("restartMenuBar") },
             resetPermissions: { self.steps.append("resetPermissions") },
-            chooseReducedMode: { self.steps.append("reducedMode") },
             openRecovery: { self.steps.append("openRecovery") },
             writeItemList: {
                 self.steps.append("writeItemList")
@@ -221,7 +220,7 @@ final class SettingsLinkToolsTests {
     func payloads() throws {
         let file = URL(fileURLWithPath: "/tmp/Thaw Items.json")
         let tasks: [ToolsTask] = [
-            .run(.resetSettings), .run(.enterReducedMode), .openRecovery, .writeItemList, .restoreBackup(file), .importSettings(file),
+            .run(.resetSettings), .openRecovery, .writeItemList, .restoreBackup(file), .importSettings(file),
             .findStaleEntries, .removeStaleEntries(Set(app.staleEntries)),
         ]
         for task in tasks {
@@ -288,10 +287,6 @@ final class SettingsLinkToolsTests {
         app.steps = []
         #expect(try await perform(.run(.resetPermissions)) == [.message("Permissions cleared. Quitting…")])
         #expect(app.steps == ["resetPermissions", "quit"])
-
-        app.steps = []
-        #expect(try await perform(.run(.enterReducedMode)).isEmpty)
-        #expect(app.steps == ["reducedMode", "relaunch"])
     }
 
     @Test("A tool that fails stops there and does not relaunch")

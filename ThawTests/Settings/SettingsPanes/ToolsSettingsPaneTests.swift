@@ -18,7 +18,7 @@ import Testing
 @Suite("Troubleshooting page", .serialized, .scratchDefaults)
 struct ToolsSettingsPaneTests {
     private static let actions: [MaintenanceToolAction] = [
-        .resetSettings, .resetMenuBarLayoutPositions, .restartMenuBar, .resetPermissions, .enterReducedMode,
+        .resetSettings, .resetMenuBarLayoutPositions, .restartMenuBar, .resetPermissions,
     ]
 
     /// The English text, whatever language the Mac running the tests uses.
@@ -56,7 +56,6 @@ struct ToolsSettingsPaneTests {
         #expect(message(.restartMenuBar).contains("Your layout is kept"))
         #expect(message(.resetSettings).contains("can't be undone"))
         #expect(message(.resetPermissions).contains("Accessibility and Screen Recording"))
-        #expect(message(.enterReducedMode).contains(Self.english(ReducedModeOfferButton.consequence)))
     }
 
     @Test("A tool names itself to the app by its raw value")

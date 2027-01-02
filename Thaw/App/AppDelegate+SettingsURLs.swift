@@ -10,12 +10,6 @@ import Foundation
 extension AppDelegate {
     /// Routes thaw:// actions and settings requests; requests that need authorization go through handleSettingsURL.
     func handleURL(_ url: URL, sender: SettingsURISender? = nil) {
-        // Nothing below is set up while the reduced mode runs.
-        if ReducedModeController.shared.isRunning {
-            ReducedModeController.shared.handle(url, senderIsApproved: SettingsURIHandler.isApproved(sender))
-            return
-        }
-
         let request = SettingsURIParser.parse(url)
         if request.requiresAuthorization {
             handleSettingsURL(url, request: request, sender: sender)

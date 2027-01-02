@@ -444,7 +444,7 @@ extension Defaults {
 
         case hasCompletedFirstLaunch
 
-        // MARK: Reduced Mode
+        // MARK: Reduced Mode, gone; Punkto still imports the hidden apps
 
         case reducedModeChosen
         case reducedModeHiddenBundleIDs

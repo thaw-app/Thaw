@@ -51,7 +51,6 @@ struct ToolsTaskPerformer {
     var pause: (Duration) async -> Void
     var restartMenuBar: () async throws -> Void
     var resetPermissions: () async throws -> Void
-    var chooseReducedMode: () -> Void
     var openRecovery: () async throws -> Void
     var writeItemList: () throws -> URL
     var restoreBackup: (URL) async throws -> (written: Int, skipped: Int)
@@ -145,9 +144,6 @@ struct ToolsTaskPerformer {
             try await resetPermissions()
             say(String(localized: "Permissions cleared. Quitting…"))
             quit()
-        case .enterReducedMode:
-            chooseReducedMode()
-            relaunch()
         }
     }
 
@@ -164,7 +160,6 @@ struct ToolsTaskPerformer {
             pause: { try? await Task.sleep(for: $0) },
             restartMenuBar: { try await MaintenanceTools.restartMenuBar() },
             resetPermissions: { try await MaintenanceTools.resetAppPermissions() },
-            chooseReducedMode: { ReducedModeController.choose(keepingWithAccessibility: true) },
             openRecovery: { try await NativeVisibilityRecoveryLaunch.openRecovery() },
             writeItemList: { try MaintenanceTools.writeItemList() },
             restoreBackup: { try await restore(backupAt: $0, among: MenuBarLayoutBackups.list()) },

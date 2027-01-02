@@ -51,7 +51,7 @@ extension AppState {
         finish(OnboardingLink.Finish(outcome: OnboardingLink.Outcome(outcome)))
     }
 
-    /// Finishes the access screen, with access granted or Reduced mode chosen.
+    /// Finishes the access screen, with access granted.
     func finishAccessRecovery() {
         finish(OnboardingLink.Finish())
     }
@@ -80,7 +80,7 @@ extension AppState {
         } else {
             completeFirstLaunchSetup()
         }
-        return OnboardingLink.Answer(closesWindow: permissions.permissionsState != .missing || ReducedModeController.isChosen)
+        return OnboardingLink.Answer(closesWindow: permissions.permissionsState != .missing)
     }
 
     private func completeOnboarding(outcome: OnboardingOutcome) {
