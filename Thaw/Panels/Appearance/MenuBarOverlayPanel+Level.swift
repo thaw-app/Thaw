@@ -8,6 +8,11 @@
 import AppKit
 
 extension MenuBarOverlayPanel {
+    /// AppKit moves a window below the main menu level out from under the menu bar, which this one belongs behind.
+    override func constrainFrameRect(_ frameRect: NSRect, to _: NSScreen?) -> NSRect {
+        frameRect
+    }
+
     /// Moves the panel behind the menu bar whenever a tint or shape is active
     /// so the menu bar's own blur blends the content and items stay crisp.
     func updateWindowLevel(isFullscreenSpace: Bool) {
