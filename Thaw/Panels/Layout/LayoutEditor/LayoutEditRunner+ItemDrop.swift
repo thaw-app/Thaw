@@ -155,7 +155,8 @@ extension LayoutEditRunner {
         // Dragging one member moves the whole group, so this must be
         // atomic and must explain itself when it cannot apply.
         guard let refusal = LayoutSectionMoveUndo.assignGroup(groupMembers, to: drop.section, from: drop.edit.source, appState: appState) else { return }
-        postGroupRefusal(refusal, of: groupMembers, in: appState.itemInventory.itemCache.managedItems(for: drop.edit.source), to: drop.section)
+        let sourceItems = appState.itemInventory.itemCache.managedItems(for: drop.edit.source)
+        LayoutItemMoves.postGroupRefusal(refusal, of: groupMembers, in: sourceItems, to: drop.section, appState: appState)
     }
 
     private func dropWithinSection(
@@ -297,16 +298,6 @@ extension LayoutEditRunner {
         case .alwaysHidden:
             controller.revealedSection == .alwaysHidden
         }
-    }
-
-    func postGroupRefusal(_ refusal: MenuBarGroupMoveRefusal, of members: [MenuBarItem], in sourceItems: [MenuBarItem], to section: MenuBarSection.Name) {
-        appState.layoutFeedback.post(
-            LayoutBarFeedbackCenter.blockedGroupMove(
-                groupName: LayoutItemMoves.groupDisplayName(for: members, in: sourceItems, appState: appState),
-                section: section,
-                refusal: refusal
-            )
-        )
     }
 
     /// The first hide teaches itself: a drop that carries an item out of the

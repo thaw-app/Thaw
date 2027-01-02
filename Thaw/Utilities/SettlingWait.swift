@@ -5,7 +5,7 @@
 //  Copyright (Thaw) © 2026 Toni Förster
 //  Licensed under the GNU GPLv3
 
-import os.lock
+import ThawConcurrency
 
 /// Waits out a settling period that a later settle can replace with a new task.
 @MainActor
@@ -22,48 +22,17 @@ enum SettlingWait {
     /// Returns when the task finishes or the caller is cancelled, leaving the task running.
     /// `task.value` alone would keep a cancelled caller waiting for the whole settle.
     private static func finished(_ task: Task<Void, Never>) async {
-        let resumer = OnceResumer()
+        let resumer = OneShotContinuation<Void, Never>()
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
-                resumer.arm(continuation)
+                resumer.setContinuation(continuation)
                 Task {
                     await task.value
-                    resumer.resume()
+                    resumer.settle(.success(()))
                 }
             }
         } onCancel: {
-            resumer.resume()
+            resumer.settle(.success(()))
         }
-    }
-}
-
-/// Resumes a continuation exactly once, whether the resume comes before or after it is armed.
-private nonisolated final class OnceResumer: Sendable {
-    private enum State {
-        case pending
-        case armed(CheckedContinuation<Void, Never>)
-        case resumed
-    }
-
-    private let state = OSAllocatedUnfairLock(initialState: State.pending)
-
-    func arm(_ continuation: CheckedContinuation<Void, Never>) {
-        let resumeNow = state.withLock { state in
-            if case .resumed = state { return true }
-            state = .armed(continuation)
-            return false
-        }
-        if resumeNow {
-            continuation.resume()
-        }
-    }
-
-    func resume() {
-        let continuation = state.withLock { state -> CheckedContinuation<Void, Never>? in
-            defer { state = .resumed }
-            if case let .armed(continuation) = state { return continuation }
-            return nil
-        }
-        continuation?.resume()
     }
 }

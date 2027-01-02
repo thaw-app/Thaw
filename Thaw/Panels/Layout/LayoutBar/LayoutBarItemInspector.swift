@@ -38,9 +38,6 @@ struct LayoutBarItemInspector: View {
     /// Commit on submit and dismissal so clicking away does not lose a rename.
     @State private var draftName: String
 
-    /// MenuBarItemAlertReveals has no observable projection; keep a local copy and write through.
-    @State private var revealsOnIconChange: Bool
-
     @FocusState private var isNameFocused: Bool
 
     /// The popover's root, so it reads the app's text size itself and widens with it.
@@ -59,9 +56,6 @@ struct LayoutBarItemInspector: View {
         self.appState = appState
         self.onClose = onClose
         _draftName = State(initialValue: item.customName ?? "")
-        _revealsOnIconChange = State(
-            initialValue: MenuBarItemAlertReveals.contains(item.tag.tagIdentifier)
-        )
     }
 
     var body: some View {
@@ -216,11 +210,8 @@ struct LayoutBarItemInspector: View {
     private var actions: some View {
         VStack(alignment: .leading, spacing: ThawSpacing.base) {
             shortcut
-            Toggle("Show when its icon changes", isOn: $revealsOnIconChange)
+            LayoutItemAlertRevealToggle(identifier: item.tag.tagIdentifier)
                 .font(ThawType.body)
-                .onChange(of: revealsOnIconChange) { _, isOn in
-                    MenuBarItemAlertReveals.setEnabled(isOn, for: item.tag.tagIdentifier)
-                }
             LayoutItemHoverToggle(identifier: item.tag.tagIdentifier)
                 .font(ThawType.body)
 

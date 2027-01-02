@@ -78,9 +78,8 @@ final class LayoutBarItemView: LayoutBarArrangedView {
     /// an immovable item explains itself once rather than on every pixel.
     private var didRefuseDrag = false
 
-    private var placeholderImage: NSImage?
     /// Refreshed when the visible-section control item's icon or state changes.
-    private var livePlaceholderImage: NSImage?
+    private var placeholderImage: NSImage?
 
     /// The image displayed inside the view.
     private var cachedImage: MenuBarItemGlyphCapture? {
@@ -141,9 +140,6 @@ final class LayoutBarItemView: LayoutBarArrangedView {
         self.item = item
         self.appState = appState
         self.placeholderImage = Self.makePlaceholderImage(for: item, appState: appState)
-        if item.tag.matchesVisibleControlItem {
-            self.livePlaceholderImage = placeholderImage
-        }
 
         let initialImage = appState.imageCache.image(for: item.tag)
         self.cachedImage = initialImage
@@ -181,11 +177,6 @@ final class LayoutBarItemView: LayoutBarArrangedView {
         self.item = item
 
         placeholderImage = Self.makePlaceholderImage(for: item, appState: appState)
-        if item.tag.matchesVisibleControlItem {
-            livePlaceholderImage = placeholderImage
-        } else {
-            livePlaceholderImage = nil
-        }
 
         cachedImage = appState.imageCache.image(for: item.tag)
 
@@ -833,7 +824,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
 
     private func drawPlaceholder() {
         let bare = Self.drawsBareModuleGlyph(for: item)
-        guard let image = resolvedPlaceholderImage(), let iconRect = bare ? Self.bareGlyphRect(for: image.size, in: bounds) : Self.drawPlaceholderBox(in: bounds) else {
+        guard let image = placeholderImage, let iconRect = bare ? Self.bareGlyphRect(for: image.size, in: bounds) : Self.drawPlaceholderBox(in: bounds) else {
             return
         }
         draw(
@@ -871,14 +862,7 @@ final class LayoutBarItemView: LayoutBarArrangedView {
 
     private func refreshLivePlaceholderImage() {
         guard item.tag.matchesVisibleControlItem, let appState else { return }
-        livePlaceholderImage = Self.makePlaceholderImage(for: item, appState: appState)
-    }
-
-    private func resolvedPlaceholderImage() -> NSImage? {
-        if item.tag.matchesVisibleControlItem {
-            return livePlaceholderImage ?? placeholderImage
-        }
-        return placeholderImage
+        placeholderImage = Self.makePlaceholderImage(for: item, appState: appState) ?? placeholderImage
     }
 
     /// The Layout selection highlight sits on the layer behind the glyph and follows each redraw.
