@@ -274,75 +274,17 @@ extension EventMonitor {
 // MARK: - Combine
 
 extension EventMonitor {
-    /// Turns a passively observed slice of the event stream into a Combine
-    /// publisher. Each subscription installs its own monitor and tears it
-    /// down again on cancellation.
-    struct EventPublisher: Publisher {
-        /// Picks out the events to republish.
-        let mask: NSEvent.EventTypeMask
-
-        /// Where those events are watched for.
-        let scope: EventMonitor.Scope
-
-        func receive<S: Subscriber>(subscriber: S) where S.Input == Output, S.Failure == Failure {
-            subscriber.receive(
-                subscription: EventSubscription(mask: mask, scope: scope, subscriber: subscriber)
-            )
-        }
-    }
-
-    /// A Combine publisher for the events this monitor would observe.
+    /// A Combine publisher for the events a passive monitor would observe. Each subscription
+    /// installs its own monitor and removes it when cancelled.
     ///
     /// - Parameters:
     ///   - events: Picks out the events to republish.
     ///   - scope: Where to watch for them.
-    static func publish(events: NSEvent.EventTypeMask, scope: Scope) -> EventPublisher {
-        EventPublisher(mask: events, scope: scope)
-    }
-}
-
-extension EventMonitor.EventPublisher {
-    typealias Output = NSEvent
-    typealias Failure = Never
-
-    private final class Sink<S: Subscriber> where S.Input == Output, S.Failure == Failure {
-        private let subscriber: S
-
-        init(_ subscriber: S) {
-            self.subscriber = subscriber
-        }
-
-        func send(_ event: NSEvent) {
-            _ = subscriber.receive(event)
-        }
-    }
-
-    /// Feeds a passive EventMonitor into one Combine subscriber.
-    ///
-    /// The subscriber sits in a separate Sink object so that the monitor's
-    /// closure can reference it weakly. The subscription owns the monitor, so
-    /// a strong capture would form a cycle and keep both alive after cancel().
-    private final class EventSubscription<S: Subscriber>: Subscription
-        where S.Input == Output, S.Failure == Failure
-    {
-        private let monitor: EventMonitor
-        private var sink: Sink<S>?
-
-        init(mask: NSEvent.EventTypeMask, scope: EventMonitor.Scope, subscriber: S) {
-            let sink = Sink(subscriber)
-            self.sink = sink
-            self.monitor = .startPassive(for: mask, scope: scope) { [weak sink] event in
-                sink?.send(event)
-            }
-        }
-
-        func request(_: Subscribers.Demand) {
-            // Intentionally empty: AppKit pushes events as they occur, so this passive monitor cannot honor Combine backpressure.
-        }
-
-        func cancel() {
-            sink = nil
-            monitor.stop()
+    static func publish(events: NSEvent.EventTypeMask, scope: Scope) -> some Publisher<NSEvent, Never> {
+        Deferred {
+            let subject = PassthroughSubject<NSEvent, Never>()
+            let monitor = startPassive(for: events, scope: scope) { subject.send($0) }
+            return subject.handleEvents(receiveCancel: { monitor.stop() })
         }
     }
 }

@@ -10,6 +10,7 @@ import AsyncAlgorithms
 import Cocoa
 import Combine
 import MenuBarModel
+import ThawConcurrency
 
 /// The view that arranges one section's item views inside the layout editor.
 ///
@@ -100,12 +101,10 @@ final class LayoutBarContainer: NSView {
 
     private var cancellables = Set<AnyCancellable>()
 
-    /// Observes enableAlwaysHiddenSection and enableExperimentalSystemItemHiding,
-    /// which are @Observable and so cannot join the Combine pipeline.
-    private var advancedSettingsObservationTask: Task<Void, Never>?
+    /// Follows the @Observable sources, which cannot join the Combine pipeline.
+    private let observations = ObservationTasks()
 
     isolated deinit {
-        advancedSettingsObservationTask?.cancel()
         unresponsiveOwnerPoller?.cancel()
     }
 
@@ -284,18 +283,11 @@ extension LayoutBarContainer {
         if let appState {
             // MenuBarItemManager is @Observable; one Observations sequence
             // covers the pair.
-            let rebuildTask = Task { @MainActor [weak self, itemManager = appState.itemManager, mirrored = appState.mirroredLayout] in
-                let changes = Observations {
-                    (itemManager.itemCache, itemManager.newItemsPlacement,
-                     MenuBarItemIconChoices.shared.revision, mirrored?.barContents)
-                }
-                for await _ in changes {
-                    guard let self else { return }
-                    rebuildViews()
-                }
+            let inventory = Observations { [itemManager = appState.itemManager, mirrored = appState.mirroredLayout] in
+                (itemManager.itemCache, itemManager.newItemsPlacement,
+                 MenuBarItemIconChoices.shared.revision, mirrored?.barContents)
             }
-            AnyCancellable { rebuildTask.cancel() }
-                .store(in: &subscriptions)
+            observations.observe(inventory) { [weak self] _ in self?.rebuildViews() }
 
             // @Published emits before the property changes. Rebuild on the
             // next run-loop turn, using the committed assignment and order.
@@ -310,65 +302,41 @@ extension LayoutBarContainer {
             // These settings are @Observable, so they are observed separately
             // and rerun the same re-arrangement.
             let layoutSettings = appState.settings.layout
-            advancedSettingsObservationTask?.cancel()
-            advancedSettingsObservationTask = Task { @MainActor [weak self] in
-                let changes = Observations {
-                    (layoutSettings.enableAlwaysHiddenSection, layoutSettings.enableExperimentalSystemItemHiding)
-                }
-                for await _ in changes {
-                    guard let self else { return }
-                    rebuildViews()
-                }
+            let hidingSettings = Observations {
+                (layoutSettings.enableAlwaysHiddenSection, layoutSettings.enableExperimentalSystemItemHiding)
             }
+            observations.observe(hidingSettings) { [weak self] _ in self?.rebuildViews() }
 
             // Group edits touch no item, so the cache observer misses them.
             // Skipped while a drag has frozen updates. The first value is the
             // current one, so it is dropped.
-            let groupSetTask = Task { @MainActor [weak self, itemGroupManager = appState.itemGroupManager] in
-                let changes = Observations { itemGroupManager.groupSet }.removeDuplicates().dropFirst()
-                for await _ in changes {
-                    guard let self else { return }
-                    // Dropped even while frozen: the deferred thaw rebuilds the
-                    // arrangement, but nothing in between may serve the old
-                    // groups either.
-                    cachedResolvedGroups = nil
-                    guard acceptsViewUpdates else { continue }
-                    needsLayout = true
-                    needsDisplay = true
-                }
+            let groupSet = Observations { [itemGroupManager = appState.itemGroupManager] in itemGroupManager.groupSet }
+            observations.observe(groupSet.removeDuplicates().dropFirst()) { [weak self] _ in
+                guard let self else { return }
+                // Dropped even while frozen: the deferred thaw rebuilds the
+                // arrangement, but nothing in between may serve the old
+                // groups either.
+                cachedResolvedGroups = nil
+                guard acceptsViewUpdates else { return }
+                needsLayout = true
+                needsDisplay = true
             }
-            AnyCancellable { groupSetTask.cancel() }
-                .store(in: &subscriptions)
 
             // Switching the Thaw icon off or on changes no position and no
             // inventory, so nothing else here would rebuild for it.
-            let showThawIconTask = Task { @MainActor [weak self, generalSettings = appState.settings.general] in
-                let changes = Observations { generalSettings.showThawIcon }.removeDuplicates().dropFirst()
-                for await _ in changes {
-                    guard let self else { return }
-                    rebuildViews()
-                }
-            }
-            AnyCancellable { showThawIconTask.cancel() }
-                .store(in: &subscriptions)
+            let showThawIcon = Observations { [generalSettings = appState.settings.general] in generalSettings.showThawIcon }
+            observations.observe(showThawIcon.removeDuplicates().dropFirst()) { [weak self] _ in self?.rebuildViews() }
 
             // The badge is inked against the tinted bar like its neighbours.
-            let badgeColorTask = Task { @MainActor [weak self, menuBarManager = appState.menuBarManager, appearanceManager = appState.appearanceManager] in
-                let changes = Observations {
-                    MenuBarStyleTint.background(
-                        menuBarManager.averageColorInfo,
-                        tintedBy: appearanceManager.configuration.current
-                    )
-                }.removeDuplicates()
-                for await colorInfo in changes {
-                    guard let self else { return }
-                    if let badgeView = arrangedViews.first(where: { $0.isNewItemsBadge }) {
-                        badgeView.averageColorInfo = colorInfo
-                    }
-                }
+            let badgeColor = Observations { [menuBarManager = appState.menuBarManager, appearanceManager = appState.appearanceManager] in
+                MenuBarStyleTint.background(
+                    menuBarManager.averageColorInfo,
+                    tintedBy: appearanceManager.configuration.current
+                )
             }
-            AnyCancellable { badgeColorTask.cancel() }
-                .store(in: &subscriptions)
+            observations.observe(badgeColor.removeDuplicates()) { [weak self] colorInfo in
+                self?.arrangedViews.first(where: { $0.isNewItemsBadge })?.averageColorInfo = colorInfo
+            }
 
             appState.displayEnvironment.settlements
                 .sink { [weak self] _ in

@@ -72,7 +72,7 @@ final class SpaceIndicatorPublisher {
     private let log = DiagLog(category: "SpaceIndicator")
 
     /// The folder and the announcement are parameters so tests write to a scratch folder and post nothing.
-    init(folder: URL = ItemStandInSlot.folder, announce: @escaping @MainActor () -> Void = SpaceIndicatorPublisher.announceToHelper) {
+    init(folder: URL = ExtraVisibilityChannel.folder, announce: @escaping @MainActor () -> Void = SpaceIndicatorPublisher.announceToHelper) {
         self.folder = folder
         self.announce = announce
     }

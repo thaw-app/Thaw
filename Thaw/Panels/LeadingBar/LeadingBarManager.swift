@@ -255,10 +255,10 @@ final class LeadingBarManager {
 
     private func show(_ view: LeadingBarView, at frame: NSRect, on displayID: CGDirectDisplayID) {
         let panel = panels[displayID] ?? NSPanel.menuBarOverlay(opaque: false, absorbsClicks: true, sharingType: .readOnly)
-        if let host = panel.contentView as? LeadingBarHostingView {
+        if let host = panel.contentView as? FirstMouseHostingView<LeadingBarView> {
             host.rootView = view
         } else {
-            panel.contentView = LeadingBarHostingView(rootView: view)
+            panel.contentView = FirstMouseHostingView(rootView: view)
         }
         if panel.frame != frame {
             panel.setFrame(frame, display: true)
@@ -284,12 +284,5 @@ private struct LeadingBarView: View {
 
     var body: some View {
         row.foregroundStyle(ink ?? .primary)
-    }
-}
-
-/// Takes the first click, since the panel is never key.
-private final class LeadingBarHostingView: NSHostingView<LeadingBarView> {
-    override func acceptsFirstMouse(for _: NSEvent?) -> Bool {
-        true
     }
 }

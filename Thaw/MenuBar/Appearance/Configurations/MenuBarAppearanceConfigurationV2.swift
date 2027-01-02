@@ -86,24 +86,6 @@ nonisolated extension MenuBarAppearanceConfigurationV2 {
 }
 
 nonisolated extension MenuBarAppearanceConfigurationV2: Codable {
-    /// Case names are on-disk keys; renaming them strands stored values.
-    private enum CodingKeys: CodingKey {
-        case lightModeConfiguration
-        case darkModeConfiguration
-        case staticConfiguration
-        case shapeKind
-        case fullShapeInfo
-        case splitShapeInfo
-        case notchShapeInfo
-        case isInset
-        case leftMargin
-        case rightMargin
-        case notchMargin
-        case isDynamic
-        case thawBarAppearance
-        case showsOnlyWhenWindowTouches
-    }
-
     init(from decoder: any Decoder) throws {
         let stored = try decoder.container(keyedBy: CodingKeys.self)
 
@@ -127,24 +109,6 @@ nonisolated extension MenuBarAppearanceConfigurationV2: Codable {
             thawBarAppearance: stored.decodeIfPresent(ThawBarAppearance.self, forKey: .thawBarAppearance) ?? fallback.thawBarAppearance,
             showsOnlyWhenWindowTouches: stored.value(forKey: .showsOnlyWhenWindowTouches, or: fallback.showsOnlyWhenWindowTouches)
         )
-    }
-
-    func encode(to encoder: any Encoder) throws {
-        var values = encoder.container(keyedBy: CodingKeys.self)
-        try values.encode(lightModeConfiguration, forKey: .lightModeConfiguration)
-        try values.encode(darkModeConfiguration, forKey: .darkModeConfiguration)
-        try values.encode(staticConfiguration, forKey: .staticConfiguration)
-        try values.encode(shapeKind, forKey: .shapeKind)
-        try values.encode(fullShapeInfo, forKey: .fullShapeInfo)
-        try values.encode(splitShapeInfo, forKey: .splitShapeInfo)
-        try values.encode(notchShapeInfo, forKey: .notchShapeInfo)
-        try values.encode(isInset, forKey: .isInset)
-        try values.encode(leftMargin, forKey: .leftMargin)
-        try values.encode(rightMargin, forKey: .rightMargin)
-        try values.encode(notchMargin, forKey: .notchMargin)
-        try values.encode(isDynamic, forKey: .isDynamic)
-        try values.encode(thawBarAppearance, forKey: .thawBarAppearance)
-        try values.encode(showsOnlyWhenWindowTouches, forKey: .showsOnlyWhenWindowTouches)
     }
 }
 

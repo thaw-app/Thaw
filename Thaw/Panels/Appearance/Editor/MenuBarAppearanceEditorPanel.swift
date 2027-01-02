@@ -124,26 +124,10 @@ final class MenuBarAppearanceEditorPanel: NSObject, NSPopoverDelegate {
 private final class MenuBarAppearanceEditorHostingController: NSHostingController<MenuBarAppearanceEditorContentView> {
     private weak var appState: AppState?
 
-    /// Watches the appearance configuration, replacing the old Combine
-    /// projection.
-    private var configurationObservationTask: Task<Void, Never>?
-
     init(appState: AppState, onDone: (() -> Void)?) {
         self.appState = appState
         super.init(rootView: MenuBarAppearanceEditorContentView(appState: appState, onDone: onDone))
         updatePreferredContentSize()
-
-        configurationObservationTask = Task { @MainActor [weak self, appearanceManager = appState.appearanceManager] in
-            let changes = Observations { appearanceManager.editedConfiguration }
-            for await _ in changes {
-                guard let self else { return }
-                updatePreferredContentSize()
-            }
-        }
-    }
-
-    isolated deinit {
-        configurationObservationTask?.cancel()
     }
 
     @available(*, unavailable)

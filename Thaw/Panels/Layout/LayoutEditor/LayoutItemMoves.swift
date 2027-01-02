@@ -76,13 +76,7 @@ enum LayoutItemMoves {
                         atomically: true
                     ) {
                         let sourceItems = appState.itemInventory.managedItems(for: sourceSection)
-                        appState.layoutFeedback.post(
-                            LayoutBarFeedbackCenter.blockedGroupMove(
-                                groupName: groupDisplayName(for: groupMembers, in: sourceItems, appState: appState),
-                                section: section,
-                                refusal: refusal
-                            )
-                        )
+                        postGroupRefusal(refusal, of: groupMembers, in: sourceItems, to: section, appState: appState)
                         committed = nil
                         return
                     }
@@ -193,6 +187,17 @@ enum LayoutItemMoves {
         appState: AppState
     ) {
         appState.layoutFeedback.post(assignmentRefusal(for: item, to: section, experimentalSystemItemHiding: experimentalSystemItemHiding))
+    }
+
+    static func postGroupRefusal(
+        _ refusal: MenuBarGroupMoveRefusal,
+        of members: [MenuBarItem],
+        in sourceItems: [MenuBarItem],
+        to section: MenuBarSection.Name,
+        appState: AppState
+    ) {
+        let groupName = groupDisplayName(for: members, in: sourceItems, appState: appState)
+        appState.layoutFeedback.post(LayoutBarFeedbackCenter.blockedGroupMove(groupName: groupName, section: section, refusal: refusal))
     }
 
     /// The refusal postAssignmentRefusal posts, for a caller that says it before anyone tries.

@@ -36,7 +36,7 @@ final class NotchPanelController {
 
     private weak var appState: AppState?
     private var cancellables = Set<AnyCancellable>()
-    private var monitors: [Any] = []
+    private var hoverMonitor: EventMonitor?
     private var hoverDebounce: Task<Void, Never>?
     private var transition: Task<Void, Never>?
 
@@ -86,33 +86,15 @@ final class NotchPanelController {
     // MARK: Hover
 
     private func installHoverMonitors() {
-        guard monitors.isEmpty else { return }
-
-        let global = NSEvent.addGlobalMonitorForEvents(
-            matching: [.mouseMoved, .leftMouseDragged],
-            handler: { [weak self] _ in self?.handlePointerMove() }
-        )
-        if let global {
-            monitors.append(global)
-        }
-
-        let local = NSEvent.addLocalMonitorForEvents(
-            matching: [.mouseMoved, .leftMouseDragged],
-            handler: { [weak self] event in
-                self?.handlePointerMove()
-                return event
-            }
-        )
-        if let local {
-            monitors.append(local)
+        guard hoverMonitor == nil else { return }
+        hoverMonitor = .startPassive(for: [.mouseMoved, .leftMouseDragged], scope: .universal) { [weak self] _ in
+            self?.handlePointerMove()
         }
     }
 
     private func removeHoverMonitors() {
-        for monitor in monitors {
-            NSEvent.removeMonitor(monitor)
-        }
-        monitors.removeAll()
+        hoverMonitor?.stop()
+        hoverMonitor = nil
         hoverDebounce?.cancel()
     }
 

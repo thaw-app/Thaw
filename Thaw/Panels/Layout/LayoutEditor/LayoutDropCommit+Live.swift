@@ -13,7 +13,7 @@ extension LayoutDropCommit {
     /// Returns false when the move path declined it.
     static func perform(_ drop: Drop, appState: AppState) async -> Bool {
         guard drop.source != drop.target else {
-            reorder(drop, appState: appState, undoManager: nil)
+            reorder(drop, appState: appState)
             return true
         }
         return await ExplicitLayoutEdit.$isActive.withValue(true) {
@@ -21,21 +21,20 @@ extension LayoutDropCommit {
         }
     }
 
-    private static func reorder(_ drop: Drop, appState: AppState, undoManager: UndoManager?) {
+    private static func reorder(_ drop: Drop, appState: AppState) {
         LayoutBarKeyboard.applySectionOrder(
             drop.targetOrder,
             previousOrder: drop.previousTargetOrder,
             section: drop.target,
             appState: appState,
-            undoManager: undoManager,
+            undoManager: nil,
             actionName: String(localized: "Move \(drop.items.first?.displayName ?? "")")
         )
     }
 
     /// Seats the items before the assertion flips, as for a move from the item menu, then
     /// records the target's membership and order once. Returns whether the record was made.
-    @discardableResult
-    private static func seatAndRecord(_ drop: Drop, appState: AppState, undoManager: UndoManager? = nil) async -> Bool {
+    private static func seatAndRecord(_ drop: Drop, appState: AppState) async -> Bool {
         let controller = appState.menuBarManager.sectionController
         var recorded = false
         await appState.itemManager.seatItemsForSectionTransition(
@@ -48,7 +47,7 @@ extension LayoutDropCommit {
                 return
             }
             if let item = drop.items.first, drop.items.count == 1 {
-                LayoutSectionMoveUndo.setSection(drop.target, of: item, from: drop.source, controller: controller, appState: appState, undoManager: undoManager)
+                LayoutSectionMoveUndo.setSection(drop.target, of: item, from: drop.source, controller: controller, appState: appState, undoManager: nil)
             } else if let refusal = appState.menuBarManager.setSection(drop.target, items: drop.items, atomically: true) {
                 diagLog.warning("Batch move to \(drop.target.logString) refused: \(refusal)")
                 return
@@ -67,13 +66,7 @@ extension LayoutDropCommit {
             return true
         }
         let sourceItems = appState.itemInventory.managedItems(for: drop.source)
-        appState.layoutFeedback.post(
-            LayoutBarFeedbackCenter.blockedGroupMove(
-                groupName: LayoutItemMoves.groupDisplayName(for: drop.items, in: sourceItems, appState: appState),
-                section: drop.target,
-                refusal: refusal
-            )
-        )
+        LayoutItemMoves.postGroupRefusal(refusal, of: drop.items, in: sourceItems, to: drop.target, appState: appState)
         return false
     }
 
