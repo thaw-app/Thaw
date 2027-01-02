@@ -219,12 +219,6 @@ public enum MenuBarAgentWindow {
         entries.filter { $0.isOverflowIndicator && !$0.frame.isEmpty }.map(\.frame)
     }
 
-    /// Whether an overflow control among entries has no usable frame: it is there, and where is not known.
-    /// A read that holds one cannot say the control is clear of anything.
-    public static func hasUnplacedOverflowIndicator(in entries: [Entry]) -> Bool {
-        entries.contains { $0.isOverflowIndicator && $0.frame.isEmpty }
-    }
-
     /// One of the agent's windows: a display's bar, and what is drawn on it.
     public struct Bar: Equatable, Sendable {
         /// The window's frame, or nil when it could not be read.
@@ -252,12 +246,6 @@ public enum MenuBarAgentWindow {
               entries.allSatisfy({ $0.frame.width > 0 && $0.frame.height > 0 })
         else { return nil }
         return entries
-    }
-
-    /// Frame-only window selector kept for compatibility. Cannot distinguish `MenuBarRevealShield`
-    /// overlays from real bars; live AX reads use `windowIndices(onDisplay:among:)`.
-    public static func windowIndex(onDisplay display: CGRect, among frames: [CGRect?]) -> Int? {
-        windowIndices(onDisplay: display, among: frames.map { WindowCandidate(frame: $0) }).first
     }
 
     /// All bar window indices matching `display` (or any display when nil), excluding

@@ -319,7 +319,7 @@ extension MenuBarItemImageCache {
         var images = [MenuBarItemTag: MenuBarItemGlyphCapture]()
         for (tag, entry) in candidates {
             guard !isCancelled() else { return nil }
-            if let capture = diskStore.decodeEntry(entry, legacyJSON: file.isLegacyJSON) {
+            if let capture = diskStore.decodeEntry(entry) {
                 images[tag] = capture
             }
         }

@@ -76,7 +76,7 @@ final class CustomItemExtra: NSObject, NSMenuDelegate {
     }
 
     @objc private func reload() {
-        let folder = SlotStandInChannel.folder(parent: parentBundleIdentifier)
+        let folder = ExtraVisibilityChannel.folder(parent: parentBundleIdentifier)
         shown = CustomItemChannel.read(from: CustomItemChannel.descriptionFile(in: folder, item: item))
         let label = shown?.name ?? ""
         let image = NSImage(contentsOf: CustomItemChannel.imageFile(in: folder, item: item))

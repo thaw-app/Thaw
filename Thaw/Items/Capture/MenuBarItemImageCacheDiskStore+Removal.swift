@@ -10,11 +10,10 @@ import Foundation
 extension MenuBarItemImageCacheDiskStore {
     /// Deletes the cache files after any save already queued, so none writes them back.
     nonisolated func removeCacheFiles() {
-        let files = [cacheFileURL, legacyCacheFileURL].compactMap(\.self)
+        guard let url = cacheFileURL else { return }
         queue.async {
-            for file in files {
-                try? FileManager.default.removeItem(at: file)
-            }
+            try? FileManager.default.removeItem(at: url)
+            Self.removeSupersededFile(beside: url)
         }
     }
 

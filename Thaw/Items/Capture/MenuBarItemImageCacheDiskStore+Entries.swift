@@ -24,20 +24,16 @@ extension MenuBarItemImageCacheDiskStore {
         return file
     }
 
-    /// Reads whichever save file exists (current plist preferred over legacy JSON),
-    /// distinguishing genuinely missing files from inaccessible ones.
-    nonisolated func readExistingSaveFileData() -> Result<(data: Data, url: URL, isLegacyJSON: Bool)?, any Error> {
-        guard let url = cacheFileURL, let legacyURL = legacyCacheFileURL else { return .success(nil) }
-        for (candidate, isLegacyJSON) in [(url, false), (legacyURL, true)] {
-            do {
-                return .success((try Data(contentsOf: candidate), candidate, isLegacyJSON))
-            } catch where Self.isMissingFileError(error) {
-                continue
-            } catch {
-                return .failure(error)
-            }
+    /// Reads the save file, telling a genuinely missing one from an inaccessible one.
+    nonisolated func readExistingSaveFileData() -> Result<(data: Data, url: URL)?, any Error> {
+        guard let url = cacheFileURL else { return .success(nil) }
+        do {
+            return .success((try Data(contentsOf: url), url))
+        } catch where Self.isMissingFileError(error) {
+            return .success(nil)
+        } catch {
+            return .failure(error)
         }
-        return .success(nil)
     }
 
     static nonisolated func isMissingFileError(_ error: any Error) -> Bool {
@@ -49,17 +45,9 @@ extension MenuBarItemImageCacheDiskStore {
 
     /// Decodes one file entry into a capture, or nil when its pixels cannot
     /// be read.
-    nonisolated func decodeEntry(_ entry: [String: Any], legacyJSON: Bool) -> MenuBarItemGlyphCapture? {
-        // The plist stores PNG bytes natively; the legacy JSON stored them
-        // base64-encoded. JSONSerialization hands back Double for the stored
-        // scale, never CGFloat, so cast through it either way.
-        let pngData: Data? = if legacyJSON {
-            (entry["png"] as? String).flatMap { Data(base64Encoded: $0) }
-        } else {
-            entry["png"] as? Data
-        }
+    nonisolated func decodeEntry(_ entry: [String: Any]) -> MenuBarItemGlyphCapture? {
         guard let scale = entry["scale"] as? Double,
-              let data = pngData,
+              let data = entry["png"] as? Data,
               let source = CGImageSourceCreateWithData(data as CFData, nil),
               let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
         else { return nil }

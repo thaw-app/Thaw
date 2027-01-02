@@ -54,7 +54,7 @@ nonisolated struct CustomItemSlot: Hashable, Comparable {
     }
 
     static var folder: URL {
-        ItemStandInSlot.folder
+        ExtraVisibilityChannel.folder
     }
 
     func descriptionFile(in folder: URL = Self.folder) -> URL {

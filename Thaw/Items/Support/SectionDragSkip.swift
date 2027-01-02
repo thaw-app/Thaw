@@ -35,32 +35,33 @@ struct SectionDragSkip: Equatable {
         var agentOwned = false
         /// The same move failed under this desired order inside the backoff window.
         var backingOff = false
-        /// The pass follows a plan, so a skipped move only skips itself.
-        var usesPlan = false
     }
 
     let reason: Reason
-    let endsMoveLoop: Bool
+
+    /// A parked item defers the whole order; any other skipped move only skips itself.
+    var endsMoveLoop: Bool {
+        reason == .parked
+    }
 
     /// The first check that fires for these inputs, or nil when the drag may go ahead.
     static func firstReason(for inputs: Inputs) -> SectionDragSkip? {
-        // A parked item ends the loop whatever the pass: the order is deferred.
         if inputs.isParked {
-            return SectionDragSkip(reason: .parked, endsMoveLoop: true)
+            return SectionDragSkip(reason: .parked)
         }
         // User passes are exempt from the breaker.
         if !inputs.isUserInitiated, inputs.breakerTripped {
-            return SectionDragSkip(reason: .circuitBreaker, endsMoveLoop: !inputs.usesPlan)
+            return SectionDragSkip(reason: .circuitBreaker)
         }
         if inputs.hidingUnsupported {
-            return SectionDragSkip(reason: .hidingUnsupported, endsMoveLoop: !inputs.usesPlan)
+            return SectionDragSkip(reason: .hidingUnsupported)
         }
         if inputs.agentOwned {
-            return SectionDragSkip(reason: .agentOwned, endsMoveLoop: !inputs.usesPlan)
+            return SectionDragSkip(reason: .agentOwned)
         }
         // Repair passes are included: two failures already covered the retry.
         if inputs.backingOff {
-            return SectionDragSkip(reason: .recentlyFailed, endsMoveLoop: !inputs.usesPlan)
+            return SectionDragSkip(reason: .recentlyFailed)
         }
         return nil
     }
