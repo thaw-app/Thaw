@@ -27,6 +27,7 @@ the items under New and Fixed.
 ### Fixed
 
 - When menu bar icons briefly lose their names during a reveal, Thaw can restore more names when nearby icons compete for the same position or macOS reports them out of order.
+- Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes.
 
 ## [3.1.0-rc.4] - 2027-01-01
 
