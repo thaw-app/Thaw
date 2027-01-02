@@ -66,7 +66,8 @@ function usedPaths(paths: string[]): string[] {
   });
 }
 
-if (import.meta.main) {
+// import.meta.main is missing before Node 24.2, where this would print nothing and CI would skip the build.
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const used = usedPaths(readFileSync(0, "utf8").split("\n").filter(Boolean));
   if (used.length > 0) console.log(used.join("\n"));
 }

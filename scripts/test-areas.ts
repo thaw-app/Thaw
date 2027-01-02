@@ -42,9 +42,9 @@ const TEST_ONLY_FOLDERS: Record<string, Area> = {
   Search: "panels",
 };
 
-const DECLARATION = /^(?:@\w+(?:\(.*\))?\s+)*(?:(?:nonisolated|final|public|internal) )*(?:struct|class|enum|actor|protocol|typealias|func|let|var) (\w+)/gm;
-const EXTENSION = /^(?:@\w+\s+)*(?:nonisolated )?extension (\w+)[^{]*\{\n(.*?)^\}/gms;
-const MEMBER = /^ {4}(?:@\w+\s+)*(?:(?:nonisolated|static|mutating) )*(?:func|var|let|struct|class|enum) (\w+)/gm;
+const DECLARATION = /^(?:@\w+(?:\(.*\))?\s+)*(?:(?:nonisolated|final|open|public|package|internal) )*(?:struct|class|enum|actor|protocol|typealias|func|let|var) (\w+)/gm;
+const EXTENSION = /^(?:@\w+\s+)*(?:(?:nonisolated|public|package|internal) )*extension (\w+)[^{]*\{\n(.*?)^\}/gms;
+const MEMBER = /^ {4}(?:@\w+\s+)*(?:(?:nonisolated|static|mutating|public|package|internal) )*(?:func|var|let|struct|class|enum) (\w+)/gm;
 const IMPORT = /^\s*(?:@\w+(?:\(\w+\))?\s+)*(?:(?:public|package|internal|private|fileprivate) )?import (?:(?:struct|class|enum|protocol|typealias|func|let|var) )?(\w+)/gm;
 const TARGET = /\.(\w*[tT]arget|macro)\(\s*(?:name:\s*"([^"]+)")?/g;
 
