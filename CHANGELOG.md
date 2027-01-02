@@ -26,6 +26,7 @@ the items under New and Fixed.
 
 ### Fixed
 
+- `thawctl` rejects repeated `--display`, `--bundle` and `--item-id` flags so a second flag can’t silently redirect a command.
 - Scripts loads a newly added profile’s scripts before you edit them, so the first switch to that profile keeps your changes.
 
 ## [3.1.0-rc.4] - 2027-01-01
