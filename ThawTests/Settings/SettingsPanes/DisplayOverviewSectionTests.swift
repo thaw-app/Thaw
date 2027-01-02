@@ -35,7 +35,7 @@ struct DisplayOverviewSectionTests {
         settings.knownDisplays[Self.studio] = KnownDisplay(name: "Studio", hasNotch: false)
         settings.knownDisplays[Self.desk] = KnownDisplay(name: "Desk", hasNotch: false)
         settings.configurations[Self.studio] = DisplayThawBarConfiguration.defaultConfiguration.withItemSpacingOffset(4)
-        settings.configurations[Self.desk] = DisplayThawBarConfiguration.defaultConfiguration.withUseThawBar(true).withGridColumns(4)
+        settings.configurations[Self.desk] = DisplayThawBarConfiguration.defaultConfiguration.withUseThawBar(true).withGridColumns(6)
         let page = OffscreenRender(
             settingsPage: DisplaySettingsPane(displaySettings: settings, selectedDisplayID: Self.studio)
                 .environment(\.settingsSimpleMode, simpleMode),
@@ -124,7 +124,7 @@ struct DisplayOverviewSectionTests {
     func compare() async throws {
         try await withPage { _, settings, _ in
             let sheet = compareSheet(settings)
-            await sheet.settle { words(sheet).contains { $0.hasSuffix("grid columns") } }
+            #expect(await sheet.settle { words(sheet).contains { $0.hasSuffix("grid columns") } })
             let shown = words(sheet)
             #expect(shown.contains("Menu bar item spacing"))
             #expect(shown.contains("Studio: 4"))
